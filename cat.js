@@ -76,13 +76,13 @@
   function spot(s) {
     var top = sheetTop(), right = innerWidth - SIZE - 8, bottom = Math.max(150, top - SIZE + 6);
     var up = Math.min(170, bottom);
-    if (document.body.classList.contains('locked')) up = bottom = innerHeight - SIZE - 8;   // the lock screen fills the top: sit at the bottom, off its buttons
+    if (/\b(locked|onb)\b/.test(document.body.className)) up = bottom = innerHeight - SIZE - 8;   // the lock screen fills the top: sit at the bottom, off its buttons
     return { x: s.charAt(1) === 'l' ? 8 : right, y: s.charAt(0) === 't' ? up : bottom };
   }
   function put(nx, ny) { x = nx; y = ny; box.style.transform = 'translate(' + x + 'px,' + y + 'px)'; placeBubble(); }
   function settle() {
     if (!box) return;
-    var room = sheetTop() > 190 || document.body.classList.contains('locked'), open = !panel.hidden;   // locked: the sheet is under the lock screen
+    var room = sheetTop() > 190 || /\b(locked|onb)\b/.test(document.body.className), open = !panel.hidden;   // locked: the sheet is under the lock screen
     box.hidden = !prefs.on || (!room && !open);
     if (box.hidden) { bubble.hidden = true; if (askBox) askBox.hidden = true; return; }
     if (open) { placePanel(); return; }
@@ -1226,7 +1226,7 @@
     fetch('data/cat.json').then(function (r) { return r.json(); }).then(function (d) {
       LINES = d; idle(); setInterval(nudge, 30000);
       var first = true; try { first = !localStorage.getItem('rota-cat-met'); localStorage.setItem('rota-cat-met', '1'); } catch (e) {}
-      setTimeout(function () { if (first) tell('hello', true); }, 1500);
+      setTimeout(function () { if (first && !document.body.classList.contains('onb')) tell('hello', true); }, 1500);   // the tour greets instead
       // Save this language's recordings for offline use, quietly.
       setTimeout(function () { if (navigator.onLine && prefs.on && prefs.sound) Object.keys(d).forEach(function (k) { if (d[k][lang]) fetch('audio/cat/' + lang + '/' + audioName(d[k][lang]) + '.mp3').catch(function () {}); }); }, 9000);
     }).catch(function () {});
@@ -1234,6 +1234,7 @@
   window.RotaCat = {
     start: start, on: function (e, d) { try { on(e, d); } catch (err) { console.warn('cat', err); } }, ask: function (p) { if (!box) return false; open(p); return true; },
     way: function (id, onTrip) { if (!box) return false; askWay(id, onTrip); return true; },
+    talk: function (text) { if (!box || !prefs.on || !text) return; show(text, 8000); speakFree(text); },
     prefs: prefs, relabel: relabel, place: function () { if (box) settle(); }, packRow: packRow, review: function (id) { return game.review(id); }, saveReview: function (id, r) { game.saveReview(id, r); }, basket: function () { game.basket(); },
     toggle: function (k, v) { prefs[k] = v; savePrefs(); if (k === 'sound' && !v) { hush(); purr(false); rest(); } if (k === 'on' && !v && !panel.hidden) close(); settle(); },
     _: { hop: hop, mew: mew, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }

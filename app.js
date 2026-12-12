@@ -304,6 +304,23 @@ var UI = {
   reroute: { tr: 'Yol değişti, yeni rotayı çizdim 🐾', en: 'The way changed, I drew a new route 🐾' },
   taxiNote: { tr: 'Taksimetre tahmini (İBB tarifesi): açılış {s} TL + km başı {k} TL. Trafikte bekleme saatte {w} TL eklenir. Kesin fiyatı taksi uygulaması gösterir.', en: 'Taximeter estimate (İBB tariff): {s} TL start + {k} TL per km. Waiting in traffic adds {w} TL an hour. The taxi app shows the exact price.' },
   askNo: { tr: 'Hayır', en: 'No' },
+  onbH1: { tr: 'Merhaba, ben Aigato!', en: "Hi, I'm Aigato!" },
+  onbIntro: { tr: "İstanbul'da seni adım adım gezdiren kedi rehberinim. Rota çizerim, toplu taşımayı anlatırım, acil durumda yanındayım. Önce birkaç hazırlık yapalım; istediğin adımı atlayabilirsin.", en: "I'm the cat guide who takes you around Istanbul step by step. I draw routes, explain public transport and stay with you in an emergency. Let's get ready first; you can skip any step." },
+  onbC1: { tr: 'Miyav, hoş geldin! Haritaya geçmeden önce sana birkaç şey göstereyim.', en: 'Meow, welcome! Let me show you a few things before we go to the map.' },
+  onbH2: { tr: 'İnternet: SIM ve eSIM', en: 'Internet: SIM and eSIM' },
+  onbC2: { tr: 'İnternetsiz kalma! Havalimanında turist hattı alabilir ya da eSIM’ini evden kurabilirsin.', en: "Don't get stuck offline! Buy a tourist line at the airport, or set up your eSIM at home." },
+  onbH3: { tr: 'Otelin', en: 'Your hotel' },
+  onbC3: { tr: 'Otelini seç, seni her zaman oraya geri götürürüm.', en: "Pick your hotel and I'll always take you back there." },
+  onbH4: { tr: 'İstanbulkart ve para', en: 'İstanbulkart and money' },
+  onbC4: { tr: 'Metro, tramvay, vapur ve otobüs için tek kart yeter: İstanbulkart.', en: 'One card is enough for metro, tram, ferry and bus: the İstanbulkart.' },
+  onbH5: { tr: 'Aigato planın', en: 'Your Aigato plan' },
+  onbFree: { tr: 'Şu an tüm özellikler ücretsiz. Hesap açman gerekmiyor.', en: 'Right now every feature is free. You do not need an account.' },
+  onbC5: { tr: 'Son adım! Beni ana ekrana ekle, haritayı da indir; internet olmasa da yolu bulalım.', en: "Last step! Add me to your home screen and download the map, so we find the way even without internet." },
+  onbC6: { tr: 'Hazırız! Bir yer sor ya da bana dokun, birlikte gezelim.', en: "We're ready! Ask me about a place or tap me, and let's explore together." },
+  onbNext: { tr: 'İleri', en: 'Next' },
+  onbBack: { tr: 'Geri', en: 'Back' },
+  onbSkip: { tr: 'Atla', en: 'Skip' },
+  onbGo: { tr: 'Haritaya geç', en: 'Go to the map' },
   askPlan: { tr: 'Sana bir rota hazırlayayım mı? 🐾', en: 'Shall I make you a route? 🐾' },
   askPhoto: { tr: 'Burası çok güzel! Fotoğraf çekelim mi? 📷', en: 'It is so pretty here! Shall we take a photo? 📷' },
   askFeed: { tr: 'Acıktım… Bana mama verir misin? 🥺', en: 'I am hungry… Will you give me some food? 🥺' },
@@ -2411,14 +2428,19 @@ function goHotel() {
   if (window.RotaCat && RotaCat.ask(null)) RotaCat._.go(id);
   else { location.hash = '#harita'; guideTo(id).catch(function () { toast(t('locateFail')); }); }
 }
+function hotels() { return DATA.places.filter(function (p) { return p.cat === 'otel'; }).sort(function (x, y) { return tx(x.name).localeCompare(tx(y.name)); }); }
+function hotelSelect(id, name) {   // name: the select's accessible name when there is no visible label
+  var h = prefs.hotel;
+  return (name ? '' : '<label class="label" for="' + id + '">' + esc(t('hotelPick')) + '</label>') + '<select id="' + id + '"' + (name ? ' aria-label="' + esc(name) + '"' : '') + '><option value="">—</option>' +
+    hotels().map(function (p) { return '<option value="' + esc(p.id) + '"' + (h && h.id === p.id ? ' selected' : '') + '>' + esc(tx(p.name)) + '</option>'; }).join('') + '</select>';
+}
 function renderHotel() {
   var el = $('hotel-set'); if (!el || !DATA) return;
-  var h = prefs.hotel, list = DATA.places.filter(function (p) { return p.cat === 'otel'; }).sort(function (x, y) { return tx(x.name).localeCompare(tx(y.name)); });
+  var h = prefs.hotel, list = hotels();
   el.innerHTML = '<h3>' + esc(t('hotelH')) + '</h3><p class="where">' + esc(h ? t('hotelIs', { p: h.name }) : t('hotelNone')) + '</p>' +
     '<div class="row"><button type="button" class="btn ghost small" data-hotel="here">' + esc(t('hotelHere')) + '</button>' +
     (h ? '<button type="button" class="btn small" data-hotel="go">' + esc(t('hotelGo')) + '</button><button type="button" class="btn ghost small" data-hotel="del">' + esc(t('hotelDel')) + '</button>' : '') + '</div>' +
-    '<label class="label" for="hotel-pick">' + esc(t('hotelPick')) + '</label><select id="hotel-pick"><option value="">—</option>' +
-    list.map(function (p) { return '<option value="' + esc(p.id) + '"' + (h && h.id === p.id ? ' selected' : '') + '>' + esc(tx(p.name)) + '</option>'; }).join('') + '</select>' +
+    hotelSelect('hotel-pick') +
     '<p class="where">' + esc(t('hotelNote')) + '</p>' +
     (h ? '<p class="label">' + esc(t('hotelAir')) + '</p><p class="where">' + esc(t('hotelAirQ')) + '</p><div class="row">' +
       ['ist-havalimani', 'saw-havalimani'].map(function (id) { return '<button type="button" class="btn ghost small" data-hotel="air" data-air="' + id + '">' + esc(tx(place(id).name)) + '</button>'; }).join('') + '</div><div id="hotel-air"></div>' : '');
@@ -2438,7 +2460,7 @@ function onHotelClick(e) {
   else if (a === 'del') setHotel(null);
   else if (a === 'air') airToHotel(b.getAttribute('data-air'));
 }
-function onHotelChange(e) { var p = e.target.id === 'hotel-pick' && place(e.target.value); if (p) setHotel({ id: p.id, name: tx(p.name), lat: p.lat, lng: p.lng }); }
+function onHotelChange(e) { var p = /^(hotel-pick|onb-hotel)$/.test(e.target.id) && place(e.target.value); if (p) setHotel({ id: p.id, name: tx(p.name), lat: p.lat, lng: p.lng }); }
 // The traveller's one answer to "how will you get around?" put on every leg still ahead (from them, if they are in town).
 // kind: walk | pt (fastest public transport, a short walk stays a walk) | taxi | car | moto | auto (the app picks each leg).
 function planBy(kind) {
@@ -2731,6 +2753,49 @@ function renderPaywall() {
     '<div class="row"><input id="pw-code" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="' + esc(t('licPh')) + '" placeholder="' + esc(t('licPh')) + '"><button type="button" class="btn" id="pw-use">' + esc(t('licUse')) + '</button></div>' +
     '<p><a class="btn ghost" href="#yardim">' + esc(t('pwSos')) + '</a></p></div>';
   $('pw-use').addEventListener('click', function () { useLicence('pw-code', 'pw-use'); });
+}
+// First open: a short tour before the map (internet, hotel, İstanbulkart, plan); the cat says each step. Shown once.
+// help: [section id, item index] in DATA.help, so the texts stay the checked ones from the help tab.
+var ONB = [
+  { h: 'onbH1', c: 'onbC1', intro: true },
+  { h: 'onbH2', c: 'onbC2', help: [['gelmeden', 0], ['gelmeden', 1], ['gelmeden', 2], ['gelmeden', 3], ['gelmeden', 4], ['internet', 0]] },
+  { h: 'onbH3', c: 'onbC3', hotel: true, help: [['gelmeden', 9]] },
+  { h: 'onbH4', c: 'onbC4', help: [['ulasim', 0], ['ulasim', 1], ['gelmeden', 8], ['gelmeden', 6]] },
+  { h: 'onbH5', c: 'onbC5', plan: true, help: [['gelmeden', 10], ['gelmeden', 5]] }
+];
+var onbStep = -1;
+function onbFlag(v) { try { if (v) localStorage.setItem('rota-onb', v); return localStorage.getItem('rota-onb'); } catch (e) { return '1'; } }
+function helpAt(a) { var s = DATA.help && DATA.help.sections.filter(function (x) { return x.id === a[0]; })[0]; return s && s.items[a[1]]; }
+function catTalk(k) { if (window.RotaCat && RotaCat.talk) RotaCat.talk(t(k)); }
+function onbOpen() { onbFlag('0'); onbStep = 0; document.body.classList.add('onb'); if (window.RotaCat && RotaCat.place) RotaCat.place(); renderOnb(); }
+function onbEnd() {
+  onbFlag('1'); onbStep = -1; document.body.classList.remove('onb');
+  $('onb').hidden = true; $('onb').innerHTML = '';
+  if (window.RotaCat && RotaCat.place) RotaCat.place();
+  catTalk('onbC6');
+}
+function renderOnb() {
+  var box = $('onb'); if (onbStep < 0) return;
+  var s = ONB[onbStep], last = onbStep === ONB.length - 1;
+  box.hidden = false;
+  box.innerHTML = '<div class="pw"><p class="onb-dots" aria-label="' + (onbStep + 1) + '/' + ONB.length + '">' + ONB.map(function (x, i) { return '<span' + (i === onbStep ? ' class="on"' : '') + '></span>'; }).join('') + '</p>' +
+    '<h2>' + esc(t(s.h)) + '</h2>' +
+    (s.intro ? '<p>' + esc(t('onbIntro')) + '</p><label class="label" for="onb-lang">Dil / Language</label><select id="onb-lang">' +
+      APP_LANGS.map(function (c) { return '<option value="' + c + '"' + (c === lang ? ' selected' : '') + '>' + c.toUpperCase() + ' · ' + LANG_LABEL[c] + '</option>'; }).join('') + '</select>' : '') +
+    (s.hotel ? hotelSelect('onb-hotel', t('onbH3')) : '') +
+    (s.plan ? '<p class="ok">' + esc(t(PAYWALL ? 'pwPlans' : 'onbFree')) + '</p>' : '') +
+    (s.help || []).map(function (a) { var it = helpAt(a); return it ? helpItem(it, true) : ''; }).join('') +
+    '<div class="row onb-nav">' + (onbStep ? '<button type="button" class="btn ghost" data-onb="back">' + esc(t('onbBack')) + '</button>' : '') +
+    '<button type="button" class="btn ghost" data-onb="skip">' + esc(t('onbSkip')) + '</button>' +
+    '<button type="button" class="btn" data-onb="next">' + esc(t(last ? 'onbGo' : 'onbNext')) + '</button></div></div>';
+  box.scrollTop = 0;
+  catTalk(s.c);
+}
+function onOnbClick(e) {
+  var b = e.target.closest('[data-onb]'); if (!b) return;
+  var a = b.getAttribute('data-onb');
+  if (a === 'skip' || (a === 'next' && onbStep === ONB.length - 1)) { onbEnd(); return; }
+  onbStep += a === 'back' ? -1 : 1; renderOnb();
 }
 function useLicence(field, btn) {
   field = field || 'lic-code'; btn = btn || 'lic-use';
@@ -3601,21 +3666,20 @@ function bindInfo(p) {
     });
   });
 }
+function helpItem(it, noAction) {
+  var k = it.kind, tag = k === 'verified' ? '<span class="tag ok">' + esc(t('tagOk')) + '</span>' : k === 'unverified' ? '<span class="tag no">' + esc(t('tagNo')) + '</span>' : '<span class="tag tip">' + esc(t('tagTip')) + '</span>';
+  return '<div class="hitem"><h3>' + esc(tx(it.title)) + '</h3><p>' + esc(tx(it.text)) + '</p><div class="hactions">' + tag +
+    (it.call ? '<a class="btn small" href="tel:' + esc(it.call) + '">' + esc(t('call')) + ' ' + esc(it.call.replace(/^\+90/, '0')) + '</a>' : '') +
+    (it.action && !noAction ? '<a class="btn ghost small" href="' + esc(it.action) + '">' + esc(t('open')) + '</a>' : '') +
+    (it.source ? '<a class="where link" target="_blank" rel="noopener" href="' + esc(it.source) + '">' + esc(t('source')) + '</a>' : '') + '</div></div>';
+}
 function renderHelp() {
   var H = DATA.help;
   if (!H) { $('view-yardim').innerHTML = ''; return; }
-  var tagHtml = function (k) {
-    return k === 'verified' ? '<span class="tag ok">' + esc(t('tagOk')) + '</span>' : k === 'unverified' ? '<span class="tag no">' + esc(t('tagNo')) + '</span>' : '<span class="tag tip">' + esc(t('tagTip')) + '</span>';
-  };
   var html = '<div class="sos"><h2>' + esc(t('sosTitle')) + '</h2><p>' + esc(t('sosText')) + '</p><a href="tel:112">' + esc(t('sosCall')) + ' 112</a></div><div id="safety"></div>';
   H.sections.forEach(function (s, si) {
     html += '<details class="hsec"' + (si === 0 ? ' open' : '') + '><summary>' + esc(tx(s.title)) + '</summary>';
-    s.items.forEach(function (it) {
-      html += '<div class="hitem"><h3>' + esc(tx(it.title)) + '</h3><p>' + esc(tx(it.text)) + '</p><div class="hactions">' + tagHtml(it.kind) +
-        (it.call ? '<a class="btn small" href="tel:' + esc(it.call) + '">' + esc(t('call')) + ' ' + esc(it.call.replace(/^\+90/, '0')) + '</a>' : '') +
-        (it.action ? '<a class="btn ghost small" href="' + esc(it.action) + '">' + esc(t('open')) + '</a>' : '') +
-        (it.source ? '<a class="where link" target="_blank" rel="noopener" href="' + esc(it.source) + '">' + esc(t('source')) + '</a>' : '') + '</div></div>';
-    });
+    s.items.forEach(function (it) { html += helpItem(it); });
     html += '</details>';
   });
   html += '<a class="asst-link" href="#asistan"><b>' + esc(t('asstTitle')) + '</b><span>' + esc(t(asstState() === 'ready' ? 'asstReadyShort' : 'asstNoBackendShort')) + '</span></a>';
@@ -4526,6 +4590,7 @@ function sendUse() {
 // ---------- Text, language ----------
 function renderText() {
   document.documentElement.lang = lang;
+  renderOnb();
   TABS.forEach(function (k) { $('tab-' + k).querySelector('span').textContent = t('tab' + k.charAt(0).toUpperCase() + k.slice(1)); });
   $('offline').textContent = t('offline');
   $('explore-q').placeholder = t('searchPh'); $('explore-q').setAttribute('aria-label', t('searchPh'));
@@ -4686,6 +4751,10 @@ function start() {
   // Opened from a place's web page (yer/<id>.html): show that place, then drop ?yer= so a reload starts normally.
   var deep = new URLSearchParams(location.search).get('yer');
   if (deep && place(deep)) { history.replaceState(null, '', location.pathname + location.hash); openPlace(deep); }
+  // New phones get the tour; '0' = left half way (closed the app), so it shows again.
+  else if (location.hash !== '#yardim' && onbFlag() !== '1' && (firstOpen || onbFlag() === '0')) onbOpen();
+  $('onb').addEventListener('click', onOnbClick);
+  $('onb').addEventListener('change', function (e) { if (e.target.id === 'onb-lang') setLang(e.target.value); else onHotelChange(e); });
   offerResume();
   checkPush();
 }
