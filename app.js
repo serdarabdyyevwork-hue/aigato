@@ -2362,7 +2362,9 @@ function wayOptions(a, b) {
   var tr = transitSearch(a, b);
   ['bus', 'mini'].forEach(function (m) { if (tr[m] && tr[m].min <= ckm / 18 * 60 * 3 + 45) out.push(tr[m]); });
   var tx0 = DATA.fares.taxi, fuel = DATA.fares.car, drive = Math.round((Math.min(ckm, 10) / 18 + Math.max(0, ckm - 10) / 42) * 60 + 8);   // long trips use fast roads
-  out.push({ mode: 'taxi', km: ckm, min: drive, price: Math.max(tx0.min, tx0.start + ckm * tx0.perKm) });
+  var jam = rushJam(istNow()), lo = Math.max(tx0.min, tx0.start + ckm * tx0.perKm);
+  // The taximeter charges time instead of distance below ~12 km/h (about half of the extra traffic time), plus a 5% longer road the driver may take.
+  out.push({ mode: 'taxi', km: ckm, min: drive, minHi: Math.round(drive * (1 + jam)), price: lo, priceHi: Math.round((lo + drive * jam * 0.5 * tx0.perHourWait / 60 + ckm * 0.05 * tx0.perKm) / 10) * 10 });
   out.push({ mode: 'car', km: ckm, min: drive + 7, price: ckm * fuel.litersPer100km / 100 * fuel.fuelPriceExample });
   out.push({ mode: 'moto', km: ckm, min: Math.round((Math.min(ckm, 10) / 25 + Math.max(0, ckm - 10) / 45) * 60 + 5) });
   var ab = airWay(a, b);
@@ -2458,7 +2460,19 @@ function taxiApps(p) {
   return '<div class="row"><a class="btn small" href="' + esc(u) + '" target="_blank" rel="noopener">🚕 Uber</a><a class="btn ghost small" href="https://www.bitaksi.com/" target="_blank" rel="noopener">🚕 BiTaksi</a></div>' +
     '<p class="where">' + esc(t('taxiNote', { s: num(f.start, 2), k: num(f.perKm, 2), w: num(f.perHourWait, 0) })) + '</p>';
 }
-function waySum(o) { return t('wSum', { m: o.min, km: num(o.km, 1) }) + (o.mode === 'taxi' ? ' · ≈ ' + money(o.price) : o.mode === 'air' && o.price ? ' · ' + money(o.price) : ''); }
+// How much slower than usual the roads are at this time (0 = empty, 0.8 = rush hour), from İstanbul's known rhythm:
+// weekday mornings 7-10 and evenings 16:30-20 (Friday evening the worst), weekend afternoons, quiet nights.
+// shortcut: a fixed weekly pattern, not live traffic (no accidents or match days); upgrade with a live traffic API.
+function rushJam(d) {
+  var h = d.getHours() + d.getMinutes() / 60, w = d.getDay(), we = w === 0 || w === 6;
+  if (h < 6 || h >= 23) return 0.05;
+  if (we) return h >= 12 && h < 21 ? 0.35 : 0.15;
+  if (h >= 7 && h < 10) return 0.6;
+  if (h >= 16.5 && h < 20) return w === 5 ? 0.8 : 0.65;
+  return 0.3;
+}
+function taxiPrice(o) { return o.priceHi > o.price ? money(o.price) + ' – ' + money(o.priceHi) : money(o.price); }
+function waySum(o) { return t('wSum', { m: o.minHi > o.min ? o.min + '–' + o.minHi : o.min, km: num(o.km, 1) }) + (o.mode === 'taxi' ? ' · ≈ ' + taxiPrice(o) : o.mode === 'air' && o.price ? ' · ' + money(o.price) : ''); }
 function wayNote(o, when) {
   if (o.legs) return transitNote(o, when);
   if (o.mode === 'car') return esc(t('wFuel', { p: money(o.price) }));
