@@ -546,7 +546,14 @@
   "vMini": "Minibus",
   "vDolmus": "Taxi collectif",
   "gbRide": "Montez à {s} direction {d} ({t}), descendez à {e}.",
-  "inSt": "Correspondance dans la station"
+  "inSt": "Correspondance dans la station",
+  "askYes": "Oui",
+  "askNo": "Non",
+  "askPlan": "Je te prépare un itinéraire ? 🐾",
+  "askPhoto": "C’est si joli ici ! On prend une photo ? 📷",
+  "askFeed": "J’ai faim… Tu me donnes à manger ? 🥺",
+  "askMeal": "Tu as faim aussi ? {p} est tout près. Je te montre ?",
+  "askRest": "On a beaucoup marché ! On se repose un peu ? {p} est tout près."
  },
  "content": [
   "Musée",

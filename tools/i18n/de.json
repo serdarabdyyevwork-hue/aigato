@@ -546,7 +546,14 @@
   "vMini": "Kleinbus",
   "vDolmus": "Sammeltaxi",
   "gbRide": "Steig an {s} Richtung {d} ein ({t}), steig an {e} aus.",
-  "inSt": "Umsteigen im Bahnhof"
+  "inSt": "Umsteigen im Bahnhof",
+  "askYes": "Ja",
+  "askNo": "Nein",
+  "askPlan": "Soll ich dir eine Route machen? 🐾",
+  "askPhoto": "Hier ist es so schön! Machen wir ein Foto? 📷",
+  "askFeed": "Ich habe Hunger… Gibst du mir Futter? 🥺",
+  "askMeal": "Hast du auch Hunger? {p} ist ganz nah. Soll ich es zeigen?",
+  "askRest": "Wir sind viel gelaufen! Ruhen wir uns kurz aus? {p} ist ganz nah."
  },
  "content": [
   "Museum",

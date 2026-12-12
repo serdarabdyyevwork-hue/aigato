@@ -58,13 +58,18 @@
     '@keyframes kMouth{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}@keyframes kNod{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(1px)}}@keyframes kEar{50%{transform:rotate(14deg)}}' +
     '@keyframes kLick{from{transform:translateY(0)}to{transform:translateY(-24px)}}@keyframes kLook{0%,100%{transform:none}25%{transform:translateX(-4px)}65%{transform:translateX(3px)}}@keyframes kStretch{40%{transform:scale(1.18,.84)}70%{transform:scale(.94,1.1)}}' +
     '@media (prefers-reduced-motion:reduce){#cat *{animation:none!important;transition:none!important}}' +
+    // Curious: head tilted, one ear up. Wow: big eyes, open mouth, a hop. Sad: ears down, half-closed eyes, wobbly mouth.
+    '#cat.curious .k-head{transform:rotate(-11deg);transform-origin:50% 85%;transition:transform .35s}#cat.curious .k-earr{transform:rotate(16deg);transform-origin:10% 100%}' +
+    '#cat.wow .k-eo{animation:none}#cat.wow .k-eo>ellipse{transform:scale(1.35)}#cat.wow .k-pup ellipse{transform:scale(1.5)}#cat.wow .k-m0{opacity:0}#cat.wow .k-m1{opacity:1}#cat.wow .k-all{animation:kHop .45s ease-in-out 2}' +
+    '#cat.sad .k-earl{transform:rotate(-30deg);transform-origin:90% 100%}#cat.sad .k-earr{transform:rotate(30deg);transform-origin:10% 100%}#cat.sad .k-eo{animation:none}#cat.sad .k-eo>ellipse{transform:scaleY(.55)}#cat.sad .k-m0{opacity:0}#cat.sad .k-m2{opacity:1}#cat.sad .k-tail{animation:none}' +
+    '#cat-ask{position:fixed;z-index:17;max-width:min(260px,70vw);background:var(--surface);color:var(--ink);border:2px solid var(--primary);border-radius:16px;padding:8px 12px 10px;font-size:14px;line-height:1.35;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.22)}#cat-ask[hidden]{display:none}#cat-ask p{margin:0 0 8px}#cat-ask div{display:flex;gap:8px}#cat-ask .btn{flex:1}' +
     '#cat-bubble{position:fixed;z-index:17;max-width:min(240px,62vw);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow:clip;overflow-clip-margin:content-box;cursor:pointer;background:var(--surface);color:var(--ink);border:2px solid var(--primary);border-radius:16px;padding:8px 12px;font-size:14px;line-height:1.35;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.22)}#cat-bubble.full{-webkit-line-clamp:unset;max-height:45vh;overflow:hidden auto}#cat-bubble[hidden]{display:none}' +
     '#cat-panel{position:fixed;left:50%;transform:translateX(-50%);z-index:30;width:min(440px,calc(100% - 20px));background:var(--surface);color:var(--ink);border:2px solid var(--primary);border-radius:20px;padding:12px 14px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;gap:10px}' +
     '#cat-panel .cp-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px;padding-left:' + (SIZE + 4) + 'px}#cat-panel .cp-log{max-height:34vh;overflow:auto;display:grid;gap:8px;font-size:15px}#cat-panel .cp-log p{margin:0;padding:8px 11px;border-radius:13px;background:var(--bg);white-space:pre-wrap}#cat-panel .cp-log p.me{justify-self:end;background:var(--primary);color:var(--on-primary)}' +
     '#cat-panel form{display:flex;flex-wrap:wrap;gap:8px}#cat-panel input{flex:1 1 100%;min-width:0}#cat-panel form .btn{flex:1}#cat-panel .cp-chips{display:flex;flex-wrap:wrap;gap:6px}#cat-panel .cp-chips:empty{display:none}#cat-panel .cp-chips button{border:1.5px solid var(--primary);background:var(--surface);color:var(--primary);border-radius:999px;padding:8px 13px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;min-height:40px}#cat-panel .cp-chips button.hot{background:var(--primary);color:var(--on-primary)}#cat-panel.mini .cp-log{max-height:24vh;font-size:14px}#cat-panel .cp-log ol{margin:0;padding:0;padding-inline-start:4px;list-style:none;font-size:14px}#cat-panel .cp-log li{padding:7px 8px;border-inline-start:4px solid var(--primary);margin:0 0 5px;background:var(--bg);border-radius:10px;border-start-start-radius:0;border-end-start-radius:0;cursor:pointer}#cat-panel.mini .cp-pack,#cat-panel.mini form,#cat-panel.mini .cp-log .me,#cat-panel.mini .cp-top b{display:none}#cat-panel.mini .cp-x{margin-inline-start:auto}#cat-panel .cp-share{margin-inline-start:auto}#cat-panel .cp-share+.cp-x{margin-inline-start:0}#cat-panel.mini{gap:7px;padding:6px 10px 10px}#cat-panel.mini .cp-chips button{padding:6px 11px;font-size:13.5px}#cat-panel .cp-food{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}#cat-panel .cp-food button{border:1.5px solid var(--primary);background:var(--surface);color:var(--ink);border-radius:12px;padding:6px 4px;font:inherit;font-size:13px;cursor:pointer;display:grid;gap:2px;justify-items:center}#cat-panel .cp-food button b{display:block;width:34px;height:34px}#cat-panel .cp-food button b svg{width:100%;height:100%}#cat-panel .cp-coins{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13.5px}#cat-panel .cp-stars button{border:0;background:transparent;font-size:30px;color:#C9CED6;cursor:pointer;padding:0 2px;min-width:44px;min-height:44px}#cat-panel .cp-stars button.on{color:#E0A100}#cat-panel .cp-pack{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:8px 11px;border-radius:13px;background:var(--bg)}#cat-panel .cp-pack[hidden]{display:none}#cat-panel .cp-pack span{flex:1}#cat-panel .cp-x{border:0;background:transparent;color:inherit;font-size:22px;width:40px;height:40px;cursor:pointer}#cat-panel .cp-mic.on{background:#E5484D;color:#fff;border-color:#E5484D}#cat-panel small{color:var(--muted)}';
 
   function el(tag, id, html) { var e = document.createElement(tag); e.id = id; e.innerHTML = html || ''; document.body.appendChild(e); return e; }
-  var bubble, bubbleTimer = null;
+  var bubble, bubbleTimer = null, askBox = null, askTimer = null, askAt = 0;
 
   // ---------- Where it sits ----------
   function sheetTop() { return $('sheet').getBoundingClientRect().top; }
@@ -79,18 +84,20 @@
     if (!box) return;
     var room = sheetTop() > 190 || document.body.classList.contains('locked'), open = !panel.hidden;   // locked: the sheet is under the lock screen
     box.hidden = !prefs.on || (!room && !open);
-    if (box.hidden) { bubble.hidden = true; return; }
+    if (box.hidden) { bubble.hidden = true; if (askBox) askBox.hidden = true; return; }
     if (open) { placePanel(); return; }
     var p = spot(slot); put(p.x, p.y);
   }
   function placeBubble() {
-    if (bubble.hidden) return;
     var left = x > innerWidth / 2;
     // Above the cat, on its side, so it covers a corner and not the middle of the map.
-    bubble.style.top = 'auto';
-    bubble.style.bottom = (innerHeight - y + 4) + 'px';
-    bubble.style.left = left ? 'auto' : Math.max(8, x) + 'px';
-    bubble.style.right = left ? Math.max(8, innerWidth - x - SIZE) + 'px' : 'auto';
+    [bubble, askBox].forEach(function (b) {
+      if (!b || b.hidden) return;
+      b.style.top = 'auto';
+      b.style.bottom = (innerHeight - y + 4) + 'px';
+      b.style.left = left ? 'auto' : Math.max(8, x) + 'px';
+      b.style.right = left ? Math.max(8, innerWidth - x - SIZE) + 'px' : 'auto';
+    });
   }
   function placePanel() {
     var top = sheetTop(), h = panel.offsetHeight, py = Math.max(74 + SIZE * .55, panel.classList.contains('mini') ? innerHeight - h - 10 : Math.min(top - h - 10, innerHeight - h - 12));
@@ -116,7 +123,7 @@
   }
 
   // ---------- Moods ----------
-  var MOODS = ['sleep', 'purr', 'talk', 'listen', 'think', 'lick', 'look', 'ear', 'stretch', 'joy', 'hop', 'hungry', 'eat'];
+  var MOODS = ['sleep', 'purr', 'talk', 'listen', 'think', 'lick', 'look', 'ear', 'stretch', 'joy', 'hop', 'hungry', 'eat', 'curious', 'wow', 'sad'];
   function set(m) { mood = m; MOODS.forEach(function (k) { box.classList.toggle(k, k === m); }); }
   // The face follows what is said. First match wins: hunger, then love, then excitement.
   // Latin words are matched whole ("eat" not inside "great", "tea" not inside "team"); Turkish stems may take endings.
@@ -468,6 +475,51 @@
     lastAuto = Date.now(); busyTill = Date.now() + 8000;
     show(text); playLine(text);
   }
+  // A question with Yes / No under it (like "shall I make you a route?"). At most one every 4 minutes, never over a
+  // conversation, and not while leading somewhere unless it belongs to the walk (force). No answer: it folds away.
+  function asking() { return askBox && !askBox.hidden; }
+  function offer(text, yes, opt) {
+    opt = opt || {};
+    if (!text || !prefs.on || !box || box.hidden || !panel.hidden || asking()) return false;
+    if (!opt.force && (Date.now() - askAt < 240000 || Date.now() < busyTill || mood === 'sleep' || mood === 'listen' || guide)) return false;
+    askAt = lastAuto = Date.now(); busyTill = Date.now() + 20000;
+    bubble.hidden = true;
+    askBox.innerHTML = '<p dir="auto"></p><div><button type="button" class="btn small" data-a="y"></button><button type="button" class="btn ghost small" data-a="n"></button></div>';
+    askBox.querySelector('p').textContent = text;
+    askBox.querySelector('[data-a="y"]').textContent = t('askYes'); askBox.querySelector('[data-a="n"]').textContent = t('askNo');
+    askBox.hidden = false; placeBubble(); set('curious');
+    askBox.onclick = function (e) {
+      var b = e.target.closest('[data-a]'); if (!b) return;
+      askBox.hidden = true; clearTimeout(askTimer); hush(); busyTill = 0;
+      if (b.getAttribute('data-a') === 'y') { brief('joy', 2200); unlock(); yes(); } else brief('sad', 2600);
+    };
+    clearTimeout(askTimer); askTimer = setTimeout(function () { if (asking()) { askBox.hidden = true; if (mood === 'curious') set(''); } }, 25000);
+    if (opt.speak !== false && prefs.sound) speakFree(text, function () { if (asking()) set('curious'); });
+    return true;
+  }
+  // The nearest place of these kinds within km of here.
+  function nearOf(cats, km) {
+    if (!myPos || !DATA) return null;
+    return DATA.places.filter(function (q) { return !q.extra && cats.indexOf(q.cat) >= 0 && haversineKm(myPos, q) < km; })
+      .sort(function (a, b) { return haversineKm(myPos, a) - haversineKm(myPos, b); })[0] || null;
+  }
+  // Every half minute: is there something to ask? A route when there is no plan, a meal near lunch or dinner time,
+  // food for the cat when it is hungry.
+  var bornAt = Date.now(), feedAskAt = 0;
+  function nudge() {
+    if (!prefs.on || !box || box.hidden || !panel.hidden || document.hidden || asking() || !DATA) return;
+    var now = new Date(), h = now.getHours(), meal = h >= 12 && h < 14 ? 'l' : h >= 19 && h < 21 ? 'd' : '', key = 'meal' + now.toDateString() + meal;
+    if (meal && !seen[key]) {
+      var q = nearOf(['yemek', 'carsi'], 1);
+      if (q && offer(t('askMeal', { p: tx(q.name) }), function () { openPlace(q.id); })) { seen[key] = Date.now(); return; }
+    }
+    if (!seen.askPlan && !plan.stops.length && !trip.on && Date.now() - bornAt > 90000) {
+      if (offer(t('askPlan'), function () { exploreMode = 'paket'; renderExplore(); location.hash = '#rotalar'; setSheet('half'); })) { seen.askPlan = Date.now(); return; }
+    }
+    if (game.hungry() && Date.now() - bornAt > 600000 && Date.now() - feedAskAt > 40 * 60000) {
+      if (offer(t('askFeed'), function () { game.basket(); })) feedAskAt = Date.now();
+    }
+  }
   var seen = {}, turnAt = 0;
   function once(key, ms) { var n = Date.now(); if (seen[key] && n - seen[key] < ms) return false; seen[key] = n; return true; }
   var WAY = { walk: 'walk', rail: 'rail', bus: 'bus', mini: null, taxi: 'taxi', ferry: 'ferry', car: 'far', moto: 'helmet' };
@@ -475,7 +527,7 @@
     if (!box || !LINES) return;
     if (ev === 'start') { seen = {}; tell('start', true); }
     else if (ev === 'stop') { tour = null; tell('done', true); }
-    else if (ev === 'near') tell(d.cat === 'cami' ? 'mosque' : d.cat === 'carsi' ? 'crowd' : d.cat === 'muze' || d.cat === 'tarihi' ? 'near' : 'photo', true);
+    else if (ev === 'near') { var k = d.cat === 'cami' ? 'mosque' : d.cat === 'carsi' ? 'crowd' : d.cat === 'muze' || d.cat === 'tarihi' ? 'near' : 'photo'; if (k !== 'photo' || !offer(t('askPhoto'), function () { game.photo(d); }, { force: true })) tell(k, true); }
     else if (ev === 'visit') { tell('visited', true); game.visit(d); }
     else if (ev === 'arrive') game.arrive(d);
     else if (ev === 'way' && WAY[d]) tell(WAY[d]);
@@ -489,7 +541,7 @@
     else if (ev === 'turn') { turnAt = Date.now(); if (tour) tour.last = Math.max(tour.last, Date.now() - 20000); hush(); show(d, 9000); if (prefs.on && panel.hidden) speakFree(d); }
     else if (ev === 'tick') {
       if (d.ms > 1500000 && once('water', 1800000)) tell('water');
-      else if (d.meters > 2000 && once('rest' + Math.floor(d.meters / 2000), 1e12)) tell('rest');
+      else if (d.meters > 2000 && once('rest' + Math.floor(d.meters / 2000), 1e12)) { var q = nearOf(['doga', 'sakin', 'yemek'], 0.5); if (!q || !offer(t('askRest', { p: tx(q.name) }), function () { openPlace(q.id); }, { force: true })) tell('rest'); }
     }
   }
 
@@ -501,7 +553,7 @@
   function status(k) { var s = panel.querySelector('.cp-st'); if (s) s.textContent = k ? t(k) : ''; }
   function open(place0, quiet) {
     if (!panel.contains(document.activeElement)) opener = document.activeElement;
-    about = place0 || null; hush(); warm(); if (window.RotaNames) RotaNames.load(); panel.classList.remove('mini'); bubble.hidden = true; purr(false);
+    about = place0 || null; hush(); warm(); if (window.RotaNames) RotaNames.load(); panel.classList.remove('mini'); bubble.hidden = true; if (askBox) askBox.hidden = true; purr(false);
     panel.innerHTML = '<div class="cp-top"><b>' + esc(about ? tx(about.name) : t('catAsk')) + '</b><button type="button" class="cp-x cp-share" aria-label="' + esc(t('catShare')) + '" title="' + esc(t('catShare')) + '">📸</button><button type="button" class="cp-x" aria-label="' + esc(t('catClose')) + '">×</button></div>' +
       '<div class="cp-log" aria-live="polite"></div><div class="cp-chips"></div><small class="cp-st"></small><div class="cp-pack" hidden></div>' +
       '<form><input type="text" maxlength="400" autocomplete="off" placeholder="' + esc(t('catType')) + '" aria-label="' + esc(t('catType')) + '"><button type="button" class="btn ghost small cp-mic">' + esc(t('catMic')) + '</button><button class="btn small cp-send">' + esc(t('catSendBtn')) + ' <span class="flip">➤</span></button><button type="button" class="btn ghost small cp-feed" aria-label="' + esc(t('gmBasket')) + '">🥫</button></form>';
@@ -551,7 +603,8 @@
     stopMic(); hush(); panel.hidden = true;
     if (had && opener && opener !== document.body && document.body.contains(opener)) opener.focus();
     opener = null; about = null; box.style.zIndex = ''; set(''); settle(); idle(); clearTimeout(restTimer); restTimer = setTimeout(function () { if (!tour) rest(); }, 180000); }
-  function stopMic() { if (rec) { var r = rec; rec = null; try { r.abort(); } catch (e) {} } var b = panel.querySelector('.cp-mic'); if (b) b.classList.remove('on'); if (mood === 'listen') set(''); status(''); }
+  var autoSend = null;
+  function stopMic() { clearTimeout(autoSend); if (rec) { var r = rec; rec = null; try { r.abort(); } catch (e) {} } var b = panel.querySelector('.cp-mic'); if (b) b.classList.remove('on'); if (mood === 'listen') set(''); status(''); }
   function micTap() { if (rec) { stopMic(); status(panel.querySelector('input').value.trim() ? 'catSend' : ''); } else { hush(); listen(); } }
   // Writes down what is said until the visitor presses Send: pauses do not end it. Phones stop listening at every pause,
   // so it is started again and goes on after the words already there; 40 seconds of silence switch it off.
@@ -588,6 +641,8 @@
         heardAt = Date.now(); quick = 0;
         input.value = ((base ? base + ' ' : '') + said.trim()).slice(0, 400); input.scrollLeft = input.scrollWidth;
         status('catSend');
+        clearTimeout(autoSend);
+        autoSend = setTimeout(function () { if (rec !== r || waiting || catSpeaking()) return; var v = input.value.trim(); if (!v) return; stopMic(); input.value = ''; hush(); ask(v); }, 1000);
       };
       r.onerror = function (e) {
         if (rec !== r || e.error === 'no-speech' || e.error === 'aborted') return;
@@ -1014,7 +1069,7 @@
         S.spots = S.spots || {};
         if (!s || S.spots[s.id] === d || !once('catspot', 10 * 60000)) return;
         S.spots[s.id] = d; save();
-        mood0('joy', 6000); say('spot_here');
+        mood0('wow', 5000); say('spot_here');
       });
       // Crowded tourist area: a pickpocket and scam reminder, once a day per area.
       lines().then(function (L) {
@@ -1037,7 +1092,7 @@
             hit = (L.spots || []).filter(function (x) { return haversineKm(q, x) * 1000 < x.r + 100 && haversineKm(chain[0], x) * 1000 > x.r; })[0] || null;
           }
         }
-        if (hit && once('catroute', 120000)) setTimeout(function () { mood0('joy', 4000); say('spot_route', { place: hit.name[lang] || hit.name.en }); }, 2500);
+        if (hit && once('catroute', 120000)) setTimeout(function () { mood0('wow', 4000); say('spot_route', { place: hit.name[lang] || hit.name.en }); }, 2500);
       });
     }
     function pos(p) {
@@ -1048,7 +1103,7 @@
       if (!dwell || dwell.p.id !== at.id) dwell = { p: at, t: Date.now() };
       if (Date.now() - dwell.t > 5 * 60000 && hungry() && once('beg', 20 * 60000)) {
         hungryFor = at; mood0('hungry', 20000);
-        say(at.cat === 'yemek' || at.cat === 'carsi' ? 'hungry_food_place' : 'hungry_place');
+        say(at.cat === 'yemek' || at.cat === 'carsi' ? 'hungry_food_place' : 'hungry_place').then(function (s) { if (offer(s, basket, { force: true, speak: false })) set('hungry'); });
       }
     }
     function earn(n, key, vars) { S.coins += n; save(); drawBasket(); say(key || 'earned_token', vars || { n: n }); }
@@ -1118,8 +1173,16 @@
         if (first) { S.coins += 1; say('thanks_rating'); }
         save(); if (typeof renderMemories === 'function') renderMemories();
       });
-      b.querySelector('input').addEventListener('change', function () {
-        var f = this.files && this.files[0]; if (!f) return;
+      b.querySelector('input').addEventListener('change', function () { keepPhoto(p, this.files && this.files[0]); });
+    }
+    function photo(p) {
+      var i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment');
+      i.addEventListener('change', function () { keepPhoto(p, i.files && i.files[0]); });
+      i.click();
+    }
+    function keepPhoto(p, f) {
+      if (!f) return;
+      {
         var img = new Image(), url = URL.createObjectURL(f);
         img.onload = function () {
           // A small copy is enough for the memories: the original stays in the phone's gallery.
@@ -1127,10 +1190,11 @@
           c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
           URL.revokeObjectURL(url);
           (S.reviews[p.id] = S.reviews[p.id] || {}).photo = c.toDataURL('image/jpeg', 0.7); save();
-          note(t('gmSaved')); mood0('joy', 2500); if (typeof renderMemories === 'function') renderMemories();
+          if (!panel.hidden) note(t('gmSaved')); else if (typeof toast === 'function') toast(t('gmSaved'));
+          mood0('joy', 2500); if (typeof renderMemories === 'function') renderMemories();
         };
         img.src = url;
-      });
+      }
     }
     function saveReview(id, r) {
       var o = S.reviews[id] = S.reviews[id] || {}, first = !o.stars;
@@ -1138,13 +1202,14 @@
       if (first) { S.coins += 1; drawBasket(); say('thanks_rating'); mood0('joy', 2500); }
       save(); if (typeof renderMemories === 'function') renderMemories();
     }
-    return { saveReview: saveReview, pos: pos, spot: catSpot, route: catRoute, visit: visit, arrive: arrive, basket: basket, feed: feed, wants: wants, askReview: askReview, review: function (id) { return S.reviews[id] || null; }, state: S };
+    return { hungry: hungry, photo: photo, saveReview: saveReview, pos: pos, spot: catSpot, route: catRoute, visit: visit, arrive: arrive, basket: basket, feed: feed, wants: wants, askReview: askReview, review: function (id) { return S.reviews[id] || null; }, state: S };
   })();
 
   function relabel() { if (box) box.querySelector('.k-all').setAttribute('aria-label', t('catAsk')); }
   function start() {
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    box = el('div', 'cat', SVG.replace(' aria-hidden="true"', '')); bubble = el('div', 'cat-bubble'); panel = el('div', 'cat-panel');
+    box = el('div', 'cat', SVG.replace(' aria-hidden="true"', '')); bubble = el('div', 'cat-bubble'); panel = el('div', 'cat-panel'); askBox = el('div', 'cat-ask');
+    askBox.hidden = true; askBox.setAttribute('role', 'alertdialog');
     bubble.hidden = true; panel.hidden = true; panel.setAttribute('role', 'dialog');
     // First tap opens the whole text and keeps it; next tap closes it.
     bubble.addEventListener('click', function () { clearTimeout(bubbleTimer); if (bubble.classList.contains('full')) bubble.hidden = true; else bubble.classList.add('full'); });
@@ -1156,7 +1221,7 @@
     // Leaving the app: the mic stops, but a sentence already spoken goes on to its end (the phone plays it like music).
     document.addEventListener('visibilitychange', function () { if (document.hidden) { stopMic(); purr(false); } });
     fetch('data/cat.json').then(function (r) { return r.json(); }).then(function (d) {
-      LINES = d; idle();
+      LINES = d; idle(); setInterval(nudge, 30000);
       var first = true; try { first = !localStorage.getItem('rota-cat-met'); localStorage.setItem('rota-cat-met', '1'); } catch (e) {}
       setTimeout(function () { if (first) tell('hello', true); }, 1500);
       // Save this language's recordings for offline use, quietly.

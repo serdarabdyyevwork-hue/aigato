@@ -546,7 +546,14 @@
   "vMini": "Minibús",
   "vDolmus": "Taxi compartido",
   "gbRide": "Sube en {s} dirección {d} ({t}) y baja en {e}.",
-  "inSt": "Transbordo dentro de la estación"
+  "inSt": "Transbordo dentro de la estación",
+  "askYes": "Sí",
+  "askNo": "No",
+  "askPlan": "¿Te preparo una ruta? 🐾",
+  "askPhoto": "¡Qué bonito es aquí! ¿Hacemos una foto? 📷",
+  "askFeed": "Tengo hambre… ¿Me das comida? 🥺",
+  "askMeal": "¿Tú también tienes hambre? {p} está cerca. ¿Te lo enseño?",
+  "askRest": "¡Hemos caminado mucho! ¿Descansamos un poco? {p} está cerca."
  },
  "content": [
   "Museo",
