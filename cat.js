@@ -642,7 +642,10 @@
         input.value = ((base ? base + ' ' : '') + said.trim()).slice(0, 400); input.scrollLeft = input.scrollWidth;
         status('catSend');
         clearTimeout(autoSend);
-        autoSend = setTimeout(function () { if (rec !== r || waiting || catSpeaking()) return; var v = input.value.trim(); if (!v) return; stopMic(); input.value = ''; hush(); ask(v); }, 1000);
+        // Send only after a real pause: 2 s after a finished phrase, 3.5 s while the phone still thinks the sentence goes on.
+        // (!rec, not rec !== r: on Android the listener restarts after each phrase, and the words heard must still be sent.)
+        var fin = e.results[e.results.length - 1].isFinal;
+        autoSend = setTimeout(function () { if (!rec || waiting || catSpeaking()) return; var v = input.value.trim(); if (!v) return; stopMic(); input.value = ''; hush(); ask(v); }, fin ? 2000 : 3500);
       };
       r.onerror = function (e) {
         if (rec !== r || e.error === 'no-speech' || e.error === 'aborted') return;
