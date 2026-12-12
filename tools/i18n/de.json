@@ -553,7 +553,9 @@
   "askPhoto": "Hier ist es so schön! Machen wir ein Foto? 📷",
   "askFeed": "Ich habe Hunger… Gibst du mir Futter? 🥺",
   "askMeal": "Hast du auch Hunger? {p} ist ganz nah. Soll ich es zeigen?",
-  "askRest": "Wir sind viel gelaufen! Ruhen wir uns kurz aus? {p} ist ganz nah."
+  "askRest": "Wir sind viel gelaufen! Ruhen wir uns kurz aus? {p} ist ganz nah.",
+  "reroute": "Der Weg hat sich geändert, ich habe eine neue Route gezeichnet 🐾",
+  "taxiNote": "Taxameter-Schätzung (İBB-Tarif): {s} TL Grundpreis + {k} TL pro km. Warten im Stau kostet {w} TL pro Stunde. Den genauen Preis zeigt die Taxi-App."
  },
  "content": [
   "Museum",

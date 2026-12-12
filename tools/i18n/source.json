@@ -220,6 +220,8 @@
   "vMetro": "Metro",
   "inSt": "Change inside the station",
   "askYes": "Yes",
+  "reroute": "The way changed, I drew a new route 🐾",
+  "taxiNote": "Taximeter estimate (İBB tariff): {s} TL start + {k} TL per km. Waiting in traffic adds {w} TL an hour. The taxi app shows the exact price.",
   "askNo": "No",
   "askPlan": "Shall I make you a route? 🐾",
   "askPhoto": "It is so pretty here! Shall we take a photo? 📷",

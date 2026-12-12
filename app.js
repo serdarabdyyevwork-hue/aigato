@@ -301,6 +301,8 @@ var UI = {
   vMetro: { tr: 'Metro', en: 'Metro' },
   inSt: { tr: 'İstasyon içinden aktarma', en: 'Change inside the station' },
   askYes: { tr: 'Evet', en: 'Yes' },
+  reroute: { tr: 'Yol değişti, yeni rotayı çizdim 🐾', en: 'The way changed, I drew a new route 🐾' },
+  taxiNote: { tr: 'Taksimetre tahmini (İBB tarifesi): açılış {s} TL + km başı {k} TL. Trafikte bekleme saatte {w} TL eklenir. Kesin fiyatı taksi uygulaması gösterir.', en: 'Taximeter estimate (İBB tariff): {s} TL start + {k} TL per km. Waiting in traffic adds {w} TL an hour. The taxi app shows the exact price.' },
   askNo: { tr: 'Hayır', en: 'No' },
   askPlan: { tr: 'Sana bir rota hazırlayayım mı? 🐾', en: 'Shall I make you a route? 🐾' },
   askPhoto: { tr: 'Burası çok güzel! Fotoğraf çekelim mi? 📷', en: 'It is so pretty here! Shall we take a photo? 📷' },
@@ -968,7 +970,7 @@ function computeDirections(p) {
   var a = dirFrom === 'me' ? myPos : place(dirFrom), way = chosenWay(a, p), ride = way.rail || way.legs;
   if (!dirOpen) box.innerHTML = '<p class="label">' + esc(t('waysH')) + '</p>' + waysHtml(a, p, way.mode);
   else box.innerHTML = '<button type="button" class="btn ghost small" data-dirback>← ' + esc(t('wAll')) + '</button>' +
-    (ride ? wayPlanHtml(way, a, p, minOf(istNow()), dirFrom === 'me' ? t('railMe') : tx(a.name), tx(p.name)) : '<p class="label">' + esc(t(WAY_NAMES[way.mode]) + ' · ' + waySum(way)) + '</p>') +
+    (ride ? wayPlanHtml(way, a, p, minOf(istNow()), dirFrom === 'me' ? t('railMe') : tx(a.name), tx(p.name)) : '<p class="label">' + esc(t(WAY_NAMES[way.mode]) + ' · ' + waySum(way)) + '</p>' + (way.mode === 'taxi' ? taxiApps(p) : '')) +
     (ride ? '<details class="wayd"><summary>' + esc(t('wSteps')) + '</summary><div id="dir-steps"></div></details>' : '<div id="dir-steps"></div>');
   var mine = computeDirections.turn = (computeDirections.turn || 0) + 1;
   if (dirOpen) tripSteps(a, p, way).then(function (steps) {
@@ -1098,7 +1100,7 @@ function tripSteps(a, p, way) {
     });
   }
   if (way.mode === 'ferry') return Promise.resolve([{ kind: 'note', txt: t('wFerryNote'), at: [a.lng, a.lat] }, end]);
-  var pa = isPublic(a) ? a : nearPublic(a);
+  var pa = isPublic(a) ? a : nearPublic(a, p);
   return street('car', a, p).then(function (d) {
     var out = way.mode === 'taxi' ? [{ kind: 'note', txt: t('tsTaxi', { p: p.name.tr }), at: [a.lng, a.lat] }] : [];
     if (pa && pa !== a && d) out.push({ kind: 'note', txt: t('tsFrom'), at: [pa.lng, pa.lat] });
@@ -1189,16 +1191,29 @@ function guideMoved(p) {
     var st = guide.steps[q];
     if (q && st.at && st.kind !== 'car' && haversineKm(p, { lng: st.at[0], lat: st.at[1] }) < 0.03) { guide.told = q + 1; cat('turn', st.txt); guideBar(); break; }
   }
-  if (guide.way.mode !== 'walk' || !guide.line || guide.line.length < 2 || p.acc > 40 || Date.now() - guide.at < 15000) return;
+  var m = guide.way.mode, drive = m === 'taxi' || m === 'car' || m === 'moto', lim = m === 'walk' ? [50, 40, 15000] : drive ? [120, 60, 8000] : [400, 80, 30000];
+  if (!guide.line || guide.line.length < 2 || p.acc > lim[1] || Date.now() - guide.at < lim[2]) return;
   var off = Infinity, k = Math.cos(p.lat * Math.PI / 180);
   for (var i = 1; i < guide.line.length; i++) {
     var ax = (guide.line[i - 1][0] - p.lng) * k, ay = guide.line[i - 1][1] - p.lat, bx = (guide.line[i][0] - p.lng) * k, by = guide.line[i][1] - p.lat, dx = bx - ax, dy = by - ay;
     var u = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
     off = Math.min(off, Math.hypot(ax + u * dx, ay + u * dy) * 111320);
   }
-  if (off < 50) return;
-  guide.at = Date.now();
+  if (off < lim[0]) { guide.offN = 0; return; }
+  guide.offN = (guide.offN || 0) + 1;
+  if (guide.offN < 2) return;
+  guide.at = Date.now(); guide.offN = 0;
   var g = guide;
+  if (m !== 'walk') {
+    var nw = drive ? wayOptions(p, d).filter(function (o) { return o.mode === m; })[0] : chosenWay(p, d);   // a drive keeps the taxi, with the new time and price
+    if (nw) g.way = nw;
+    drawGuide(p, true).then(function () {
+      if (guide !== g) return;
+      guideBar(); cat('turn', t('reroute'));
+      return tripSteps(p, d, g.way).then(function (s) { g.steps = s; g.told = 0; });
+    });
+    return;
+  }
   localWalk(p, d).then(function (w) { if (!w || guide !== g) return; drawGuide(p, true); return tripSteps(p, d, g.way).then(function (s) { g.steps = s; g.told = 0; }); });
 }
 // Four short spoken pieces about a place, the last one something to do there (server, made once per place and language), kept on the phone.
@@ -1524,10 +1539,13 @@ function localWalk(a, b, pref) {
   return loadElev().then(function () { return RotaWalk.route(walkTile, a, b, { easy: pref === 'easy', night: isNight(), elev: ELEV ? elevAt : null }); })
     .then(function (r) { if (r) memoPut(walkMemo, key, r); return r; }).catch(function (e) { console.warn('walk', e); return null; });
 }
-function nearPublic(p) {
+// toward: where the trip goes; a point that takes us away from it counts as farther.
+function nearPublic(p, toward) {
   var best = null, bd = 1.2;
-  DATA.places.forEach(function (x) { var d = haversineKm(p, x); if (d < bd) { bd = d; best = x; } });
-  if (RAIL && railIdx) { var s = nearestStop(p); if (s.stop && s.km < bd) best = { lng: s.stop.c[0], lat: s.stop.c[1], station: true }; }
+  var cost = function (x) { var d = haversineKm(p, x); return toward ? d + Math.max(0, haversineKm(x, toward) - haversineKm(p, toward)) : d; };
+  DATA.places.forEach(function (x) { var d = cost(x); if (d < bd) { bd = d; best = x; } });
+  if (RAIL && railIdx) { var s = nearestStop(p); if (s.stop) { var sp = { lng: s.stop.c[0], lat: s.stop.c[1], station: true }; if (cost(sp) < bd) { bd = cost(sp); best = sp; } } }
+  if (TRANSIT) stopsNear(p, 0.6, 12).forEach(function (o) { var sp = stopPt(o.i), q = { lng: sp.lng, lat: sp.lat, station: true }; if (cost(q) < bd) { bd = cost(q); best = q; } });
   return best;
 }
 function street(m, a, b) {
@@ -1535,7 +1553,7 @@ function street(m, a, b) {
   // From there the walk is worked out on this phone, and a drive is drawn from the closest station or place.
   if (!isPublic(a) || !isPublic(b)) {
     if (m === 'foot') return localWalk(a, b);
-    var pa = isPublic(a) ? a : nearPublic(a), pb = isPublic(b) ? b : nearPublic(b);
+    var pa = isPublic(a) ? a : nearPublic(a, b), pb = isPublic(b) ? b : nearPublic(b, a);
     return pa && pb && haversineKm(pa, pb) > 0.3 ? street(m, pa, pb) : Promise.resolve(null);
   }
   var key = streetKey(m, a, b);
@@ -1715,7 +1733,13 @@ function wayFeatures(a, b, way) {
     return Promise.all(railWalks(way.rail, a, b).map(walkFeature))
       .then(function (ws) { return rides.concat.apply(rides, ws); });
   }
-  return street('car', a, b).then(function (d) { return d ? [lineFeature(d.line, { color: WAY_COLORS[way.mode] })] : []; });
+  return street('car', a, b).then(function (d) {
+    if (!d) return [];
+    var c = WAY_COLORS[way.mode], s = d.line[0], e = d.line[d.line.length - 1], out = [lineFeature(d.line, { color: c })];
+    if (haversineKm(a, { lng: s[0], lat: s[1] }) > 0.03) out.unshift(lineFeature([[a.lng, a.lat], s], { color: c }));
+    if (haversineKm(b, { lng: e[0], lat: e[1] }) > 0.03) out.push(lineFeature([e, [b.lng, b.lat]], { color: c }));
+    return out;
+  });
 }
 // ---------- Ferries (data/ferry.json, made by tools/build-ferry.mjs from İBB open data) ----------
 var FERRY = null, ferryWait = null;
@@ -2428,6 +2452,12 @@ function planBy(kind) {
   return pts.length > 1 ? chosenWay(pts[0], pts[1]).mode : undefined;
 }
 var WAY_NAMES = { walk: 'wWalk', rail: 'wRail', mix: 'wMix', bus: 'wBusM', mini: 'wMini', taxi: 'wTaxi', car: 'wCar', moto: 'wMoto', ferry: 'wFerry', air: 'wAir' };
+// Only the place (public) goes to the taxi app; the pickup is "my location", filled in by the app itself.
+function taxiApps(p) {
+  var f = DATA.fares.taxi, u = 'https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff%5Blatitude%5D=' + p.lat + '&dropoff%5Blongitude%5D=' + p.lng + '&dropoff%5Bnickname%5D=' + encodeURIComponent(tx(p.name));
+  return '<div class="row"><a class="btn small" href="' + esc(u) + '" target="_blank" rel="noopener">🚕 Uber</a><a class="btn ghost small" href="https://www.bitaksi.com/" target="_blank" rel="noopener">🚕 BiTaksi</a></div>' +
+    '<p class="where">' + esc(t('taxiNote', { s: num(f.start, 2), k: num(f.perKm, 2), w: num(f.perHourWait, 0) })) + '</p>';
+}
 function waySum(o) { return t('wSum', { m: o.min, km: num(o.km, 1) }) + (o.mode === 'taxi' ? ' · ≈ ' + money(o.price) : o.mode === 'air' && o.price ? ' · ' + money(o.price) : ''); }
 function wayNote(o, when) {
   if (o.legs) return transitNote(o, when);
@@ -3317,7 +3347,7 @@ function startTrip(resume) {
   if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
     DeviceMotionEvent.requestPermission().then(function (s) { if (s === 'granted') window.addEventListener('devicemotion', onMotion); }).catch(function () {});
   } else if (window.DeviceMotionEvent) window.addEventListener('devicemotion', onMotion);
-  trip.watchId = navigator.geolocation.watchPosition(onTripPos, function () { toast(t('noGeo')); }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+  trip.watchId = navigator.geolocation.watchPosition(onTripPos, function () { toast(t('noGeo')); }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
   keepAwake();
   trip.timer = setInterval(function () {
     if (document.hidden) return; renderTrip(); cat('tick', { ms: Date.now() - trip.start, meters: trip.meters });

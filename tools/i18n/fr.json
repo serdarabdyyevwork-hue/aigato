@@ -553,7 +553,9 @@
   "askPhoto": "C’est si joli ici ! On prend une photo ? 📷",
   "askFeed": "J’ai faim… Tu me donnes à manger ? 🥺",
   "askMeal": "Tu as faim aussi ? {p} est tout près. Je te montre ?",
-  "askRest": "On a beaucoup marché ! On se repose un peu ? {p} est tout près."
+  "askRest": "On a beaucoup marché ! On se repose un peu ? {p} est tout près.",
+  "reroute": "Le chemin a changé, j’ai dessiné un nouvel itinéraire 🐾",
+  "taxiNote": "Estimation au compteur (tarif İBB) : {s} TL de prise en charge + {k} TL par km. L’attente dans les bouchons ajoute {w} TL par heure. L’application de taxi donne le prix exact."
  },
  "content": [
   "Musée",
