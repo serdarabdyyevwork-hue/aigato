@@ -186,8 +186,8 @@ try {
     try { await fn(); passed++; console.log('ok  ', name); }
     catch (e) { failed++; console.log('FAIL', name, '\n     ', e.message); }
   }
-  // Blocked outside requests show as failed loads; anything else is a real error.
-  const real = errors.filter((e) => !/Failed to fetch|ERR_BLOCKED_BY_CLIENT|NetworkError|Load failed/i.test(e));
+  // Blocked outside requests show as failed loads, and the map aborts its own tile requests when the language changes; anything else is a real error.
+  const real = errors.filter((e) => !/Failed to fetch|ERR_BLOCKED_BY_CLIENT|NetworkError|Load failed|AbortError/i.test(e));
   if (real.length) { failed++; console.log('FAIL sayfada hata\n      ' + real.join('\n      ')); }
 } finally {
   ws.close(); chrome.kill(); server.close();

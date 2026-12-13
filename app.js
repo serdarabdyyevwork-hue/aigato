@@ -2159,9 +2159,11 @@ function onExtraClick(e) {
   if (b.id === 'sv-here') {
     var box = $('sv-box'); if (box.firstChild) { box.innerHTML = ''; return; }
     var lat = b.getAttribute('data-lat'), lng = b.getAttribute('data-lng');
-    // Google's street panorama in a frame: no key, no cost. Where Google has no photo there, it shows its own message.
-    box.innerHTML = '<iframe class="sv" title="360°" src="https://www.google.com/maps?layer=c&output=svembed&cbp=11,0,0,0,0&cbll=' + lat + ',' + lng + '" allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>' +
-      '<p class="where">' + esc(t('svNote')) + ' <a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + lat + ',' + lng + '">' + esc(t('svOpen')) + '</a></p>';
+    // Google's official Maps Embed API (free, but needs a key). Without a key only the official link to Google Maps is shown:
+    // the old keyless svembed frame is not allowed by Google's terms. Where Google has no photo there, it shows its own message.
+    box.innerHTML = (SV_KEY ? '<iframe class="sv" title="360°" src="https://www.google.com/maps/embed/v1/streetview?key=' + encodeURIComponent(SV_KEY) + '&location=' + lat + ',' + lng + '&fov=90" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>' +
+      '<p class="where">' + esc(t('svNote')) + ' ' : '<p class="where">') +
+      '<a target="_blank" rel="noopener" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=' + lat + ',' + lng + '">' + esc(t('svOpen')) + '</a></p>';
     return;
   }
   if (b.id === 'rate-here') {
@@ -3854,6 +3856,9 @@ function onPhraseInput(e) {
 // ---------- Assistant (chat) and translator ----------
 // Both need internet and the app's own small server, which holds the AI key (never the phone).
 // Until ASSIST_URL is set, the screen works but says plainly that it is not ready.
+// Google Maps Embed API key for the 360° street view. A browser key is public by design: in Google Cloud limit it to the
+// Maps Embed API and to this site's address. Empty: only the link to Google Maps is shown.
+var SV_KEY = '';
 var ASSIST_URL = 'https://istanbul-rota-asistan.istanbul-rota.workers.dev';
 var ASSIST_COOLDOWN_MS = 4000;
 var TR_LANGS = [
