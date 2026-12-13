@@ -69,6 +69,10 @@ if (cmd === 'source') {
     const content = {};
     (tr.content || []).forEach((v, i) => { if (saved.content[i] !== undefined && v) content[saved.content[i]] = v; });
     src.content.forEach((en) => { if (!content[en]) problems.push('missing content: ' + en.slice(0, 50)); });
+    // Matched by position, so a reordered source.json silently shifts every text: lines with numbers must keep them (same check as build-pages.mjs).
+    const digits = (s) => (String(s).match(/\d/g) || []).join('');
+    const num = saved.content.map((s, i) => [s, (tr.content || [])[i]]).filter(([s]) => digits(s));
+    if (num.filter(([s, v]) => v && digits(v) === digits(s)).length < num.length * 0.9) problems.push('content looks shifted: fewer than 90% of the lines with numbers keep them');
     fs.mkdirSync(path.join(root, 'data', 'i18n'), { recursive: true });
     fs.writeFileSync(path.join(root, 'data', 'i18n', lang + '.json'), JSON.stringify({ ui, content }));
     console.log(lang + ': ' + Object.keys(ui).length + ' UI, ' + Object.keys(content).length + ' content' + (problems.length ? ', ' + problems.length + ' problems:\n  ' + problems.slice(0, 15).join('\n  ') : ', OK'));
