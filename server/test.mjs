@@ -535,20 +535,21 @@ await test('usage counter: daily totals only, unknown events refused, totals nee
   const hit = (e, ip) => handle(new Request('https://w.test/hit', { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip, 'X-Device': 'dev-z' }, body: JSON.stringify({ e }) }), e10, null);
   assert.equal((await hit(['open', 'new', 'open'], '198.51.100.7')).status, 200);
   assert.equal((await hit(['open', 'app'], '198.51.100.8')).status, 200);
+  assert.equal((await hit(['week'], '198.51.100.6')).status, 200);
   assert.equal((await hit(['evil'], '198.51.100.9')).status, 400);
   assert.equal((await hit('open', '198.51.100.9')).status, 400);
   assert.equal((await handle(new Request('https://w.test/hit', { method: 'POST', headers: { Origin: ORIGIN }, body: '{"e":["open"]}' }), env, null)).status, 503);
   const day = points[0].blobs[0];
-  assert.deepEqual(points.map((p) => p.blobs[1]), ['open', 'new', 'open', 'app']);
+  assert.deepEqual(points.map((p) => p.blobs[1]), ['open', 'new', 'open', 'app', 'week']);
   assert.ok(points.every((p) => /^\d{4}-\d\d-\d\d$/.test(p.blobs[0]) && !JSON.stringify(p).includes('198.51') && !JSON.stringify(p).includes('dev-')));
   kv.set('m:' + day + ':route', ''); meta.set('m:' + day + ':route', { n: 3 });   // counted in KV before the move
   kv.set('m:' + day, ''); meta.set('m:' + day, { open: 1 });
   const stats = (auth) => handle(new Request('https://w.test/stats', { headers: { Origin: ORIGIN, Authorization: auth } }), e10, null);
   assert.equal((await stats('Bearer nope')).status, 401);
-  const rows = [{ d: day, e: 'open', n: '2' }, { d: day, e: 'new', n: 1 }, { d: day, e: 'app', n: 1 }, { d: day, e: 'evil', n: 9 }];
+  const rows = [{ d: day, e: 'open', n: '2' }, { d: day, e: 'new', n: 1 }, { d: day, e: 'app', n: 1 }, { d: day, e: 'week', n: 2 }, { d: day, e: 'evil', n: 9 }];
   await withFetch(() => new Response(JSON.stringify({ data: rows })), async (calls) => {
     const out = await (await stats('Bearer pw')).json();
-    assert.deepEqual(out, { days: { [day]: { open: 3, new: 1, app: 1, route: 3 } }, live: true });
+    assert.deepEqual(out, { days: { [day]: { open: 3, new: 1, app: 1, week: 2, route: 3 } }, live: true });
     assert.equal(calls[0].url, 'https://api.cloudflare.com/client/v4/accounts/acc/analytics_engine/sql');
     assert.equal(calls[0].init.headers.Authorization, 'Bearer tok');
     assert.match(calls[0].body, /FROM Istanbul_rota/);
