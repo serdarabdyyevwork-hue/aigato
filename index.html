@@ -22,7 +22,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aigato">
-<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="preload" href="data/istanbul.json" as="fetch" crossorigin>
 <style>
 /* Layout: the map fills the screen; a bottom sheet (peek / half / full) holds routes, transport,
    markets, place cards and settings. Colours come from the palette tokens that app.js sets on :root;
@@ -585,6 +585,7 @@ details.hsec[open] > summary::after { content: "–"; }
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="nearby" id="nearby" role="status" aria-live="polite" hidden></div>
 
+<link rel="stylesheet" href="lib/maplibre-gl.css">
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/pmtiles.js"></script>
 <script src="lib/basemaps.js"></script>

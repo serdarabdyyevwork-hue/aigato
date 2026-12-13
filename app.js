@@ -2785,6 +2785,9 @@ var ONB = [
   { h: 'onbH5', c: 'onbC5', plan: true, help: [['gelmeden', 10], ['gelmeden', 5]] }
 ];
 var onbStep = -1;
+// The tour covers the whole screen: building the map behind it only slows the tour on a phone, so the map waits for its end.
+var mapAfterTour = false;
+function mapWhenSeen() { if (onbStep >= 0) mapAfterTour = true; else ensureMap(); }
 function onbFlag(v) { try { if (v) localStorage.setItem('rota-onb', v); return localStorage.getItem('rota-onb'); } catch (e) { return '1'; } }
 function helpAt(a) { var s = DATA.help && DATA.help.sections.filter(function (x) { return x.id === a[0]; })[0]; return s && s.items[a[1]]; }
 function catTalk(k) { if (window.RotaCat && RotaCat.talk) RotaCat.talk(t(k)); }
@@ -2794,12 +2797,13 @@ function onbEnd() {
   $('onb').hidden = true; $('onb').innerHTML = '';
   if (window.RotaCat && RotaCat.place) RotaCat.place();
   catTalk('onbC6');
+  if (mapAfterTour) { mapAfterTour = false; ensureMap(); }
 }
 function renderOnb() {
   var box = $('onb'); if (onbStep < 0) return;
   var s = ONB[onbStep], last = onbStep === ONB.length - 1;
   box.hidden = false;
-  box.innerHTML = '<div class="pw"><p class="onb-dots" aria-label="' + (onbStep + 1) + '/' + ONB.length + '">' + ONB.map(function (x, i) { return '<span' + (i === onbStep ? ' class="on"' : '') + '></span>'; }).join('') + '</p>' +
+  box.innerHTML = '<div class="pw"><p class="onb-dots" role="img" aria-label="' + (onbStep + 1) + '/' + ONB.length + '">' + ONB.map(function (x, i) { return '<span' + (i === onbStep ? ' class="on"' : '') + '></span>'; }).join('') + '</p>' +
     '<h2>' + esc(t(s.h)) + '</h2>' +
     (s.intro ? '<p>' + esc(t('onbIntro')) + '</p><label class="label" for="onb-lang">Dil / Language</label><select id="onb-lang">' +
       APP_LANGS.map(function (c) { return '<option value="' + c + '"' + (c === lang ? ' selected' : '') + '>' + c.toUpperCase() + ' · ' + LANG_LABEL[c] + '</option>'; }).join('') + '</select>' : '') +
@@ -4763,7 +4767,7 @@ function start() {
   loadFerry();
   if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.addEventListener('voiceschanged', loadVoices); }
   // Map first: open it right away (from the saved offline copy when the phone has one).
-  loadSavedMap().then(licEnforce).then(ensureMap, ensureMap);
+  loadSavedMap().then(licEnforce).then(mapWhenSeen, mapWhenSeen);
   window.addEventListener('hashchange', renderPaywall);
   setInterval(function () { renderPaywall(); if (mapFile && !licOk()) licEnforce(); }, 60000);   // a plan that ends while the app is open
   loadRail();
