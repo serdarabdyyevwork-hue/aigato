@@ -289,7 +289,8 @@ async function licenses(request, env, path, cors) {
     if (!LIC_CODE.test(code)) return json({ error: 'bad_code' }, 400, cors);
     // Only wrong guesses are counted (30 a day per address): every phone checks its code daily, and a write per
     // check would spend the free plan's 1000 KV writes a day that every feature shares.
-    const failKey = await dayKey(request, 'lic');
+    const failKey = await dayKey(env, request, 'lic').catch(() => null);
+    if (!failKey) return json({ error: 'busy' }, 503, cors);   // no IP_HASH_SECRET: wrong codes can't be counted, so none are checked
     let tried = 0; try { tried = Number(await env.REPORTS.get(failKey)) || 0; } catch (e) { /* KV down: still check */ }
     if (tried >= 30) return json({ error: 'limit' }, 429, cors);
     const l = JSON.parse((await env.REPORTS.get('l:' + code)) || 'null');
@@ -427,30 +428,48 @@ export function v6net(ip) {
 async function paidToday(env, request, kind, max) {
   if (!env.REPORTS) return true;
   try {
-    const key = await dayKey(request, kind), sent = Number(await env.REPORTS.get(key)) || 0;
+    const key = await dayKey(env, request, kind), sent = Number(await env.REPORTS.get(key)) || 0;
     if (sent >= max) return false;
     if (Math.random() < 0.1) await env.REPORTS.put(key, String(sent + 10), { expirationTtl: 2 * 24 * 3600 });
   } catch (e) { /* KV cannot count now */ }
   return true;
 }
-const dayKey = async (request, kind) => 'n:' + kind + ':' + new Date().toISOString().slice(0, 10) + ':' + (await sha(clientOf(request)));
-// Owner only (ADMIN_TOKEN). Wrong guesses are counted per address and day; after 20 the address is refused before
-// any compare. Both sides are hashed first, so the compare takes the same time whatever the length of the guess.
+// The address in a daily key is an HMAC with the secret IP_HASH_SECRET: a plain hash of an IPv4 address can be undone
+// by trying all 2^32 of them. Without the secret it throws, so nothing about the address is ever written.
+const dayKey = async (env, request, kind) => 'n:' + kind + ':' + new Date().toISOString().slice(0, 10) + ':' + (await ipHash(env, clientOf(request)));
+async function ipHash(env, text) {
+  const secret = String(env.IP_HASH_SECRET || '').trim();
+  if (!secret) throw new Error('no IP_HASH_SECRET');
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex16(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(text)));
+}
+// Owner only (ADMIN_TOKEN). Fails closed: each try is counted per address and day BEFORE the compare, and if KV can't
+// read or write that count the request is refused, so storage trouble never means unlimited guesses. After 20 the
+// address is refused before any compare; a right password takes its try back. ADMIN_LIMITER (a rate-limit binding,
+// no KV writes) also caps tries for the whole app. Both sides are hashed first, so the compare takes the same time
+// whatever the length of the guess.
 async function notAdmin(request, env, cors) {
-  const auth = request.headers.get('Authorization') || '';
-  const fails = env.REPORTS ? await dayKey(request, 'auth') : null;
-  let tried = 0;
-  if (fails) { try { tried = Number(await env.REPORTS.get(fails)) || 0; } catch (e) { /* KV down: still check the password */ } }
+  if (env.ADMIN_LIMITER && !(await env.ADMIN_LIMITER.limit({ key: 'admin' })).success) return json({ error: 'limit' }, 429, cors);
+  if (!env.REPORTS) return json({ error: 'busy' }, 503, cors);
+  let key, tried;
+  try {
+    key = await dayKey(env, request, 'auth');
+    tried = Number(await env.REPORTS.get(key)) || 0;
+    if (tried < 20) await env.REPORTS.put(key, String(tried + 1), { expirationTtl: 2 * 24 * 3600 });
+  } catch (e) { return json({ error: 'busy' }, 503, cors); }
   if (tried >= 20) return json({ error: 'limit' }, 429, cors);
-  if (env.ADMIN_TOKEN && sameText(await sha(auth), await sha('Bearer ' + String(env.ADMIN_TOKEN).trim()))) return null;
-  if (fails) await perDay(env, request, 'auth', 1e9).catch(() => {});
-  return json({ error: 'auth' }, 401, cors);
+  const auth = request.headers.get('Authorization') || '';
+  if (!(env.ADMIN_TOKEN && sameText(await sha(auth), await sha('Bearer ' + String(env.ADMIN_TOKEN).trim())))) return json({ error: 'auth' }, 401, cors);
+  // Right: take the try back. A delete when it was the first spends none of the 1000 writes a day; if it fails, the try stays counted.
+  try { if (tried) await env.REPORTS.put(key, String(tried), { expirationTtl: 2 * 24 * 3600 }); else await env.REPORTS.delete(key); } catch (e) { /* safe side */ }
+  return null;
 }
 // A daily count per hashed address ("n:<kind>:", gone after 2 days): the per-minute limits alone would let one
 // address spend the free plan's 1000 KV writes a day that every feature shares.
 // shortcut: KV counts a little late when many requests come at once, so a burst can pass the cap by a few; fine for spam.
 async function perDay(env, request, kind, max) {
-  const key = await dayKey(request, kind);
+  let key;
+  try { key = await dayKey(env, request, kind); } catch (e) { console.log(JSON.stringify({ error: 'no_ip_hash_secret' })); return false; }   // fail closed
   try {
     const sent = Number(await env.REPORTS.get(key)) || 0;
     if (sent >= max) return false;
@@ -471,13 +490,14 @@ async function cachedCall(cacheKey, keep, request, env, cors, make) {
   if (!out.bytes) return json(out.body, out.status, cors);   // an error to pass on, not kept
   // At most 60 new kept answers a day per address: any trip inside Istanbul may ask to be kept, so without a cap
   // one script could spend the day's KV writes. Past it the answer is still given, just not kept.
-  if (store && (await perDay(env, request, 'keep', 60).catch(() => false))) { try { await store.put('c:' + cacheKey, out.bytes, { expirationTtl: CACHE_TTL, metadata: { type: out.type } }); } catch (e) { /* daily write limit reached: just answer */ } }
+  // Counted like paidToday (1 write in 10), so a kept answer costs about 1.1 KV writes, not 2.
+  if (store && (await paidToday(env, request, 'keep', 60))) { try { await store.put('c:' + cacheKey, out.bytes, { expirationTtl: CACHE_TTL, metadata: { type: out.type } }); } catch (e) { /* daily write limit reached: just answer */ } }
   return new Response(out.bytes, { status: 200, headers: { 'Content-Type': out.type, ...cors } });
 }
 async function sha(text) {
-  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return [...new Uint8Array(d)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
+  return hex16(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 }
+const hex16 = (d) => [...new Uint8Array(d)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
 
 // ---------- Speech: Google Cloud Text-to-Speech ----------
 // POST /tts { l: 'tr', t: 'Merhaba' } -> audio/mpeg. Each language is read by a voice of that language, so a Turkish

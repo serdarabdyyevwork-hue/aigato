@@ -1,6 +1,9 @@
 # Cloudflare Worker for the Aigato assistant and translator.
 # Keys are NOT in this file. The assistant uses the free Gemini key (also used for the cat's voice):
 #   npx wrangler secret put GEMINI_API_KEY
+# Daily limits store a keyed hash of the visitor's address; the key is a long random secret (set it before deploying:
+# without it reports, reviews, push sign-up and the admin page are refused):
+#   npx wrangler secret put IP_HASH_SECRET
 name = "istanbul-rota-asistan"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
@@ -67,6 +70,14 @@ name = "GET_LIMITER"
 namespace_id = "7103"
   [ratelimits.simple]
   limit = 40
+  period = 60
+
+# Admin password tries for the whole app: at most 20 a minute (per Cloudflare location). Costs no KV writes.
+[[ratelimits]]
+name = "ADMIN_LIMITER"
+namespace_id = "7104"
+  [ratelimits.simple]
+  limit = 20
   period = 60
 
 # Morning tip push: 06:30 UTC = 09:30 Istanbul.

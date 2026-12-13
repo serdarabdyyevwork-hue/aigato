@@ -10,7 +10,7 @@ globalThis.fetch = async () => new Response(DATA, { headers: { 'Content-Type': '
 const silence = console.log; console.log = () => {};
 
 const ORIGIN = 'https://serdarabdyyevwork-hue.github.io';
-const env = { ALLOWED_ORIGINS: ORIGIN + ',http://localhost:8080', DATA_URL: 'https://example.test/data.json', MODEL: 'gemini-flash-lite-latest', TRANSLATE_MODEL: 'gemini-flash-lite-latest' };
+const env = { ALLOWED_ORIGINS: ORIGIN + ',http://localhost:8080', DATA_URL: 'https://example.test/data.json', MODEL: 'gemini-flash-lite-latest', TRANSLATE_MODEL: 'gemini-flash-lite-latest', IP_HASH_SECRET: 'test-hash-key' };
 
 // A stand-in client that records what would have been sent to Claude.
 function fakeClient(reply, extra) {
@@ -383,12 +383,15 @@ await test('only fixed content is kept; typed text and positions are not stored'
     assert.ok(kept().length === 1 && kept().every((k) => k.startsWith('c:tts/tr/') && !k.includes('Merhaba')));
   });
 });
-await test('one address keeps at most 60 new answers a day; past that they are answered, not kept', async () => {
-  const e2 = speechEnv('3000000'), kept = () => [...e2.kv.keys()].filter((k) => k.startsWith('c:')).length;
-  await withFetch(okTts, async () => {
-    for (let i = 0; i < 61; i++) assert.equal((await handle(req('/tts', { l: 'tr', t: 'cumle ' + i, keep: true }), e2, null)).status, 200);
-  });
-  assert.equal(kept(), 60);
+await test('one address keeps about 60 new answers a day (counted 1 in 10, +10); past that they are answered, not kept', async () => {
+  const e2 = speechEnv('3000000'), kept = () => [...e2.kv.keys()].filter((k) => k.startsWith('c:')).length, rnd = Math.random;
+  Math.random = () => 0;   // every kept answer writes +10: the cap of 60 is reached after 6
+  try {
+    await withFetch(okTts, async () => {
+      for (let i = 0; i < 61; i++) assert.equal((await handle(req('/tts', { l: 'tr', t: 'cumle ' + i, keep: true }), e2, null)).status, 200);
+    });
+  } finally { Math.random = rnd; }
+  assert.equal(kept(), 6);
 });
 await test('too many new texts answer 429', async () => {
   const deny = { limit: async () => ({ success: false }) };
@@ -530,7 +533,7 @@ await test('reviews: at most 10 a day from one address, and the address is not s
 await test('usage counter: daily totals only, unknown events refused, totals need the password', async () => {
   const kv = new Map(), meta = new Map(), points = [];
   const e10 = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', ROTA_ISTANBUL: { writeDataPoint: (p) => points.push(p) },
-    REPORTS: { put: async () => { throw new Error('no KV writes for counting'); },
+    REPORTS: { get: async () => null, put: async (k) => { if (!k.startsWith('n:auth:')) throw new Error('no KV writes for counting'); },   // only admin tries are counted
       list: async ({ prefix }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name, metadata: meta.get(name) })) }) } };
   const hit = (e, ip) => handle(new Request('https://w.test/hit', { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip, 'X-Device': 'dev-z' }, body: JSON.stringify({ e }) }), e10, null);
   assert.equal((await hit(['open', 'new', 'open'], '198.51.100.7')).status, 200);
@@ -624,6 +627,35 @@ await test('daily caps: IPv6 counts per /64; 100 AI answers a day per address; 2
   const stats = (auth) => handle(new Request('https://w.test/stats', { headers: { Origin: ORIGIN, Authorization: auth } }), e11, null);
   for (let i = 0; i < 20; i++) assert.equal((await stats('Bearer nope' + i)).status, 401);
   assert.equal((await stats('Bearer pw')).status, 429);   // locked for the day, even with the right password
+});
+await test('admin lockout fails closed: if the try cannot be counted, even the right password is refused', async () => {
+  const kv = new Map(), boom = async () => { throw new Error('KV down'); };
+  const ok = { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async (k) => { kv.delete(k); }, list: async () => ({ keys: [], list_complete: true }) };
+  const stats = (e) => handle(new Request('https://w.test/stats', { headers: { Origin: ORIGIN, Authorization: 'Bearer pw' } }), { ...env, ADMIN_TOKEN: 'pw', ...e }, null);
+  assert.equal((await stats({ REPORTS: { ...ok, get: boom } })).status, 503);   // count can't be read
+  assert.equal((await stats({ REPORTS: { ...ok, put: boom } })).status, 503);   // try can't be written
+  assert.equal((await stats({ REPORTS: undefined })).status, 503);
+  assert.equal((await stats({ REPORTS: ok, IP_HASH_SECRET: '' })).status, 503);   // no secret: nothing can be counted
+  assert.equal((await stats({ REPORTS: ok, ADMIN_LIMITER: { limit: async () => ({ success: false }) } })).status, 429);   // app-wide cap, no KV
+  for (let i = 0; i < 25; i++) assert.equal((await stats({ REPORTS: ok })).status, 200);   // a right password takes its try back
+  assert.deepEqual([...kv.keys()], []);
+});
+await test('daily keys hold an HMAC of the address: same secret same key, other secret other key, no secret nothing kept', async () => {
+  const keyOf = async (secret) => {
+    const kv = new Map(), e = { ...env, IP_HASH_SECRET: secret, REPORTS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
+    const r = await handle(new Request('https://w.test/report', { method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.5' }, body: '{"text":"a"}' }), e, null);
+    return [r.status, [...kv.keys()].find((k) => k.startsWith('n:rep:'))];
+  };
+  const [s1, a1] = await keyOf('k1'), [, a2] = await keyOf('k1'), [, b] = await keyOf('k2');
+  assert.equal(s1, 200);
+  assert.match(a1, /^n:rep:\d{4}-\d\d-\d\d:[0-9a-f]{32}$/);
+  assert.equal(a1, a2);
+  assert.notEqual(a1, b);
+  const plain = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ip-203.0.113.5')))].slice(0, 16).map((x) => x.toString(16).padStart(2, '0')).join('');
+  assert.ok(!a1.endsWith(plain) && !a1.includes('203.0.113'));   // not the old unkeyed hash
+  const [s0, none] = await keyOf('');
+  assert.equal(s0, 429);   // fails closed: refused, and no key written
+  assert.equal(none, undefined);
 });
 
 const size = JSON.stringify(pick(JSON.parse(DATA), 'tr')).length;
