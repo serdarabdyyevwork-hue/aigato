@@ -181,7 +181,10 @@
   }
   // Real cat sounds, recorded (Wikimedia Commons, see sounds/credits.json). Decoded once, kept in memory.
   var SFX = {};
+  // Browsers start audio only after a tap; before it, fetching and decoding the sound is wasted work. Old browsers lack the API: play as before.
+  function tapped() { return !navigator.userActivation || navigator.userActivation.hasBeenActive; }
   function sound(name) {
+    if (!tapped()) return Promise.resolve(null);
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) { return Promise.resolve(null); }
     if (!SFX[name]) SFX[name] = fetch('sounds/' + name + '.mp3').then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .then(function (b) { return new Promise(function (ok, no) { var p = actx.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(function () {}); }); })   // newer browsers also return a promise: unhandled, its failure lands in the console
@@ -222,6 +225,7 @@
     if (!prefs.sound) return Promise.resolve();
     if (name === 'mrr') return mrr();
     if (name === 'mew') {
+      if (!tapped()) return Promise.resolve();
       try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) { return Promise.resolve(); }
       var d = mew(actx, soft(), actx.currentTime + 0.02);
       return new Promise(function (ok) { setTimeout(ok, d * 1000 + 80); });
@@ -409,7 +413,7 @@
   function speakFree(text, then) {
     text = text.replace(/[⁦-⁩]/g, '');
     feel(text);
-    if (!prefs.sound) { if (then) then(); return; }
+    if (!prefs.sound || !tapped()) { if (then) then(); return; }   // before the first tap no voice can play: do not fetch one
     var say = function () { if (pack.state === 'ready') speakLocal(text, then); else speakServer(text, then); };
     if (Date.now() - chirpAt < 20000) { say(); return; }
     chirpAt = Date.now();
