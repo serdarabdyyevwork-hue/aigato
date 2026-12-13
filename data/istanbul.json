@@ -1,6 +1,6 @@
 {
  "city": "istanbul",
- "updated": "2026-11-27",
+ "updated": "2026-12-13",
  "fares": {
   "taxi": {
    "start": 71.94,
@@ -8,7 +8,7 @@
    "perHourWait": 598.9,
    "min": 230,
    "source": "https://tuhim.ibb.gov.tr/media/27490/2027ucretler.pdf",
-   "checked": "2026-11-25"
+   "checked": "2026-12-13"
   },
   "transit": {
    "fullFare": 46.2,
@@ -213,7 +213,7 @@
      "en": "Foreigners: €15",
      "verified": true,
      "source": "https://muze.gov.tr/muze-detay?SectionId=IAR01&DistId=IAR",
-     "checked": "2026-11-26"
+     "checked": "2026-12-13"
     },
     {
      "tr": "T.C. vatandaşı: Müzekart ile (Müzekart 1 Aralık 2026'dan itibaren yıllık 300 TL)",
@@ -249,21 +249,21 @@
      "en": "Combined, Turkish visitors: 500 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/2/topkapi-sarayi",
-     "checked": "2026-11-25"
+     "checked": "2026-12-13"
     },
     {
      "tr": "Kombine, yabancı: 2.750 TL",
      "en": "Combined, foreign visitors: 2,750 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/2/topkapi-sarayi",
-     "checked": "2026-11-25"
+     "checked": "2026-12-13"
     },
     {
      "tr": "İndirimli (öğrenci): 250 TL",
      "en": "Discounted (students): 250 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/2/topkapi-sarayi",
-     "checked": "2026-11-25"
+     "checked": "2026-12-13"
     }
    ],
    "closedDays": [
@@ -392,21 +392,21 @@
      "en": "Ticket: €30 (same for everyone)",
      "verified": true,
      "source": "https://galatakulesi.gov.tr/ziyaret",
-     "checked": "2026-11-26"
+     "checked": "2026-12-13"
     },
     {
      "tr": "Müzekart ile gündüz ücretsiz",
      "en": "Free by day with the Museum Card",
      "verified": true,
      "source": "https://galatakulesi.gov.tr/ziyaret",
-     "checked": "2026-11-26"
+     "checked": "2026-12-13"
     },
     {
      "tr": "Gece, Müzekart sahibi: 200 TL",
      "en": "Night, Museum Card holders: 200 TL",
      "verified": true,
      "source": "https://galatakulesi.gov.tr/ziyaret",
-     "checked": "2026-11-26"
+     "checked": "2026-12-13"
     }
    ],
    "visitMin": 45,
@@ -504,21 +504,21 @@
      "en": "Turkish visitors: 250 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/3/Dolmabahce-Sarayi",
-     "checked": "2026-11-25"
+     "checked": "2026-12-13"
     },
     {
      "tr": "Yabancı: 2.000 TL",
      "en": "Foreign visitors: 2,000 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/3/Dolmabahce-Sarayi",
-     "checked": "2026-11-25"
+     "checked": "2026-12-13"
     },
     {
      "tr": "İndirimli (öğrenci): 150 TL",
      "en": "Discounted (students): 150 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/3/Dolmabahce-Sarayi",
-     "checked": "2026-11-25"
+     "checked": "2026-12-13"
     }
    ],
    "closedDays": [
@@ -1017,21 +1017,21 @@
      "en": "Full: 450 TL",
      "verified": true,
      "source": "https://www.peramuzesi.org.tr/ziyaret",
-     "checked": "2026-11-27"
+     "checked": "2026-12-13"
     },
     {
      "tr": "İndirimli (öğrenci, öğretmen, 60+): 250 TL",
      "en": "Discounted (students, teachers, 60+): 250 TL",
      "verified": true,
      "source": "https://www.peramuzesi.org.tr/ziyaret",
-     "checked": "2026-11-27"
+     "checked": "2026-12-13"
     },
     {
      "tr": "Cuma 18:00–22:00 ücretsiz",
      "en": "Free on Friday 18:00–22:00",
      "verified": true,
      "source": "https://www.peramuzesi.org.tr/ziyaret",
-     "checked": "2026-11-27"
+     "checked": "2026-12-13"
     }
    ],
    "closedDays": [
@@ -1065,28 +1065,28 @@
      "en": "Residents, full: 600 TL",
      "verified": true,
      "source": "https://www.istanbulmodern.org/ziyaret/muze",
-     "checked": "2026-11-27"
+     "checked": "2026-12-13"
     },
     {
      "tr": "Yerli indirimli (öğrenci, öğretmen, 65+): 350 TL",
      "en": "Residents, discounted (students, teachers, 65+): 350 TL",
      "verified": true,
      "source": "https://www.istanbulmodern.org/ziyaret/muze",
-     "checked": "2026-11-27"
+     "checked": "2026-12-13"
     },
     {
      "tr": "Yabancı tam: 1.000 TL",
      "en": "International, full: 1,000 TL",
      "verified": true,
      "source": "https://www.istanbulmodern.org/ziyaret/muze",
-     "checked": "2026-11-27"
+     "checked": "2026-12-13"
     },
     {
      "tr": "Yabancı indirimli (öğrenci, 65+): 650 TL",
      "en": "International, discounted (students, 65+): 650 TL",
      "verified": true,
      "source": "https://www.istanbulmodern.org/ziyaret/muze",
-     "checked": "2026-11-27"
+     "checked": "2026-12-13"
     }
    ],
    "closedDays": [
@@ -1318,28 +1318,28 @@
      "en": "Turkish visitors: 200 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/4/Beylerbeyi-Sarayi",
-     "checked": "2026-11-27"
+     "checked": "2026-12-13"
     },
     {
      "tr": "Yabancı: 800 TL",
      "en": "Foreign visitors: 800 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/4/Beylerbeyi-Sarayi",
-     "checked": "2026-11-27"
+     "checked": "2026-12-13"
     },
     {
      "tr": "İndirimli (öğrenci): 100 TL",
      "en": "Discounted (students): 100 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/4/Beylerbeyi-Sarayi",
-     "checked": "2026-11-27"
+     "checked": "2026-12-13"
     },
     {
      "tr": "Sadece bahçe: 100 TL",
      "en": "Garden only: 100 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/4/Beylerbeyi-Sarayi",
-     "checked": "2026-11-27"
+     "checked": "2026-12-13"
     }
    ],
    "closedDays": [
