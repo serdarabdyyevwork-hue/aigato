@@ -643,6 +643,7 @@ Rules:
 - That must be real knowledge, never a made-up figure. If you know no figure at all, say whether it is usually free or paid, cheap or expensive compared with places in APP DATA, and how to find out on the spot. Prices in lira go out of date fast: prefer a comparison, or the old figure with its year. Never present an unverified figure as today's.
 - Exceptions, where you give nothing that is not in APP DATA: phone numbers, street addresses, emergency and medical instructions, visa or legal rules. There, name the right official place to ask.
 - If APP DATA says a place is closed or a fact is unknown, do not contradict it.
+- In APP DATA, places and markets are short lines: the first line names the columns. DETAILS, when given, has the full entries for some of them (notes, fees, hours). For a place without details, use what you know in general and say it may have changed.
 - Day numbers in APP DATA: 0 = Sunday, 1 = Monday ... 6 = Saturday. A market "day" of null means the day is unknown.
 - General knowledge that is not in APP DATA (history, etiquette, food) is fine, kept general.
 - In an emergency, tell the user to call 112 first.
@@ -734,8 +735,9 @@ async function chat(body, env, client) {
   const messages = cleanMessages(body && body.messages);
   if (!messages) return { status: 400, body: { error: 'bad_messages' } };
   const ctx = cleanContext(body && body.context);
-  const data = await appData(env, ctx.lang === 'tr' ? 'tr' : 'en');   // the city data exists in Turkish and English
+  const data = await chatData(env, ctx.lang === 'tr' ? 'tr' : 'en');   // the city data exists in Turkish and English
   if (!data) return { status: 503, body: { error: 'no_data' } };
+  const details = relevant(data, messages, ctx);
 
   const guide = body.guide === true, stream = guide && body.stream === true;
   const res = await callClaude(client, env.MODEL, {
@@ -744,9 +746,9 @@ async function chat(body, env, client) {
     output_config: { effort: 'low' },
     system: [
       // Stable part first and cached: rules + the app's own data (same bytes for every user in this language).
-      { type: 'text', text: CHAT_RULES + (guide ? '\n\n' + GUIDE_RULES : '') + '\n\nAPP DATA (JSON):\n' + data, cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: CHAT_RULES + (guide ? '\n\n' + GUIDE_RULES : '') + '\n\nAPP DATA (JSON):\n' + data.text, cache_control: { type: 'ephemeral' } },
       // Changing part after the cache breakpoint.
-      { type: 'text', text: contextText(ctx) }
+      { type: 'text', text: contextText(ctx) + (details.length ? '\n\nDETAILS (JSON) of the places and markets that matter in this talk:\n' + JSON.stringify(details) : '') }
     ],
     messages
   });
@@ -824,6 +826,32 @@ async function appData(env, lang) {
   } catch (e) {
     return hit ? hit.text : null;           // an older copy is better than nothing
   }
+}
+// Chat gets places and markets as short index lines (the biggest part of the data, ~3/4 of the tokens);
+// full entries only for those named in the talk, in the plan or nearby (relevant below).
+const SLIM = { places: ['id', 'name', 'cat', 'district'], markets: ['id', 'name', 'district', 'day'] };
+const slimCache = {};
+async function chatData(env, lang) {
+  const text = await appData(env, lang);
+  if (!text) return null;
+  if (slimCache[lang] && slimCache[lang].src === text) return slimCache[lang];
+  const d = JSON.parse(text), full = [];
+  for (const [k, cols] of Object.entries(SLIM)) {
+    if (!Array.isArray(d[k])) continue;
+    full.push(...d[k]);
+    d[k] = cols.join('|') + '\n' + d[k].map((x) => cols.map((c) => x[c] ?? '').join('|')).join('\n');
+  }
+  return (slimCache[lang] = { src: text, text: JSON.stringify(d), full });
+}
+const fold = (t) => String(t).toLocaleLowerCase('tr').replace(/[ıİ]/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+export function relevant(data, messages, ctx) {
+  const talk = fold(messages.map((m) => m.content).join(' '));
+  const ids = new Set([...(ctx.plan || []), ...(ctx.nearby || [])].map((s) => s.id));
+  const named = (x) => {
+    const keys = [x.id.replace(/-/g, ' '), x.id.split('-')[0], fold(x.name || '').split(/\s+/)[0]];
+    return keys.some((k) => k.length >= 5 && talk.includes(k)) || talk.includes(fold(x.name || '-'));
+  };
+  return data.full.filter((x) => ids.has(x.id) || named(x)).slice(0, 12);   // cap keeps one request small
 }
 export function pick(v, lang) {
   if (Array.isArray(v)) return v.map((x) => pick(x, lang));

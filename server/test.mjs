@@ -56,6 +56,18 @@ await test('cached system block is identical across users (prompt cache can hit)
   assert.equal(a.calls[0].system[0].text, b.calls[0].system[0].text);
   assert.notEqual(a.calls[0].system[1].text, b.calls[0].system[1].text);
 });
+await test('chat sends a short place index and full details only for places in the talk', async () => {
+  const c = fakeClient('x');
+  await handle(req('/chat', { messages: [{ role: 'user', content: 'Kadıköy pazarı ne zaman?' }], context: { lang: 'tr', plan: [{ id: 'topkapi', arrive: '10:00', day: 2 }] } }), env, c);
+  const [stable, changing] = c.calls[0].system.map((b) => b.text);
+  assert.match(stable, /id\|name\|cat\|district/);
+  assert.doesNotMatch(stable, /"fees"/);
+  assert.match(changing, /DETAILS/);
+  assert.match(changing, /"id":"topkapi"/);
+  assert.match(changing, /"id":"kadikoy-sali"/);
+  assert.doesNotMatch(changing, /"id":"ayasofya"/);
+  assert.ok(stable.length < 60000, 'stable block ' + stable.length);
+});
 await test('no plan or location is sent unless shared', async () => {
   const c = fakeClient('x');
   await handle(req('/chat', { messages: [{ role: 'user', content: 'Merhaba' }], context: { lang: 'tr' } }), env, c);
@@ -615,4 +627,6 @@ await test('daily caps: IPv6 counts per /64; 100 AI answers a day per address; 2
 });
 
 const size = JSON.stringify(pick(JSON.parse(DATA), 'tr')).length;
-silence(n + ' tests passed. Turkish data block ≈ ' + size + ' characters.');
+const sc = fakeClient('x');
+await handle(req('/chat', chatBody), env, sc);
+silence(n + ' tests passed. Turkish data ≈ ' + size + ' characters; chat sends ≈ ' + sc.calls[0].system.reduce((t, b) => t + b.text.length, 0) + '.');
