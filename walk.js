@@ -262,6 +262,14 @@
     while (d > 180) d -= 360; while (d < -180) d += 360;
     return Math.abs(d) < 35 ? 'straight' : d > 0 ? 'right' : 'left';           // y grows to the south, so a positive change is to the right
   }
-  var api = { route: route, MAX_KM: MAX_KM };
+  // Height in metres at a point from the grid of data/elev.bin ({x0, y0, step, w, h, d}), or null outside it.
+  function elevAt(E, lng, lat) {
+    if (!E) return null;
+    var x = (lng * 3600 - E.x0) / E.step, y = (E.y0 - lat * 3600) / E.step, c = Math.floor(x), r = Math.floor(y);
+    if (c < 0 || r < 0 || c >= E.w - 1 || r >= E.h - 1) return null;
+    var i = r * E.w + c, u = x - c, w = y - r, d = E.d;
+    return ((d[i] * (1 - u) + d[i + 1] * u) * (1 - w) + (d[i + E.w] * (1 - u) + d[i + E.w + 1] * u) * w) / 2;
+  }
+  var api = { route: route, elevAt: elevAt, MAX_KM: MAX_KM };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RotaWalk = api;
 })(typeof self !== 'undefined' ? self : this);

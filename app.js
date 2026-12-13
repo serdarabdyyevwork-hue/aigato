@@ -1537,13 +1537,7 @@ function loadElev() {
   ]);
   return elevWait;
 }
-function elevAt(lng, lat) {
-  if (!ELEV) return null;
-  var x = (lng * 3600 - ELEV.x0) / ELEV.step, y = (ELEV.y0 - lat * 3600) / ELEV.step, c = Math.floor(x), r = Math.floor(y);
-  if (c < 0 || r < 0 || c >= ELEV.w - 1 || r >= ELEV.h - 1) return null;
-  var i = r * ELEV.w + c, u = x - c, w = y - r, d = ELEV.d;
-  return ((d[i] * (1 - u) + d[i + 1] * u) * (1 - w) + (d[i + ELEV.w] * (1 - u) + d[i + ELEV.w + 1] * u) * w) / 2;
-}
+function elevAt(lng, lat) { return RotaWalk.elevAt(ELEV, lng, lat); }
 // 'easy': flat, lively streets; 'short': the shortest way. After dark lonely paths count more.
 function walkPref() { return prefs.walk === 'short' ? 'short' : 'easy'; }
 function isNight() { var h = istNow().getHours(); return h >= 20 || h < 7; }
@@ -1553,8 +1547,22 @@ function localWalk(a, b, pref) {
   var key = walkKey(a, b, pref);
   if (walkMemo[key]) return Promise.resolve(walkMemo[key]);
   if (!window.RotaWalk || typeof window.pmtiles === 'undefined' || haversineKm(a, b) > RotaWalk.MAX_KM) return Promise.resolve(null);
-  return loadElev().then(function () { return RotaWalk.route(walkTile, a, b, { easy: pref === 'easy', night: isNight(), elev: ELEV ? elevAt : null }); })
+  var here = function () { return RotaWalk.route(walkTile, a, b, { easy: pref === 'easy', night: isNight(), elev: ELEV ? elevAt : null }); };
+  return loadElev().then(function () { var w = walkAway(a, b, pref); return w ? w.catch(here) : here(); })
     .then(function (r) { if (r) memoPut(walkMemo, key, r); return r; }).catch(function (e) { console.warn('walk', e); return null; });
+}
+// The same search in route-worker.js, so the screen does not freeze. null when there is no worker: then it runs here.
+var walkWorker = null, walkJobs = {}, walkJobN = 0, elevSent = false;
+function walkAway(a, b, pref) {
+  if (typeof Worker === 'undefined') return null;
+  if (!walkWorker) {
+    try { walkWorker = new Worker('route-worker.js'); } catch (e) { return null; }
+    walkWorker.onmessage = function (e) { var j = walkJobs[e.data.id]; delete walkJobs[e.data.id]; if (j) { if (e.data.err) j[1](new Error(e.data.err)); else j[0](e.data.r); } };
+    walkWorker.onerror = function () { walkWorker = null; elevSent = false; Object.keys(walkJobs).forEach(function (k) { walkJobs[k][1](new Error('worker')); }); walkJobs = {}; };
+  }
+  var id = ++walkJobN, msg = { id: id, a: { lng: a.lng, lat: a.lat }, b: { lng: b.lng, lat: b.lat }, easy: pref === 'easy', night: isNight(), src: mapFile || absUrl(MAP_URL) };
+  if (ELEV && !elevSent) { msg.elev = ELEV; elevSent = true; }
+  return new Promise(function (ok, no) { walkJobs[id] = [ok, no]; walkWorker.postMessage(msg); });
 }
 // toward: where the trip goes; a point that takes us away from it counts as farther.
 function nearPublic(p, toward) {
@@ -1913,6 +1921,7 @@ function railWay(a, b) {
 }
 // Bus to the train, train to the bus: one bus line on either side of a rail trip, for stations too far to walk to.
 var stopRailMemo = null;   // transit stop index -> rail stations within 350 m of it
+var stopNear15 = [];   // transit stop index -> stops within 150 m (a change on foot); the same for every search
 function stopRail(i) {
   if (!stopRailMemo) {
     stopRailMemo = {};
@@ -1990,7 +1999,8 @@ function loadTransit() {
     lines.forEach(function (l) { l.st.forEach(function (st, k) { byStop[st].push([l, k]); }); });
     d.stops.forEach(function (c, i) { var g = Math.floor(c[0] / 0.004) + ':' + Math.floor(c[1] / 0.004); (grid[g] = grid[g] || []).push(i); });
     TRANSIT = { stops: d.stops, lines: lines, byStop: byStop, grid: grid, busDate: d.busDate, miniDate: d.miniDate };
-    transitMemo = {}; stopRailMemo = null;
+    transitMemo = {}; stopRailMemo = null; stopNear15 = []; wayMemo = {};
+    (window.requestIdleCallback || setTimeout)(function () { if (railIdx && !stopRailMemo) stopRail(0); });   // build the bus-to-train index before the first tap needs it
     addTransitLayers();
     renderPlan(); if (currentTab === 'plan') drawPlan();
   }).catch(function () { TRANSIT = null; });
@@ -2057,7 +2067,7 @@ function transitSearch(a, b) {
       for (var k = e.k + 1; k < l.st.length; k++) {
         var ride = l.pos[k] - l.pos[e.k]; if (ride < 0.3) continue; if (ride > hav * 2.2 + 4) break;
         var st = l.st[k], base = e.start + rideMin(l, ride);
-        if (!close[st]) close[st] = stopsNear(stopPt(st), 0.15, 6).filter(function (x) { return toB[x.i]; });
+        if (!close[st]) close[st] = (stopNear15[st] = stopNear15[st] || stopsNear(stopPt(st), 0.15, 6)).filter(function (x) { return toB[x.i]; });
         close[st].forEach(function (x) {
           toB[x.i].forEach(function (z) {
             if (!z || z.l === l) return;
@@ -2364,8 +2374,15 @@ function asiaSide(p) {
 }
 // Every sensible way from a to b, with estimated time (and price where the app has the tariff).
 function wayOptions(a, b) {
-  var hav = haversineKm(a, b), f = knownStreet('foot', a, b), c = knownStreet('car', a, b), out = [];
+  var hav = haversineKm(a, b), f = knownStreet('foot', a, b), c = knownStreet('car', a, b);
   var wkm = f ? f.km : hav * 1.3, ckm = c ? c.km : hav * DATA.fares.roadFactor;
+  // The same leg is asked for many times while drawing a plan; on a phone each answer costs ~100 ms. Taxi prices follow the hour.
+  var key = streetKey('', a, b) + serviceDay() + istNow().getHours() + wkm + ckm + walkPref() + !!TRANSIT + !!railIdx + !!FERRY + !!AIR;
+  return wayMemo[key] || memoPut(wayMemo, key, wayOptionsNew(a, b, hav, f, wkm, ckm));
+}
+var wayMemo = {};
+function wayOptionsNew(a, b, hav, f, wkm, ckm) {
+  var out = [];
   var ia = onIsland(a), ib = onIsland(b), sea = ia !== ib || (ia && ib && islandOf(a) !== islandOf(b));
   if (!sea && wkm <= 6 && asiaSide(a) === asiaSide(b)) out.push({ mode: 'walk', km: wkm, min: f ? f.min : Math.max(3, Math.round(wkm / 4.5 * 60)) });
   var fw = ferryWay(a, b), guess = { mode: 'ferry', km: hav, min: Math.round(hav / 25 * 60) + 30 };   // guess: no line in the data
