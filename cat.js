@@ -284,7 +284,7 @@
     function one(f) {
       return cache.match(full(f[0])).then(function (have) {
         if (have) { got += f[1]; return; }                       // a broken-off download goes on where it stopped
-        return fetch(f[0]).then(function (r) {
+        return fetch(/^https:/.test(f[0]) ? f[0] : (window.HEAVY_BASE || '') + f[0]).then(function (r) {   // kept under its own-site name: voice-worker.js reads it from there
           if (!r.ok || !r.body) throw new Error('HTTP ' + r.status);
           var reader = r.body.getReader(), chunks = [];
           return (function pump() {

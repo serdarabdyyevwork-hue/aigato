@@ -16,7 +16,7 @@ TRANSLATE_MODEL = "gemini-flash-lite-latest"
 # For visitors in the EEA, the UK and Switzerland (Gemini's free tier may not serve them).
 AI_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
 # Only these sites may use the server (the live app and the local test server).
-ALLOWED_ORIGINS = "https://serdarabdyyevwork-hue.github.io,http://localhost:8080"
+ALLOWED_ORIGINS = "https://serdarabdyyevwork-hue.github.io,https://aigato.pages.dev,http://localhost:8080"
 # The app's own city data, read by the assistant.
 DATA_URL = "https://serdarabdyyevwork-hue.github.io/istanbul-rota/data/istanbul.json"
 
