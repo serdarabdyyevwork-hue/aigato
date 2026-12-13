@@ -1,0 +1,193 @@
+// Front-end checks in a real headless Chrome: the page as a tourist gets it, no extra packages.
+// Run: node tools/front.test.mjs   (CHROME=/path/to/chrome if Chrome is not in the usual place)
+// Only this folder is served; every request to another site (the live assistant, Wikimedia, Google) is blocked,
+// so the tests never touch production or count as visitors.
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.pbf': 'application/x-protobuf' };
+
+// ---------- Static server with byte ranges (the map file is read in pieces) ----------
+const server = http.createServer((req, res) => {
+  const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) {
+    const idx = path.join(p, 'index.html');
+    if (p.startsWith(ROOT) && fs.existsSync(idx)) return send(idx, req, res);
+    res.writeHead(404); return res.end();
+  }
+  send(p, req, res);
+});
+function send(p, req, res) {
+  const size = fs.statSync(p).size, type = TYPES[path.extname(p)] || 'application/octet-stream', m = /bytes=(\d+)-(\d*)/.exec(req.headers.range || '');
+  if (m) {
+    const a = +m[1], b = m[2] ? Math.min(+m[2], size - 1) : size - 1;
+    res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${a}-${b}/${size}`, 'Content-Length': b - a + 1, 'Accept-Ranges': 'bytes' });
+    return fs.createReadStream(p, { start: a, end: b }).pipe(res);
+  }
+  res.writeHead(200, { 'Content-Type': type, 'Content-Length': size, 'Accept-Ranges': 'bytes' });
+  fs.createReadStream(p).pipe(res);
+}
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const BASE = `http://127.0.0.1:${server.address().port}/`;
+
+// ---------- Chrome over the DevTools protocol ----------
+const CHROME = process.env.CHROME || (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'aigato-front-'));
+const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--lang=tr', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
+let portFile = path.join(profile, 'DevToolsActivePort');
+for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await new Promise((r) => setTimeout(r, 100));
+const [port, wsPath] = fs.readFileSync(portFile, 'utf8').trim().split('\n');
+const ws = new WebSocket(`ws://127.0.0.1:${port}${wsPath}`);
+await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
+let seq = 0; const waiting = new Map(), handlers = [];
+ws.onmessage = (e) => {
+  const m = JSON.parse(e.data);
+  if (m.id && waiting.has(m.id)) { const [ok, no] = waiting.get(m.id); waiting.delete(m.id); m.error ? no(new Error(m.error.message)) : ok(m.result); }
+  else if (m.method) handlers.forEach((h) => h(m));
+};
+const cdp = (method, params = {}, sessionId) => new Promise((ok, no) => { const id = ++seq; waiting.set(id, [ok, no]); ws.send(JSON.stringify({ id, method, params, sessionId })); });
+
+const { targetId } = await cdp('Target.createTarget', { url: 'about:blank' });
+const { sessionId: S } = await cdp('Target.attachToTarget', { targetId, flatten: true });
+const page = (m, p) => cdp(m, p, S);
+const errors = [];
+handlers.push((m) => {
+  if (m.sessionId !== S) return;
+  if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+  if (m.method === 'Fetch.requestPaused') {
+    const local = m.params.request.url.startsWith(BASE);
+    page(local ? 'Fetch.continueRequest' : 'Fetch.failRequest', local ? { requestId: m.params.requestId } : { requestId: m.params.requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+  }
+});
+await page('Runtime.enable');
+await page('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+await page('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+
+async function js(expr) {
+  const r = await page('Runtime.evaluate', { expression: `(async () => { ${expr} })()`, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+  return r.result.value;
+}
+async function until(expr, ms = 15000) {
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) if (await js(`return !!(${expr})`).catch(() => false)) return;
+  throw new Error('timed out waiting for: ' + expr);
+}
+async function open(url) { await page('Page.navigate', { url }); await until('window.DATA && document.readyState === "complete"'); }
+
+// ---------- The checks ----------
+let passed = 0;
+const tests = [];
+const test = (name, fn) => tests.push([name, fn]);
+
+test('ilk açılış: tanıtım 5 adım, sonra harita', async () => {
+  await open(BASE);
+  await until('!document.getElementById("onb").hidden');
+  assert.equal(await js('return document.body.classList.contains("onb")'), true);
+  for (let i = 0; i < 5; i++) {
+    const s = await js(`return { h: document.querySelector('#onb h2').textContent, want: t(ONB[${i}].h), dots: document.querySelectorAll('.onb-dots span').length, on: [...document.querySelectorAll('.onb-dots span')].findIndex(x => x.classList.contains('on')) }`);
+    assert.equal(s.h, s.want); assert.equal(s.dots, 5); assert.equal(s.on, i);
+    if (i === 2) assert.equal(await js('return document.querySelectorAll("#onb-hotel option").length > 1'), true, 'otel listesi boş');
+    await js('document.querySelector("[data-onb=next]").click()');
+  }
+  assert.equal(await js('return document.getElementById("onb").hidden'), true);
+  assert.equal(await js('return localStorage.getItem("rota-onb")'), '1');
+  assert.equal(await js('return document.body.classList.contains("onb")'), false);
+});
+
+test('tanıtım: geri, dil değişimi, otel kaydı', async () => {
+  await js('localStorage.clear()'); await open(BASE);
+  await until('!document.getElementById("onb").hidden');
+  await js('const l = document.getElementById("onb-lang"); l.value = "en"; l.dispatchEvent(new Event("change", { bubbles: true }))');
+  await until('document.querySelector("#onb h2").textContent === "Hi, I\'m Aigato!"');
+  await js('document.querySelector("[data-onb=next]").click(); document.querySelector("[data-onb=next]").click()');
+  await js('const s = document.getElementById("onb-hotel"); s.value = s.options[1].value; s.dispatchEvent(new Event("change", { bubbles: true }))');
+  assert.ok(await js('return JSON.parse(localStorage.getItem("rota-prefs")).hotel.id'), 'otel kaydedilmedi');
+  await js('document.querySelector("[data-onb=back]").click()');
+  assert.equal(await js('return document.querySelector("#onb h2").textContent'), 'Internet: SIM and eSIM');
+  await js('document.querySelector("[data-onb=skip]").click()');
+  assert.equal(await js('return localStorage.getItem("rota-onb")'), '1');
+  await js('setLang("tr")');
+});
+
+test('ikinci açılış: tanıtım yok, harita çiziliyor', async () => {
+  await open(BASE);
+  await until('document.querySelector("#map canvas")');
+  assert.equal(await js('return document.getElementById("onb").hidden'), true);
+});
+
+test('yardım: 112 araması görünüyor', async () => {
+  await js('location.hash = "#yardim"');
+  await until('document.querySelector("#view-yardim a[href=\'tel:112\']")');
+});
+
+test('taksi: fiyat ve süre aralığı tutarlı', async () => {
+  const r = await js(`
+    const out = [];
+    for (const [a, b] of [['ayasofya', 'taksim'], ['ist-havalimani', 'sultanahmet'], ['kadikoy-carsi', 'topkapi']]) {
+      const o = wayOptions(place(a), place(b)).filter(x => x.mode === 'taxi')[0];
+      out.push({ price: o.price, hi: o.priceHi, min: o.min, minHi: o.minHi, txt: taxiPrice(o), floor: DATA.fares.taxi.min });
+    }
+    return out;`);
+  for (const o of r) {
+    assert.ok(o.price >= o.floor, 'en düşük ücretin altında');
+    assert.ok(o.hi >= o.price && o.hi <= o.price * 2, 'üst fiyat makul değil: ' + JSON.stringify(o));
+    assert.ok(o.minHi >= o.min, 'süre aralığı ters');
+    assert.match(o.txt, /TL/);
+  }
+  assert.ok(r[1].price > r[0].price, 'havalimanı yolu daha pahalı olmalı');
+});
+
+test('rota trafik çarpanı: gece < öğle < akşam', async () => {
+  const j = await js(`const d = (day, h, m) => new Date(2026, 11, day, h, m || 0);   // 15 Dec 2026 = Tuesday, 18 = Friday
+    return [rushJam(d(15, 3)), rushJam(d(15, 13)), rushJam(d(15, 18)), rushJam(d(18, 18))];`);
+  assert.ok(j[0] < j[1] && j[1] < j[2] && j[2] < j[3], JSON.stringify(j));
+});
+
+test('toplu taşıma: uzak yolda en az bir toplu taşıma seçeneği', async () => {
+  await js('if (!TRANSIT) await loadTransit()');
+  await until('TRANSIT && railIdx');
+  const modes = await js(`wayMemo = {}; return wayOptions(place('kadikoy-carsi'), place('taksim')).map(o => o.mode)`);
+  assert.ok(modes.some((m) => ['rail', 'mix', 'bus', 'mini', 'ferry'].includes(m)), modes.join(','));
+  assert.ok(!modes.includes('walk'), 'Kadıköy–Taksim yürüyüş önerilmemeli');
+});
+
+test('yürüyüş: Web Worker içinde, sokaklardan', async () => {
+  const r = await js(`walkMemo = {}; const w = await localWalk(place('ayasofya'), place('sultanahmet'));
+    return { km: w && w.km, pts: w && w.line.length, worker: !!walkWorker };`);
+  assert.equal(r.worker, true);
+  assert.ok(r.km > 0.1 && r.km < 2, 'yürüyüş km: ' + r.km);
+  assert.ok(r.pts > 2);
+});
+
+test('diller: 7 dilde sekme adları değişiyor', async () => {
+  const seen = new Set();
+  for (const l of ['tr', 'en', 'ru', 'de', 'ar', 'fr', 'es']) {
+    await js(`setLang('${l}')`);
+    await until(`document.documentElement.lang === '${l}'`);
+    seen.add(await js('return document.querySelector("#tab-ayarlar span").textContent'));
+  }
+  assert.equal(seen.size, 7, [...seen].join(' | '));
+  await js('setLang("tr")');
+});
+
+let failed = 0;
+try {
+  for (const [name, fn] of tests) {
+    try { await fn(); passed++; console.log('ok  ', name); }
+    catch (e) { failed++; console.log('FAIL', name, '\n     ', e.message); }
+  }
+  // Blocked outside requests show as failed loads; anything else is a real error.
+  const real = errors.filter((e) => !/Failed to fetch|ERR_BLOCKED_BY_CLIENT|NetworkError|Load failed/i.test(e));
+  if (real.length) { failed++; console.log('FAIL sayfada hata\n      ' + real.join('\n      ')); }
+} finally {
+  ws.close(); chrome.kill(); server.close();
+  setTimeout(() => { try { fs.rmSync(profile, { recursive: true, force: true }); } catch (e) {} }, 500);
+}
+console.log(`\n${passed} geçti, ${failed} kaldı`);
+process.exitCode = failed ? 1 : 0;

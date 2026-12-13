@@ -129,6 +129,7 @@ Kendi alan adını (örneğin `istanbulrota.com`) sonra bağlarsın. Yılda birk
 | `maps/istanbul.pmtiles` | İstanbul haritası (50 MB). Kullanıcı "Haritayı indir" düğmesine basınca telefona kaydedilir. |
 | `maps/fonts/`, `maps/sprites/` | Haritadaki yazıların yazı tipleri ve ikonlar. Uygulamayla birlikte internetsiz çalışır. |
 | `tools/serve.mjs` | Bilgisayarda test için küçük sunucu |
+| `tools/front.test.mjs` | Ön yüz testleri: gerçek Chrome'da tanıtım, rotalar, taksi fiyatı, diller (`node tools/front.test.mjs`) |
 
 Harita verisi: © OpenStreetMap katkıcıları (ODbL), Protomaps. Kaynak gösterimi zorunludur ve haritanın köşesinde yer alır.
 

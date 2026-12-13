@@ -184,7 +184,7 @@
   function sound(name) {
     try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch (e) { return Promise.resolve(null); }
     if (!SFX[name]) SFX[name] = fetch('sounds/' + name + '.mp3').then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-      .then(function (b) { return new Promise(function (ok, no) { actx.decodeAudioData(b, ok, no); }); })
+      .then(function (b) { return new Promise(function (ok, no) { var p = actx.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(function () {}); }); })   // newer browsers also return a promise: unhandled, its failure lands in the console
       .catch(function () { delete SFX[name]; return null; });
     return SFX[name];
   }
