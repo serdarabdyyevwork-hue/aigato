@@ -38,9 +38,13 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 // ---------- Chrome over the DevTools protocol ----------
 const CHROME = process.env.CHROME || (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'aigato-front-'));
-const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--lang=tr', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
-let portFile = path.join(profile, 'DevToolsActivePort');
-for (let i = 0; i < 100 && !fs.existsSync(portFile); i++) await new Promise((r) => setTimeout(r, 100));
+const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--lang=tr', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+let chromeLog = '', chromeGone = null;
+chrome.stderr.on('data', (d) => { chromeLog = (chromeLog + d).slice(-4000); });
+chrome.on('exit', (c) => { chromeGone = c; }); chrome.on('error', (e) => { chromeGone = e.message; });
+const portFile = path.join(profile, 'DevToolsActivePort');
+for (let i = 0; i < 600 && !fs.existsSync(portFile) && chromeGone === null; i++) await new Promise((r) => setTimeout(r, 100));
+if (!fs.existsSync(portFile)) { console.log('Chrome açılmadı (' + CHROME + ', çıkış: ' + chromeGone + ')\n' + chromeLog); server.close(); process.exit(1); }
 const [port, wsPath] = fs.readFileSync(portFile, 'utf8').trim().split('\n');
 const ws = new WebSocket(`ws://127.0.0.1:${port}${wsPath}`);
 await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
