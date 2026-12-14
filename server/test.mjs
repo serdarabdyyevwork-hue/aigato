@@ -608,6 +608,20 @@ await test('usage counter: channel tags are a fixed list, stored as [day, tag] l
     assert.deepEqual(out.days[day], { 'src-qr': 4 });
   });
 });
+await test('usage counter: browser language is a fixed list, stored as [day, tag], 0 KV writes, shown by /stats', async () => {
+  const points = [], e = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', ROTA_ISTANBUL: { writeDataPoint: (p) => points.push(p) },
+    REPORTS: { get: async () => null, put: async (k) => { if (!k.startsWith('n:auth:')) throw new Error('no KV writes for counting'); }, list: async () => ({ keys: [] }) } };
+  const hit = (ev) => handle(new Request('https://w.test/hit', { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.21' }, body: JSON.stringify({ e: ev }) }), e, null);
+  assert.equal((await hit(['week', 'lang-fa', 'lang-other', 'lang-fa-IR', 'lang-xx', 'lang-FA'])).status, 200);
+  assert.deepEqual(points.map((p) => p.blobs.length + ':' + p.blobs[1]), ['2:week', '2:lang-fa', '2:lang-other']);   // only fixed codes; a full tag or unknown code is never stored
+  assert.equal((await hit(['lang-xx'])).status, 400);
+  assert.equal((await hit(['open', 'new', 'app', 'route', 'ask', 'week', 'src-other', 'lang-other'])).status, 200);   // still fits the 300-byte limit
+  const day = points[0].blobs[0];
+  await withFetch(() => new Response(JSON.stringify({ data: [{ d: day, e: 'lang-fa', n: 5 }, { d: day, e: 'lang-xx', n: 9 }] })), async () => {
+    const out = await (await handle(new Request('https://w.test/stats', { headers: { Origin: ORIGIN, Authorization: 'Bearer pw' } }), e, null)).json();
+    assert.deepEqual(out.days[day], { 'lang-fa': 5 });
+  });
+});
 await test('usage counter: daily totals only, unknown events refused, totals need the password', async () => {
   const kv = new Map(), meta = new Map(), points = [];
   const e10 = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', ROTA_ISTANBUL: { writeDataPoint: (p) => points.push(p) },
