@@ -25,9 +25,10 @@ export default {
   async fetch(request, env) {
     return handle(request, env, aiClient(request, env));
   },
-  // Cron (wrangler.toml [triggers]): the morning tip.
+  // Cron (wrangler.toml [triggers]): the morning tip, and old report data goes.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(pushDaily(env));
+    ctx.waitUntil(tidyReports(env).catch((e) => console.log(JSON.stringify({ error: 'tidy_reports', why: String(e && e.message) }))));
   }
 };
 
@@ -54,7 +55,7 @@ export async function handle(request, env, client) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   const path = new URL(request.url).pathname;
   // "Report missing or wrong info": visitors send, only the app owner (with ADMIN_TOKEN) reads.
-  if (path === '/report' || path === '/reports' || path === '/reports/delete') return reports(request, env, path, cors);
+  if (path === '/report' || path === '/reports' || path === '/reports/delete' || path === '/reports/done') return reports(request, env, path, cors);
   if (path === '/review' || path.startsWith('/reviews')) return visitorReviews(request, env, path, cors);
   if (path === '/hit' || path === '/stats') return usage(request, env, path, cors);
   if (path === '/push/sub' || path === '/push/unsub') return pushSub(request, env, path, cors);
@@ -222,46 +223,89 @@ async function usage(request, env, path, cors) {
 }
 
 // ---------- Reports ----------
-// Stored in Workers KV (binding REPORTS) for a year. Only the text, app language, optional place id and time
-// are kept: no device id, no IP. Keys sort newest first.
-const REPORT_MAX = 1000, REPORT_TTL = 365 * 24 * 3600;
+// New reports go to D1 (binding FEEDBACK, tables in migrations/0001_feedback.sql), not KV: a report costs 0 of the
+// free plan's 1000 KV writes a day, and a day with no KV writes left no longer stops reports. Kept: the text, app
+// language, optional place id, app version, time, and a contact only if the visitor typed one to get an answer
+// (cleared when the owner marks the report done, or after 90 days). No device id, no IP. Deleted after a year
+// (tidyReports). Reports sent before D1 ("r:" keys in KV) are still listed and deleted here until they expire.
+const REPORT_MAX = 1000, CONTACT_MAX = 120, REPORT_DAY = 10;
+const idsOf = (keys) => JSON.stringify(keys.filter((k) => /^d:\d{1,15}$/.test(k)).map((k) => Number(k.slice(2))));
 async function reports(request, env, path, cors) {
-  if (!env.REPORTS) return json({ error: 'no_store' }, 503, cors);
   if (path === '/report') {
     if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
+    if (!env.FEEDBACK) return json({ error: 'no_store' }, 503, cors);
     if (env.DEVICE_LIMITER && !(await env.DEVICE_LIMITER.limit({ key: '/report:' + clientOf(request) })).success) return json({ error: 'limit' }, 429, cors);
+    if (env.REPORT_ALL && !(await env.REPORT_ALL.limit({ key: 'all' })).success) return json({ error: 'limit' }, 429, cors);   // a flood cannot fill D1
     const raw = await request.text();
     if (raw.length > MAX_BODY) return json({ error: 'too_big' }, 413, cors);
     let b; try { b = JSON.parse(raw); } catch { return json({ error: 'bad_json' }, 400, cors); }
     const text = b && typeof b.text === 'string' ? b.text.trim() : '';
     if (!text || text.length > REPORT_MAX) return json({ error: 'bad_text' }, 400, cors);
-    if (!(await perDay(env, request, 'rep', 10))) return json({ error: 'limit' }, 429, cors);
-    const item = {
-      text,
-      lang: APP_LANGS.includes(b.lang) ? b.lang : 'tr',
-      place: typeof b.place === 'string' && /^[a-z0-9-]{1,40}$/.test(b.place) ? b.place : null,
-      at: typeof b.at === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(b.at) ? b.at : new Date().toISOString()
-    };
-    const key = 'r:' + String(9999999999999 - Date.now()).padStart(13, '0') + ':' + Math.random().toString(36).slice(2, 8);
-    try { await env.REPORTS.put(key, JSON.stringify(item), { expirationTtl: REPORT_TTL }); }
-    catch (e) { return json({ error: 'busy' }, 503, cors); }   // daily KV write limit reached
+    const contact = typeof b.contact === 'string' ? b.contact.trim() : '';
+    if (contact.length > CONTACT_MAX) return json({ error: 'bad_contact' }, 400, cors);
+    let day; try { day = await dayKey(env, request, 'rep'); } catch (e) { return json({ error: 'limit' }, 429, cors); }   // no IP_HASH_SECRET: fail closed
+    try {
+      const sent = await env.FEEDBACK.prepare('INSERT INTO daycount (k, n) VALUES (?, 1) ON CONFLICT (k) DO UPDATE SET n = n + 1 RETURNING n').bind(day).first('n');
+      if (!(sent <= REPORT_DAY)) return json({ error: 'limit' }, 429, cors);
+      await env.FEEDBACK.prepare('INSERT INTO reports (got, at, lang, place, v, text, contact) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(
+        Date.now(),
+        typeof b.at === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(b.at) ? b.at : new Date().toISOString(),
+        APP_LANGS.includes(b.lang) ? b.lang : 'tr',
+        typeof b.place === 'string' && /^[a-z0-9-]{1,40}$/.test(b.place) ? b.place : null,
+        typeof b.v === 'string' && /^rota-v\d{1,4}$/.test(b.v) ? b.v : null,   // a bad version is dropped, not refused
+        text,
+        contact || null
+      ).run();
+    } catch (e) { return json({ error: 'busy' }, 503, cors); }   // fail closed: the phone keeps the report and tries again
     return json({ ok: true }, 200, cors);
   }
-  // Reading and deleting need the owner's password (wrangler secret put ADMIN_TOKEN; a newline or space typed or
-  // piped in with it is ignored, as the admin page trims what is typed).
+  // Reading, marking done and deleting need the owner's password (wrangler secret put ADMIN_TOKEN; a newline or space
+  // typed or piped in with it is ignored, as the admin page trims what is typed).
   { const no = await notAdmin(request, env, cors); if (no) return no; }
   if (path === '/reports' && request.method === 'GET') {
-    const list = await env.REPORTS.list({ prefix: 'r:', limit: 200 });
-    const items = await Promise.all(list.keys.map(async (k) => ({ key: k.name, ...JSON.parse((await env.REPORTS.get(k.name)) || '{}') })));
-    return json({ reports: items, more: !list.list_complete }, 200, cors);
+    // 200 a page, newest first; ?cursor= is the last id seen. Old KV reports come with the first page.
+    const cursor = Number(new URL(request.url).searchParams.get('cursor')) || 0;
+    let items = [], more = false, next = null;
+    if (env.FEEDBACK) {
+      try {
+        const { results } = await env.FEEDBACK.prepare('SELECT id, at, lang, place, v, text, contact, status FROM reports WHERE id < ? ORDER BY id DESC LIMIT 201').bind(cursor || Number.MAX_SAFE_INTEGER).all();
+        more = results.length > 200;
+        items = results.slice(0, 200).map(({ id, ...r }) => ({ key: 'd:' + id, ...r }));
+        if (more) next = String(results[199].id);
+      } catch (e) { return json({ error: 'busy' }, 503, cors); }
+    }
+    if (!cursor) {
+      const list = await env.REPORTS.list({ prefix: 'r:', limit: 200 });
+      items = items.concat(await Promise.all(list.keys.map(async (k) => ({ key: k.name, ...JSON.parse((await env.REPORTS.get(k.name)) || '{}') }))));
+      more = more || !list.list_complete;
+    }
+    return json({ reports: items, more, cursor: next }, 200, cors);
   }
-  if (path === '/reports/delete' && request.method === 'POST') {
+  if ((path === '/reports/delete' || path === '/reports/done') && request.method === 'POST') {
     let b; try { b = JSON.parse(await request.text()); } catch { return json({ error: 'bad_json' }, 400, cors); }
-    const keys = Array.isArray(b && b.keys) ? b.keys.filter((k) => typeof k === 'string' && k.startsWith('r:')).slice(0, 200) : [];
-    await Promise.all(keys.map((k) => env.REPORTS.delete(k)));
-    return json({ deleted: keys.length }, 200, cors);
+    const keys = Array.isArray(b && b.keys) ? b.keys.filter((k) => typeof k === 'string').slice(0, 200) : [];
+    const ids = idsOf(keys), old = keys.filter((k) => k.startsWith('r:'));
+    if (ids !== '[]' && !env.FEEDBACK) return json({ error: 'no_store' }, 503, cors);
+    try {
+      // Done also clears the contact: it was kept only to answer.
+      if (ids !== '[]') await env.FEEDBACK.prepare(path === '/reports/done' ? "UPDATE reports SET status = 'done', contact = NULL WHERE id IN (SELECT value FROM json_each(?))" : 'DELETE FROM reports WHERE id IN (SELECT value FROM json_each(?))').bind(ids).run();
+    } catch (e) { return json({ error: 'busy' }, 503, cors); }
+    if (path === '/reports/done') return json({ done: JSON.parse(ids).length }, 200, cors);   // old KV reports have no status
+    await Promise.all(old.map((k) => env.REPORTS.delete(k)));
+    return json({ deleted: JSON.parse(ids).length + old.length }, 200, cors);
   }
   return json({ error: 'method' }, 405, cors);
+}
+// Cron: per-address day counts older than 2 days, contacts older than 90 days and reports older than a year go.
+// The cron runs every 5 minutes for two hours a day (pushDaily); a run with nothing to delete writes no D1 rows.
+export async function tidyReports(env, now = Date.now()) {
+  if (!env.FEEDBACK) return;
+  const q = (sql, v) => env.FEEDBACK.prepare(sql).bind(v);
+  await env.FEEDBACK.batch([
+    q('DELETE FROM daycount WHERE k < ?', 'n:rep:' + new Date(now - 2 * DAY_MS).toISOString().slice(0, 10)),   // keys sort by their date
+    q('UPDATE reports SET contact = NULL WHERE contact IS NOT NULL AND got < ?', now - 90 * DAY_MS),
+    q('DELETE FROM reports WHERE got < ?', now - 365 * DAY_MS)
+  ]);
 }
 // ---------- Offline map licences ----------
 // A code (12 letters/digits, no look-alikes) unlocks the paid features until its end date. Kept as "l:<code>" →

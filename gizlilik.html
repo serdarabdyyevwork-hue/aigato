@@ -37,7 +37,7 @@
   <li><b>Kediye soru sorduğunda:</b> yazdıkların ve dil, tarih gibi bilgiler. Planını veya konumunu paylaşmayı açtıysan, planındaki yerler ve yaklaşık konumun da gider (yaklaşık 100 metreye yuvarlanır). Cevap için bu bilgiler ücretsiz bir yapay zekâ hizmetine (Google Gemini veya Cloudflare Workers AI) iletilir. Ücretsiz hizmetler, gönderilen metni kendi ürünlerini geliştirmek için kullanabilir. Bu yüzden isim, pasaport numarası gibi kişisel bilgi yazma.</li>
   <li><b>Çeviri ve sesli okuma:</b> çevrilecek veya okunacak metin Google'a (Gemini veya Google Cloud Text-to-Speech) gönderilir. Google cevap vermezse çeviri Cloudflare Workers AI ile yapılır. Okunan metnin sesi, aynı metin tekrar istenince yeniden sorulmasın diye sunucuda en fazla 30 gün saklanır.</li>
   <li><b>Sokak yol tarifi:</b> iki yerin koordinatı openrouteservice'e (HeiGIT) gönderilir ve çizilen yol 30 gün saklanır. Kendi konumundan başlayan sokak yolu dış servise gönderilmez. Konumundan başlayan araç yolu için senin konumun değil, sana en yakın uygulama yeri veya durak (en fazla yaklaşık 1,2 km) gönderilir.</li>
-  <li><b>Hata bildirimi ve geri bildirim:</b> yazdığın metin, dil, yer ve tarih sunucuda en fazla 1 yıl saklanır. Yalnızca uygulamanın sahibi okuyabilir.</li>
+  <li><b>Hata bildirimi ve geri bildirim:</b> yazdığın metin, dil, yer, tarih ve uygulama sürümü sunucuda en fazla 1 yıl saklanır. Cevap istersen bir iletişim adresi ekleyebilirsin. Bu adres yalnızca sana cevap vermek için kullanılır, konu kapanınca ya da en geç 90 gün sonra silinir. Yalnızca uygulamanın sahibi okuyabilir. Cevap istemiyorsan adını veya telefonunu yazma.</li>
   <li><b>Yorum ve fotoğraf:</b> yazdığın isim, puan, metin ve fotoğraf onay beklerken en fazla 30 gün saklanır. Onaylanırsa silinene kadar uygulamada herkes görebilir. Yorumun yerinde yazılıp yazılmadığını telefonun kendisi hesaplar; sunucuya yalnızca evet ya da hayır gider, konumun gitmez.</li>
   <li><b>Kullanım sayacı:</b> uygulama her gün yalnızca toplam sayıları tutar (örnek: bugün kaç telefon açtı, kaç kişi ana ekrana ekledi, kaçı bir Telegram gönderisinden, QR kartından ya da Google aramasından geldi) ve bu hafta kaç farklı telefonun açtığını tutar. Her telefonu yalnızca bir kez saymak için telefonun, en son sayıldığı tarihi kendisi hatırlar; bu not telefonundan çıkmaz. Kim olduğun, internet adresin veya konumun bu sayaca yazılmaz.</li>
   <li><b>Sabah bildirimi (açarsan):</b> yalnızca tarayıcının verdiği bildirim adresi saklanır; isim, konum, dil veya plan gitmez. Bildirimin metni telefonunda hazırlanır. Kapatınca adres silinir.</li>
@@ -52,7 +52,7 @@
 </ul>
 
 <h2>Silmek istersen</h2>
-<p>Telefonundaki her şeyi silmek için tarayıcı ayarlarından bu sitenin verilerini sil ya da uygulamayı ana ekrandan kaldır. Gönderdiğin bir bildirimin veya yorumun silinmesini istersen, uygulamadaki "Hata bildir ya da fikrini yaz" kutusundan yaz.</p>
+<p>Telefonundaki her şeyi silmek için tarayıcı ayarlarından bu sitenin verilerini sil ya da uygulamayı ana ekrandan kaldır. Gönderdiğin bir bildirimin veya yorumun silinmesini istersen, uygulamadaki "Hata bildir ya da fikrini yaz" kutusundan yaz. Cevap alabilmen için iletişim adresi ekle.</p>
 
 <hr>
 
@@ -72,7 +72,7 @@
   <li><b>When you ask the cat:</b> what you type, plus language and date. If you turned on sharing your plan or location, the places in your plan and your approximate location (rounded to about 100 metres) are sent too. To answer, this is passed to a free AI service (Google Gemini or Cloudflare Workers AI). Free services may use what is sent to improve their products, so do not type personal details such as your name or passport number.</li>
   <li><b>Translation and reading aloud:</b> the text is sent to Google (Gemini or Google Cloud Text-to-Speech). If Google does not answer, translation is done by Cloudflare Workers AI. The audio is kept on the server for at most 30 days, so the same text is not requested again.</li>
   <li><b>Street directions:</b> the coordinates of two places are sent to openrouteservice (HeiGIT), and the route is kept for 30 days. A street route starting from your own location is not sent to an outside service. For a car route from your location, the app sends the closest place of the app or stop (at most about 1.2 km away), not your position.</li>
-  <li><b>Mistake reports and feedback:</b> your text, language, place and date are kept for at most 1 year. Only the app's owner can read them.</li>
+  <li><b>Mistake reports and feedback:</b> your text, language, place, date and app version are kept for at most 1 year. If you want an answer, you can add a contact address. It is used only to answer you, and it is deleted when the issue is closed or after 90 days at most. Only the app's owner can read them. If you do not want an answer, do not write your name or phone number.</li>
   <li><b>Reviews and photos:</b> the name, stars, text and photo you send are kept for at most 30 days while waiting for approval. Once approved, everyone can see them in the app until they are deleted. Your phone itself works out whether the review was written on the spot; only yes or no is sent, never your position.</li>
   <li><b>Usage counter:</b> each day the app keeps only totals (for example how many phones opened it today, how many added it to the home screen, how many came from a Telegram post, a QR card or a Google search) and how many different phones opened it this week. To count each phone only once, your phone itself remembers the date it was last counted; that note never leaves your phone. Who you are, your internet address and your location are not written to this counter.</li>
   <li><b>Morning notification (if you turn it on):</b> only the push address your browser gives is kept; no name, location, language or plan is sent. The text is made on your phone. Turning it off deletes the address.</li>
@@ -87,7 +87,7 @@
 </ul>
 
 <h2>Deleting</h2>
-<p>To delete everything on your phone, clear this site's data in your browser settings or remove the app from your home screen. To have a report or review you sent deleted, write in the app's "Report a mistake or send feedback" box.</p>
+<p>To delete everything on your phone, clear this site's data in your browser settings or remove the app from your home screen. To have a report or review you sent deleted, write in the app's "Report a mistake or send feedback" box. Add a contact address so we can confirm.</p>
 <hr>
 
 <section id="ru" lang="ru">
@@ -107,7 +107,7 @@
   <li><b>Когда вы спрашиваете кота:</b> то, что вы пишете, а также язык и дата. Если вы включили передачу плана или местоположения, отправляются также места из плана и ваше примерное местоположение (округлённое примерно до 100 метров). Для ответа это передаётся бесплатному сервису ИИ (Google Gemini или Cloudflare Workers AI). Бесплатные сервисы могут использовать отправленный текст для улучшения своих продуктов, поэтому не пишите личные данные, например имя или номер паспорта.</li>
   <li><b>Перевод и чтение вслух:</b> текст отправляется в Google (Gemini или Google Cloud Text-to-Speech). Если Google не отвечает, перевод делает Cloudflare Workers AI. Звук хранится на сервере не более 30 дней, чтобы тот же текст не запрашивался снова.</li>
   <li><b>Пешеходный маршрут:</b> координаты двух мест отправляются в openrouteservice (HeiGIT), маршрут хранится 30 дней. Маршрут от вашего собственного местоположения во внешний сервис не отправляется. Для автомобильного маршрута от вашего местоположения отправляется не ваша позиция, а ближайшее место приложения или остановка (не дальше примерно 1,2 км).</li>
-  <li><b>Сообщения об ошибках и отзывы о приложении:</b> ваш текст, язык, место и дата хранятся не более 1 года. Прочитать их может только владелец приложения.</li>
+  <li><b>Сообщения об ошибках и отзывы о приложении:</b> ваш текст, язык, место, дата и версия приложения хранятся не более 1 года. Если вы хотите получить ответ, можно добавить контакт. Он используется только для ответа вам и удаляется, когда вопрос закрыт, или самое позднее через 90 дней. Прочитать их может только владелец приложения. Если ответ не нужен, не пишите имя или номер телефона.</li>
   <li><b>Отзывы о местах и фото:</b> имя, оценка, текст и фото, которые вы отправляете, хранятся не более 30 дней, пока ждут проверки. После одобрения их видят все в приложении, пока их не удалят. Телефон сам определяет, написан ли отзыв на месте; на сервер отправляется только «да» или «нет», ваше местоположение — никогда.</li>
   <li><b>Счётчик использования:</b> каждый день приложение хранит только общие числа (например, сколько телефонов открыли его сегодня, сколько добавили его на главный экран и сколько пришли из поста в Telegram, с QR-карточки или из поиска Google), а также сколько разных телефонов открыли его на этой неделе. Чтобы считать каждый телефон только один раз, телефон сам помнит дату, когда его посчитали в последний раз; эта запись не покидает телефон. Кто вы, ваш интернет-адрес и местоположение в этот счётчик не записываются.</li>
   <li><b>Утреннее уведомление (если включите):</b> хранится только адрес уведомлений, который выдаёт браузер; имя, местоположение, язык и план не отправляются. Текст создаётся на телефоне. При выключении адрес удаляется.</li>
@@ -122,7 +122,7 @@
 </ul>
 
 <h2>Удаление</h2>
-<p>Чтобы удалить всё на телефоне, очистите данные этого сайта в настройках браузера или удалите приложение с главного экрана. Если вы хотите удалить отправленное сообщение или отзыв, напишите об этом в поле приложения «Сообщить об ошибке или оставить отзыв».</p>
+<p>Чтобы удалить всё на телефоне, очистите данные этого сайта в настройках браузера или удалите приложение с главного экрана. Если вы хотите удалить отправленное сообщение или отзыв, напишите об этом в поле приложения «Сообщить об ошибке или оставить отзыв». Добавьте контакт, чтобы мы могли подтвердить удаление.</p>
 </section>
 
 <hr>
@@ -144,7 +144,7 @@
   <li><b>Wenn du die Katze fragst:</b> was du schreibst, dazu Sprache und Datum. Wenn du das Teilen deines Plans oder Standorts eingeschaltet hast, werden auch die Orte in deinem Plan und dein ungefährer Standort (auf etwa 100 Meter gerundet) gesendet. Für die Antwort wird dies an einen kostenlosen KI-Dienst weitergegeben (Google Gemini oder Cloudflare Workers AI). Kostenlose Dienste können den gesendeten Text nutzen, um ihre Produkte zu verbessern. Schreib deshalb keine persönlichen Daten wie deinen Namen oder deine Passnummer.</li>
   <li><b>Übersetzen und Vorlesen:</b> der Text wird an Google gesendet (Gemini oder Google Cloud Text-to-Speech). Antwortet Google nicht, übersetzt Cloudflare Workers AI. Der Ton wird höchstens 30 Tage auf dem Server gespeichert, damit derselbe Text nicht erneut angefragt wird.</li>
   <li><b>Fußwege:</b> die Koordinaten zweier Orte werden an openrouteservice (HeiGIT) gesendet, und der Weg wird 30 Tage gespeichert. Ein Fußweg, der an deinem eigenen Standort beginnt, wird nicht an einen externen Dienst gesendet. Für eine Autoroute ab deinem Standort wird nicht deine Position gesendet, sondern der nächste Ort der App oder die nächste Haltestelle (höchstens etwa 1,2 km entfernt).</li>
-  <li><b>Fehlermeldungen und Feedback:</b> dein Text, Sprache, Ort und Datum werden höchstens 1 Jahr gespeichert. Nur der Inhaber der App kann sie lesen.</li>
+  <li><b>Fehlermeldungen und Feedback:</b> dein Text, Sprache, Ort, Datum und App-Version werden höchstens 1 Jahr gespeichert. Wenn du eine Antwort möchtest, kannst du eine Kontaktadresse angeben. Sie wird nur für die Antwort an dich verwendet und gelöscht, wenn die Sache erledigt ist, spätestens nach 90 Tagen. Nur der Inhaber der App kann sie lesen. Wenn du keine Antwort möchtest, schreib nicht deinen Namen oder deine Telefonnummer.</li>
   <li><b>Bewertungen und Fotos:</b> Name, Sterne, Text und Foto, die du sendest, werden höchstens 30 Tage gespeichert, solange sie auf Freigabe warten. Nach der Freigabe sieht sie jeder in der App, bis sie gelöscht werden. Ob die Bewertung vor Ort geschrieben wurde, berechnet dein Handy selbst; an den Server geht nur Ja oder Nein, nie dein Standort.</li>
   <li><b>Nutzungszähler:</b> die App speichert jeden Tag nur Gesamtzahlen (zum Beispiel wie viele Handys sie heute geöffnet, wie viele sie zum Startbildschirm hinzugefügt haben und wie viele über einen Telegram-Beitrag, eine QR-Karte oder eine Google-Suche kamen) und wie viele verschiedene Handys sie diese Woche geöffnet haben. Damit jedes Handy nur einmal gezählt wird, merkt sich dein Handy selbst das Datum, an dem es zuletzt gezählt wurde; diese Notiz verlässt dein Handy nie. Wer du bist, deine Internetadresse und dein Standort werden nicht in diesen Zähler geschrieben.</li>
   <li><b>Morgenmitteilung (wenn du sie einschaltest):</b> gespeichert wird nur die Push-Adresse deines Browsers; kein Name, Standort, keine Sprache und kein Plan. Der Text entsteht auf deinem Telefon. Beim Ausschalten wird die Adresse gelöscht.</li>
@@ -159,7 +159,7 @@
 </ul>
 
 <h2>Löschen</h2>
-<p>Um alles auf deinem Handy zu löschen, lösche die Daten dieser Website in den Browsereinstellungen oder entferne die App vom Startbildschirm. Wenn eine Meldung oder Bewertung, die du gesendet hast, gelöscht werden soll, schreib das in das Feld „Fehler melden oder Feedback geben“ in der App.</p>
+<p>Um alles auf deinem Handy zu löschen, lösche die Daten dieser Website in den Browsereinstellungen oder entferne die App vom Startbildschirm. Wenn eine Meldung oder Bewertung, die du gesendet hast, gelöscht werden soll, schreib das in das Feld „Fehler melden oder Feedback geben“ in der App. Gib eine Kontaktadresse an, damit wir es bestätigen können.</p>
 </section>
 
 <hr>
@@ -181,7 +181,7 @@
   <li><b>عندما تسأل القطة:</b> ما تكتبه، ومعه اللغة والتاريخ. وإذا فعّلت مشاركة خطتك أو موقعك، تُرسل أيضًا أماكن خطتك وموقعك التقريبي (مقرّبًا إلى نحو 100 متر). وللإجابة يُمرَّر ذلك إلى خدمة ذكاء اصطناعي مجانية (Google Gemini أو Cloudflare Workers AI). قد تستخدم الخدمات المجانية النص المرسل لتحسين منتجاتها، لذلك لا تكتب بيانات شخصية مثل اسمك أو رقم جواز سفرك.</li>
   <li><b>الترجمة والقراءة بصوت عالٍ:</b> يُرسل النص إلى Google (Gemini أو Google Cloud Text-to-Speech). وإذا لم تُجب Google، تتم الترجمة عبر Cloudflare Workers AI. ويُحفظ الصوت على الخادم 30 يومًا على الأكثر، حتى لا يُطلب النص نفسه مرة أخرى.</li>
   <li><b>طريق المشي:</b> تُرسل إحداثيات مكانين إلى openrouteservice (HeiGIT)، ويُحفظ الطريق 30 يومًا. أما طريق المشي الذي يبدأ من موقعك أنت فلا يُرسل إلى أي خدمة خارجية. ولطريق السيارة الذي يبدأ من موقعك لا يُرسل موقعك، بل أقرب مكان في التطبيق أو أقرب محطة (على بُعد 1.2 كم تقريبًا على الأكثر).</li>
-  <li><b>الإبلاغ عن الأخطاء والآراء:</b> يُحفظ نصك واللغة والمكان والتاريخ لمدة سنة واحدة على الأكثر. ولا يستطيع قراءتها إلا صاحب التطبيق.</li>
+  <li><b>الإبلاغ عن الأخطاء والآراء:</b> يُحفظ نصك واللغة والمكان والتاريخ وإصدار التطبيق لمدة سنة واحدة على الأكثر. وإذا أردت ردًا، يمكنك إضافة وسيلة للتواصل. تُستخدم فقط للرد عليك، وتُحذف عند إغلاق الموضوع أو بعد 90 يومًا على الأكثر. ولا يستطيع قراءتها إلا صاحب التطبيق. وإذا كنت لا تريد ردًا، فلا تكتب اسمك أو رقم هاتفك.</li>
   <li><b>التقييمات والصور:</b> يُحفظ الاسم والنجوم والنص والصورة التي ترسلها 30 يومًا على الأكثر أثناء انتظار الموافقة. وبعد الموافقة يراها الجميع في التطبيق إلى أن تُحذف. يحسب هاتفك بنفسه ما إذا كان التقييم قد كُتب في المكان؛ ولا يُرسل إلى الخادم إلا «نعم» أو «لا»، ولا يُرسل موقعك أبدًا.</li>
   <li><b>عدّاد الاستخدام:</b> يحفظ التطبيق كل يوم الأعداد الإجمالية فقط (مثلًا: كم هاتفًا فتحه اليوم، وكم شخصًا أضافه إلى الشاشة الرئيسية، وكم هاتفًا وصل من منشور في تيليغرام أو بطاقة QR أو بحث Google)، وكم هاتفًا مختلفًا فتحه هذا الأسبوع. ولكي يُحسب كل هاتف مرة واحدة فقط، يتذكّر هاتفك بنفسه تاريخ آخر مرة حُسب فيها؛ ولا تغادر هذه الملاحظة هاتفك. ولا يُكتب في هذا العدّاد من أنت ولا عنوان الإنترنت الخاص بك ولا موقعك.</li>
   <li><b>إشعار الصباح (إذا فعّلته):</b> يُحفظ فقط عنوان الإشعارات الذي يعطيه متصفحك؛ لا يُرسل اسم أو موقع أو لغة أو خطة. يُكتب نص الإشعار على هاتفك. عند الإيقاف يُحذف العنوان.</li>
@@ -196,7 +196,7 @@
 </ul>
 
 <h2>الحذف</h2>
-<p>لحذف كل شيء على هاتفك، امسح بيانات هذا الموقع من إعدادات المتصفح أو أزل التطبيق من الشاشة الرئيسية. وإذا أردت حذف بلاغ أو تقييم أرسلته، فاكتب ذلك في خانة «أبلغ عن خطأ أو شاركنا رأيك» في التطبيق.</p>
+<p>لحذف كل شيء على هاتفك، امسح بيانات هذا الموقع من إعدادات المتصفح أو أزل التطبيق من الشاشة الرئيسية. وإذا أردت حذف بلاغ أو تقييم أرسلته، فاكتب ذلك في خانة «أبلغ عن خطأ أو شاركنا رأيك» في التطبيق. أضف وسيلة للتواصل حتى نؤكد لك الحذف.</p>
 </section>
 
 <hr>
@@ -218,7 +218,7 @@
   <li><b>Quand tu poses une question au chat :</b> ce que tu écris, ainsi que la langue et la date. Si tu as activé le partage de ton plan ou de ta position, les lieux de ton plan et ta position approximative (arrondie à environ 100 mètres) sont aussi envoyés. Pour répondre, ces données sont transmises à un service d’IA gratuit (Google Gemini ou Cloudflare Workers AI). Les services gratuits peuvent utiliser le texte envoyé pour améliorer leurs produits : n’écris donc pas de données personnelles comme ton nom ou ton numéro de passeport.</li>
   <li><b>Traduction et lecture à voix haute :</b> le texte est envoyé à Google (Gemini ou Google Cloud Text-to-Speech). Si Google ne répond pas, la traduction est faite par Cloudflare Workers AI. Le son est conservé sur le serveur 30 jours au maximum, pour que le même texte ne soit pas redemandé.</li>
   <li><b>Itinéraires à pied :</b> les coordonnées de deux lieux sont envoyées à openrouteservice (HeiGIT), et l’itinéraire est conservé 30 jours. Un itinéraire qui part de ta propre position n’est envoyé à aucun service extérieur. Pour un trajet en voiture depuis ta position, l’app envoie le lieu de l’app ou l’arrêt le plus proche (à environ 1,2 km au plus), pas ta position.</li>
-  <li><b>Signalements d’erreur et avis sur l’application :</b> ton texte, la langue, le lieu et la date sont conservés 1 an au maximum. Seul le propriétaire de l’application peut les lire.</li>
+  <li><b>Signalements d’erreur et avis sur l’application :</b> ton texte, la langue, le lieu, la date et la version de l’application sont conservés 1 an au maximum. Si tu veux une réponse, tu peux ajouter un moyen de contact. Il sert uniquement à te répondre et il est supprimé quand le sujet est clos, ou au plus tard après 90 jours. Seul le propriétaire de l’application peut les lire. Si tu ne veux pas de réponse, n’écris ni ton nom ni ton numéro de téléphone.</li>
   <li><b>Avis sur les lieux et photos :</b> le nom, les étoiles, le texte et la photo que tu envoies sont conservés 30 jours au maximum en attendant leur validation. Une fois validés, tout le monde peut les voir dans l’application jusqu’à leur suppression. Ton téléphone calcule lui-même si l’avis a été écrit sur place ; seul oui ou non est envoyé, jamais ta position.</li>
   <li><b>Compteur d’utilisation :</b> chaque jour, l’application ne garde que des totaux (par exemple combien de téléphones l’ont ouverte aujourd’hui, combien l’ont ajoutée à l’écran d’accueil, combien sont venus d’un message Telegram, d’une carte QR ou d’une recherche Google), et combien de téléphones différents l’ont ouverte cette semaine. Pour compter chaque téléphone une seule fois, ton téléphone retient lui-même la date à laquelle il a été compté pour la dernière fois ; cette note ne quitte jamais ton téléphone. Ni ton identité, ni ton adresse internet, ni ta position ne sont inscrites dans ce compteur.</li>
   <li><b>Notification du matin (si tu l’actives) :</b> seule l’adresse de notification donnée par ton navigateur est gardée ; aucun nom, lieu, langue ou plan n’est envoyé. Le texte est préparé sur ton téléphone. La désactiver supprime l’adresse.</li>
@@ -233,7 +233,7 @@
 </ul>
 
 <h2>Supprimer</h2>
-<p>Pour tout supprimer sur ton téléphone, efface les données de ce site dans les réglages du navigateur ou retire l’application de l’écran d’accueil. Pour faire supprimer un signalement ou un avis que tu as envoyé, écris-le dans la case « Signaler une erreur ou donner ton avis » de l’application.</p>
+<p>Pour tout supprimer sur ton téléphone, efface les données de ce site dans les réglages du navigateur ou retire l’application de l’écran d’accueil. Pour faire supprimer un signalement ou un avis que tu as envoyé, écris-le dans la case « Signaler une erreur ou donner ton avis » de l’application. Ajoute un moyen de contact pour que nous puissions te le confirmer.</p>
 </section>
 
 <hr>
@@ -255,7 +255,7 @@
   <li><b>Cuando le preguntas al gato:</b> lo que escribes, además del idioma y la fecha. Si activaste compartir tu plan o tu ubicación, también se envían los lugares de tu plan y tu ubicación aproximada (redondeada a unos 100 metros). Para responder, esto se pasa a un servicio de IA gratuito (Google Gemini o Cloudflare Workers AI). Los servicios gratuitos pueden usar el texto enviado para mejorar sus productos, así que no escribas datos personales como tu nombre o tu número de pasaporte.</li>
   <li><b>Traducción y lectura en voz alta:</b> el texto se envía a Google (Gemini o Google Cloud Text-to-Speech). Si Google no responde, la traducción la hace Cloudflare Workers AI. El audio se guarda en el servidor como máximo 30 días, para no volver a pedir el mismo texto.</li>
   <li><b>Rutas a pie:</b> las coordenadas de dos lugares se envían a openrouteservice (HeiGIT), y la ruta se guarda 30 días. Una ruta a pie que empieza en tu propia ubicación no se envía a ningún servicio externo. Para una ruta en coche desde tu ubicación, la app envía el lugar de la app o la parada más cercana (a unos 1,2 km como máximo), no tu posición.</li>
-  <li><b>Avisos de errores y opiniones:</b> tu texto, el idioma, el lugar y la fecha se guardan como máximo 1 año. Solo el dueño de la app puede leerlos.</li>
+  <li><b>Avisos de errores y opiniones:</b> tu texto, el idioma, el lugar, la fecha y la versión de la app se guardan como máximo 1 año. Si quieres una respuesta, puedes añadir un contacto. Solo se usa para responderte y se borra cuando el asunto se cierra o, como máximo, a los 90 días. Solo el dueño de la app puede leerlos. Si no quieres respuesta, no escribas tu nombre ni tu teléfono.</li>
   <li><b>Reseñas y fotos:</b> el nombre, las estrellas, el texto y la foto que envías se guardan como máximo 30 días mientras esperan aprobación. Una vez aprobados, todos pueden verlos en la app hasta que se borren. Tu teléfono calcula por sí mismo si la reseña se escribió en el lugar; solo se envía sí o no, nunca tu ubicación.</li>
   <li><b>Contador de uso:</b> cada día la app guarda solo totales (por ejemplo, cuántos teléfonos la abrieron hoy, cuántos la añadieron a la pantalla de inicio y cuántos llegaron desde una publicación de Telegram, una tarjeta QR o una búsqueda de Google) y cuántos teléfonos distintos la abrieron esta semana. Para contar cada teléfono una sola vez, tu propio teléfono recuerda la fecha en que se contó por última vez; esa nota nunca sale de tu teléfono. Quién eres, tu dirección de internet y tu ubicación no se escriben en este contador.</li>
   <li><b>Notificación de la mañana (si la activas):</b> solo se guarda la dirección de notificaciones que da tu navegador; no se envía nombre, ubicación, idioma ni plan. El texto se prepara en tu teléfono. Al desactivarla se borra la dirección.</li>
@@ -270,7 +270,7 @@
 </ul>
 
 <h2>Borrar</h2>
-<p>Para borrar todo en tu teléfono, elimina los datos de este sitio en los ajustes del navegador o quita la app de la pantalla de inicio. Si quieres que se borre un aviso o una reseña que enviaste, escríbelo en la casilla «Avisar de un error o dar tu opinión» de la app.</p>
+<p>Para borrar todo en tu teléfono, elimina los datos de este sitio en los ajustes del navegador o quita la app de la pantalla de inicio. Si quieres que se borre un aviso o una reseña que enviaste, escríbelo en la casilla «Avisar de un error o dar tu opinión» de la app. Añade un contacto para que podamos confirmártelo.</p>
 </section>
 </body>
 </html>

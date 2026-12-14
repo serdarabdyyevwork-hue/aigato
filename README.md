@@ -11,7 +11,7 @@ Telefona yüklenebilen bir web uygulaması (PWA). App Store veya Google Play ger
 - **Ulaşım:** iki yer seç, taksi ücreti İBB tarifesiyle hesaplanır. Araba yakıt masrafı da gösterilir.
 - **Pazarlar:** hangi gün nerede pazar kuruluyor. Bugün kurulanlar en üstte.
 - **Dil:** Türkçe ve İngilizce.
-- **Eksik bilgi bildir:** kullanıcı yazar; bildirim telefonda sıraya girer, internet varken sunucuya (`POST /report`) gönderilir ve orada KV'de saklanır. Uygulama sahibi `yonetim.html` sayfasında `ADMIN_TOKEN` ile okur.
+- **Eksik bilgi bildir:** kullanıcı yazar; bildirim telefonda sıraya girer, internet varken sunucuya (`POST /report`) gönderilir ve orada Cloudflare D1'de (`FEEDBACK`, `server/migrations/`) saklanır; cevap isteyen bir iletişim adresi ekleyebilir. Uygulama sahibi `yonetim.html` sayfasında `ADMIN_TOKEN` ile okur, "tamam" diye işaretler ve backlog satırı olarak kopyalar.
 - **Cep sözlüğü:** 8 bölüm, 64 cümle (temel, ulaşım, yeme içme, alışveriş, konaklama, sağlık, acil, sayılar), arama kutusu, sesli okuma. İnternetsiz çalışır. Cümleler `data/istanbul.json` → `help.phraseGroups` içinde. Türkçe sesler `audio/tr/` içinde hazır kayıttır (yapay zekâ sesi, Supertonic 3, Open RAIL-M); cümle değişirse `node tools/build-audio.mjs` ile yeniden üretilir.
 - **Diller:** Türkçe, İngilizce, Rusça, Almanca, Arapça (sağdan sola), Fransızca, İspanyolca. Üst çubuktaki 🌐 düğmesinden seçilir. TR ve EN metinleri `app.js` ve `data/istanbul.json` içinde; diğer diller `tools/i18n/<dil>.json` dosyalarında, `node tools/i18n.mjs build` ile `data/i18n/` içine derlenir. Yeni bir metin eklenince önce `node tools/i18n.mjs source`, sonra çevirileri ekleyip `build`. Pazar açıklamaları bu dillerde şimdilik İngilizce. Rusça ve Arapçada harita yazıları Latin harfli (İngilizce) kalır.
 - **Mikrofon:** asistan, çeviri, cep sözlüğü araması ve istasyon kutularında 🎤 düğmesi (telefonun ses tanıma hizmeti; internet gerekir).
@@ -111,7 +111,7 @@ Kendi alan adını (örneğin `istanbulrota.com`) sonra bağlarsın. Yılda birk
 2. **Toplu taşıma ücretleri.** İstanbulkart tarifesi resmî kaynaktan eklenecek.
 3. **Sarı işaretli fiyatlar.** Topkapı, Yerebatan, Galata Kulesi ve diğerleri resmî sitelerden (muze.gov.tr vb.) doğrulanacak.
 4. **Daha fazla yer ve pazar.** İBB Açık Veri Portalı'ndan ve belediyelere yapılacak bilgi edinme başvurularıyla eklenecek.
-5. ~~Bildirimlerin sunucuya gitmesi~~ Tamamlandı: bildirimler Cloudflare Worker'a gider, KV'de saklanır, `yonetim.html` sayfasında tek listede okunur.
+5. ~~Bildirimlerin sunucuya gitmesi~~ Tamamlandı: bildirimler Cloudflare Worker'a gider, D1'de saklanır (KV yazma hakkı harcamaz), `yonetim.html` sayfasında sayfa sayfa okunur.
 6. **Ücretli şehir paketi.** Deneme döneminden sonra iyzico veya PayTR ile ödeme, KVKK ve mesafeli satış metinleri.
 7. **Etkinlikler ve festivaller.** Belediye ve kültür merkezlerinin duyurularından haftalık güncelleme.
 

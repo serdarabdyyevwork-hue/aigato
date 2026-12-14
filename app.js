@@ -652,6 +652,10 @@ var UI = {
   reportSending: { tr: 'Gönderiliyor…', en: 'Sending…' },
   reportCopied: { tr: 'Kopyalandı. WhatsApp veya e-postayla gönderebilirsin.', en: 'Copied. You can send it by WhatsApp or email.' },
   reportEmpty: { tr: 'Önce ne eksik olduğunu yaz.', en: 'Write what is missing first.' },
+  reportHint: { tr: 'Cevap istemiyorsan adını veya telefonunu yazma.', en: 'Do not write your name or phone number unless you want an answer.' },
+  reportWant: { tr: 'Cevap istiyorum', en: 'I would like an answer' },
+  reportContact: { tr: 'E-posta, WhatsApp veya Telegram. Yalnızca sana cevap vermek için kullanılır, en fazla 90 gün saklanır.', en: 'Email, WhatsApp or Telegram. Used only to answer you, kept for 90 days at most.' },
+  reportDropped: { tr: 'Bu telefonda en fazla 20 bildirim bekleyebilir. En eskisi silindi.', en: 'At most 20 reports can wait on this phone. The oldest one was removed.' },
   about: { tr: 'Bilgiler {d} tarihinde kontrol edildi. Harita verisi: © OpenStreetMap katkıcıları, Protomaps.', en: 'Info checked on {d}. Map data: © OpenStreetMap contributors, Protomaps.' },
   loadError: { tr: 'Şehir bilgileri yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.', en: 'Could not load the city info. Check your connection and reload.' }
 };
@@ -4552,14 +4556,19 @@ function onThemeChange() {
 
 // ---------- Reports ----------
 function readReports() { try { return JSON.parse(localStorage.getItem('rota-reports') || '[]'); } catch (e) { return []; } }
-function saveReport(text) {
+var REPORT_QUEUE = 20;
+function saveReport(text, contact) {
   var list = readReports();
-  list.push({ text: text, place: reportPlaceId, at: new Date().toISOString() });
+  list.push({ text: text, place: reportPlaceId, at: new Date().toISOString(), v: appV || undefined, contact: contact || undefined });
   reportPlaceId = null;
+  if (list.length > REPORT_QUEUE) { list = list.slice(-REPORT_QUEUE); toast(t('reportDropped')); }   // a phone offline for long must not fill its storage
   try { localStorage.setItem('rota-reports', JSON.stringify(list)); } catch (e) {}
   return list.length;
 }
 var reportPlaceId = null, reportSending = false;
+// The app version (the sw.js CACHE name) goes with each report, so the owner can tell whether a fix had already shipped.
+var appV = null;
+if (window.caches) caches.keys().then(function (ks) { appV = ks.filter(function (k) { return /^rota-v\d+$/.test(k); }).sort(function (a, b) { return b.slice(6) - a.slice(6); })[0] || null; }, function () {});
 // Sends the waiting reports to the app's server one by one. What could not be sent stays on the phone
 // and is tried again when the app opens or the internet comes back.
 function sendReports() {
@@ -4575,7 +4584,7 @@ function sendReports() {
     var r = cur[0], ctl = window.AbortController ? new AbortController() : null, timer = ctl && setTimeout(function () { ctl.abort(); }, 20000);
     // A bad mobile connection must not leave the queue stuck at "Sending…" until the app is closed.
     return fetch(ASSIST_URL.replace(/\/$/, '') + '/report', { method: 'POST', headers: headers, signal: ctl ? ctl.signal : undefined,
-      body: JSON.stringify({ text: String(r.text).slice(0, 1000), lang: lang, place: r.place || undefined, at: r.at || r.date }) })
+      body: JSON.stringify({ text: String(r.text).slice(0, 1000), lang: lang, place: r.place || undefined, at: r.at || r.date, v: r.v || appV || undefined, contact: r.contact ? String(r.contact).slice(0, 120) : undefined }) })
       .then(function (res) {
         clearTimeout(timer);
         // 400/413: the server will never take this one; keeping it would block every report after it.
@@ -4637,6 +4646,7 @@ function renderText() {
   $('t-package').textContent = t('package'); $('t-package-name').textContent = t('packageName'); $('t-package-note').textContent = t('packageNote');
   $('t-install-h').textContent = t('installH'); $('install').textContent = t('install');
   $('t-report-h').textContent = t('reportH'); $('privacy-link').textContent = t('privacyLink'); $('privacy-link').href = 'gizlilik.html' + (lang === 'tr' ? '' : '#' + lang); $('t-report-label').textContent = t('reportLabel');
+  $('report-hint').textContent = t('reportHint'); $('t-report-want').textContent = t('reportWant'); $('t-report-contact').textContent = t('reportContact');
   $('t-report-send').textContent = t('reportSend'); $('report-copy').textContent = t('reportCopy');
   $('lang-sel').value = lang;
   $('lang-code').textContent = lang.toUpperCase();
@@ -4734,11 +4744,12 @@ function bind() {
     var text = $('report-text').value.trim();
     $('report-ok').hidden = false;
     if (!text) { $('report-ok').textContent = t('reportEmpty'); return; }
-    saveReport(text);
-    $('report-text').value = '';
+    saveReport(text, $('report-want').checked ? $('report-contact').value.trim() : '');   // the contact goes only when ticked
+    $('report-text').value = ''; $('report-contact').value = ''; $('report-want').checked = false; $('report-contact-box').hidden = true;
     $('report-ok').textContent = t('reportSending');
     sendReports().then(function (left) { $('report-ok').textContent = left ? t('reportSaved', { n: left }) : t('reportSent'); });
   });
+  $('report-want').addEventListener('change', function () { $('report-contact-box').hidden = !this.checked; if (this.checked) $('report-contact').focus(); });
   $('report-copy').addEventListener('click', function () {
     var text = $('report-text').value.trim();
     $('report-ok').hidden = false;

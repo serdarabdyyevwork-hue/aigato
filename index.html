@@ -570,6 +570,9 @@ details.hsec[open] > summary::after { content: "–"; }
         <form id="report-form">
           <label for="report-text" id="t-report-label" class="label" style="display:block;margin-bottom:6px"></label>
           <textarea id="report-text"></textarea>
+          <p class="where" id="report-hint"></p>
+          <label class="rshare"><input type="checkbox" id="report-want"> <span id="t-report-want"></span></label>
+          <label id="report-contact-box" hidden><span class="where" id="t-report-contact" style="display:block;margin:6px 0"></span><input type="text" id="report-contact" maxlength="120" autocomplete="email" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface)"></label>
           <div class="row" style="margin-top:10px">
             <button class="btn" type="submit" id="t-report-send"></button>
             <button class="btn ghost" type="button" id="report-copy"></button>

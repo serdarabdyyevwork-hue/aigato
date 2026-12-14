@@ -571,6 +571,10 @@
   "reportSending": "Sending…",
   "reportCopied": "Copied. You can send it by WhatsApp or email.",
   "reportEmpty": "Write what is missing first.",
+  "reportHint": "Do not write your name or phone number unless you want an answer.",
+  "reportWant": "I would like an answer",
+  "reportContact": "Email, WhatsApp or Telegram. Used only to answer you, kept for 90 days at most.",
+  "reportDropped": "At most 20 reports can wait on this phone. The oldest one was removed.",
   "about": "Info checked on {d}. Map data: © OpenStreetMap contributors, Protomaps.",
   "loadError": "Could not load the city info. Check your connection and reload."
  },
