@@ -84,13 +84,17 @@ $('rv-list').addEventListener('click', function (e) {
 $('st-load').addEventListener('click', function () {
   $('st-status').textContent = 'Yükleniyor…';
   fetch(SERVER + '/stats', { headers: headers() }).then(function (x) { if (!x.ok) throw new Error(x.status); return x.json(); }).then(function (d) {
-    var cols = ['open', 'new', 'app', 'route', 'ask'], names = ['Açan', 'Yeni', 'Ana ekran', 'Yol tarifi', 'Soru'];
+    var cols = ['open', 'new', 'app', 'route', 'ask', 'week'], names = ['Açan', 'Yeni', 'Ana ekran', 'Yol tarifi', 'Soru', 'Haftanın ilk açılışı'];
     var days = Object.keys(d.days || {}).sort().reverse(), sum = cols.map(function () { return 0; });
     var rows = days.map(function (day) {
       return '<tr><td>' + esc(day) + '</td>' + cols.map(function (c, i) { var n = Number(d.days[day][c]) || 0; sum[i] += n; return '<td>' + n + '</td>'; }).join('') + '</tr>';
     }).join('');
-    $('st-list').innerHTML = days.length ? '<table><tr><th>Gün</th>' + names.map(function (n) { return '<th>' + n + '</th>'; }).join('') + '</tr>' +
-      '<tr><th>Toplam</th>' + sum.map(function (n) { return '<th>' + n + '</th>'; }).join('') + '</tr>' + rows + '</table>' : '<p class="muted">Henüz sayı yok.</p>';
+    // Weekly active phones: 'week' summed over Monday-Sunday (each phone sends it once a week).
+    var wk = {};
+    days.forEach(function (day) { var m = new Date(day + 'T00:00:00Z'); m.setUTCDate(m.getUTCDate() - (m.getUTCDay() + 6) % 7); var k = m.toISOString().slice(0, 10); wk[k] = (wk[k] || 0) + (Number(d.days[day].week) || 0); });
+    var wau = Object.keys(wk).sort().reverse().map(function (k) { return '<tr><td>' + esc(k) + '</td><td>' + wk[k] + '</td></tr>'; }).join('');
+    $('st-list').innerHTML = (wau ? '<table><tr><th>Hafta (Pzt)</th><th>Haftalık aktif telefon</th></tr>' + wau + '</table>' : '') + (days.length ? '<table><tr><th>Gün</th>' + names.map(function (n) { return '<th>' + n + '</th>'; }).join('') + '</tr>' +
+      '<tr><th>Toplam</th>' + sum.map(function (n) { return '<th>' + n + '</th>'; }).join('') + '</tr>' + rows + '</table>' : '<p class="muted">Henüz sayı yok.</p>');
     // live false: the server could not read Analytics Engine (CF_ANALYTICS_TOKEN missing or refused); only old KV days show.
     $('st-status').textContent = d.live === false ? 'Yeni sayılar okunamadı (CF_ANALYTICS_TOKEN eksik ya da "Account Analytics: Read" izni yok); sadece eski günler görünüyor.' : '';
   }).catch(function (e) { $('st-status').textContent = String(e.message) === '401' ? 'Şifre yanlış.' : 'Yüklenemedi.'; });

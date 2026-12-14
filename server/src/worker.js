@@ -173,7 +173,8 @@ export async function pushDaily(env) {
 // Written to Workers Analytics Engine (binding ROTA_ISTANBUL), so counting costs none of the 1000 KV writes a day the other
 // features share. Read back with its SQL API (CF_ACCOUNT_ID, secret CF_ANALYTICS_TOKEN). Days counted in KV before
 // 12.2026 ("m:" keys) are still added in until they leave the 92-day window.
-const HIT_EVENTS = ['open', 'new', 'app', 'route', 'ask'];
+// 'week': sent at most once per Istanbul week (Mon-Sun) per phone; summing it over a week gives weekly active phones.
+const HIT_EVENTS = ['open', 'new', 'app', 'route', 'ask', 'week'];
 const istDay = (ms) => new Date(ms + 108e5).toISOString().slice(0, 10);   // Istanbul date (UTC+3)
 async function usage(request, env, path, cors) {
   if (path === '/hit') {

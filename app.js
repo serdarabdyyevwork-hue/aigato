@@ -4597,6 +4597,8 @@ function readUse() {
   try { s = JSON.parse(localStorage.getItem('rota-hits') || 'null'); } catch (e) {}
   return s && s.day === day && Array.isArray(s.done) && Array.isArray(s.wait) ? s : { day: day, done: [], wait: [] };
 }
+// Monday of the current Istanbul week, e.g. 2026-12-07
+function istWeek() { var d = new Date(Date.now() + 108e5); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); }
 function countUse(e) {
   var s = readUse();
   if (s.done.indexOf(e) >= 0) return;
@@ -4611,7 +4613,7 @@ function sendUse() {
   serverPost('/hit', { e: sent }).then(function () {
     var cur = readUse();
     cur.wait = cur.wait.filter(function (e) { return sent.indexOf(e) < 0; });
-    try { localStorage.setItem('rota-hits', JSON.stringify(cur)); } catch (x) {}
+    try { localStorage.setItem('rota-hits', JSON.stringify(cur)); if (sent.indexOf('week') >= 0) localStorage.setItem('rota-week', istWeek()); } catch (x) {}
   }, function () {}).then(function () { useSending = false; if (readUse().wait.length && readUse().wait.length !== sent.length) sendUse(); });
 }
 
@@ -4774,6 +4776,7 @@ function start() {
   sendReports();   // reports written earlier while offline
   var firstOpen = !['rota-hits', 'rota-device', 'rota-visits'].some(function (k) { try { return localStorage.getItem(k) !== null; } catch (e) { return true; } });
   countUse('open');
+  try { if (localStorage.getItem('rota-week') !== istWeek()) countUse('week'); } catch (e) {}   // once a week, marked only after the server took it
   if (firstOpen) countUse('new');
   if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) countUse('app');
   // Opened from a place's web page (yer/<id>.html): show that place, then drop ?yer= so a reload starts normally.
