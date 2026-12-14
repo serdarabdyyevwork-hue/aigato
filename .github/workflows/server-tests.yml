@@ -1,11 +1,12 @@
 # Runs the Worker tests (server/test.mjs) on every push that touches the Worker or the city data it reads.
 # The tests need no packages: wrangler is only for deploying.
+# Also checks that the docs (*.md) name no secret, setting or binding the code never reads (tools/check-docs.mjs).
 name: Sunucu testleri
 on:
   push:
-    paths: ['server/**', 'data/istanbul.json', '.github/workflows/server-tests.yml']
+    paths: ['server/**', 'data/istanbul.json', '**/*.md', 'tools/check-docs.mjs', '.github/workflows/**']
   pull_request:
-    paths: ['server/**', 'data/istanbul.json']
+    paths: ['server/**', 'data/istanbul.json', '**/*.md', 'tools/check-docs.mjs', '.github/workflows/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,3 +20,5 @@ jobs:
           node-version: 22
       - run: node test.mjs
         working-directory: server
+      - run: node tools/check-docs.mjs --self-test
+      - run: node tools/check-docs.mjs

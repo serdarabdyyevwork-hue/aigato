@@ -594,6 +594,20 @@ await test('reviews: at most 10 a day from one address, and the address is not s
   assert.equal((await send('198.51.100.2')).status, 200);
   assert.ok([...kv.keys()].every((k) => !k.includes('198.51')));
 });
+await test('usage counter: channel tags are a fixed list, stored as [day, tag] like every event, shown by /stats', async () => {
+  const points = [], e = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', ROTA_ISTANBUL: { writeDataPoint: (p) => points.push(p) },
+    REPORTS: { get: async () => null, put: async (k) => { if (!k.startsWith('n:auth:')) throw new Error('no KV writes for counting'); }, list: async () => ({ keys: [] }) } };
+  const hit = (ev) => handle(new Request('https://w.test/hit', { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.20' }, body: JSON.stringify({ e: ev }) }), e, null);
+  assert.equal((await hit(['open', 'src-tg', 'src-qr', 'src-gsc', 'src-other', 'src-tg-mychat', 'src-qr-hostel5'])).status, 200);
+  assert.deepEqual(points.map((p) => p.blobs.length + ':' + p.blobs[1]), ['2:open', '2:src-tg', '2:src-qr', '2:src-gsc', '2:src-other']);   // a chat or hostel name is never stored
+  assert.equal((await hit(['src-x'])).status, 400);
+  assert.equal((await hit(['open', 'new', 'app', 'route', 'ask', 'week', 'src-other'])).status, 200);   // all events still fit the 300-byte limit
+  const day = points[0].blobs[0];
+  await withFetch(() => new Response(JSON.stringify({ data: [{ d: day, e: 'src-qr', n: 4 }, { d: day, e: 'src-x', n: 9 }] })), async () => {
+    const out = await (await handle(new Request('https://w.test/stats', { headers: { Origin: ORIGIN, Authorization: 'Bearer pw' } }), e, null)).json();
+    assert.deepEqual(out.days[day], { 'src-qr': 4 });
+  });
+});
 await test('usage counter: daily totals only, unknown events refused, totals need the password', async () => {
   const kv = new Map(), meta = new Map(), points = [];
   const e10 = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', ROTA_ISTANBUL: { writeDataPoint: (p) => points.push(p) },

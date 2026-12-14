@@ -4790,6 +4790,11 @@ function start() {
   try { if (localStorage.getItem('rota-week') !== istWeek()) countUse('week'); } catch (e) {}   // once a week, marked only after the server took it
   if (firstOpen) countUse('new');
   if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) countUse('app');
+  // Which channel sent this visit: ?src=tg-<chat> / qr-<hostel> / gsc, or a Google search. Only the fixed tag before '-' is
+  // counted (the chat or hostel name never leaves the phone), then ?src= is dropped so a reload or home-screen copy is not counted again.
+  var q = new URLSearchParams(location.search), src = (q.get('src') || '').split('-')[0].toLowerCase();
+  if (src) { countUse('src-' + (['tg', 'qr', 'gsc'].indexOf(src) >= 0 ? src : 'other')); q.delete('src'); history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : '') + location.hash); }
+  else if (/^https:\/\/(www\.)?google\.[a-z.]+\/$/.test(document.referrer)) countUse('src-gsc');
   // Opened from a place's web page (yer/<id>.html): show that place, then drop ?yer= so a reload starts normally.
   var deep = new URLSearchParams(location.search).get('yer');
   if (deep && place(deep)) { history.replaceState(null, '', location.pathname + location.hash); openPlace(deep); }
