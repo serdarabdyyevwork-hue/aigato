@@ -143,6 +143,8 @@
   "addToPlan": "+ Ajouter au plan",
   "inPlanRemove": "✓ Dans mon plan (retirer)",
   "routeToPlan": "Ajouter cet itinéraire à mon plan",
+  "routeShare": "Partager cet itinéraire",
+  "linkCopied": "Lien copié.",
   "planStart": "Quand commencez-vous ?",
   "startNow": "Maintenant",
   "startTomorrow": "Demain 09:00",

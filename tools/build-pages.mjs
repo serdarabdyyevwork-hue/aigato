@@ -212,8 +212,46 @@ function indexPage(l) {
 <h2>${t.hubs}</h2>
 <p><b>${t.byDay}:</b> ${hubLinks('byDay')}</p>
 <p><b>${t.byCat}:</b> ${hubLinks('byCat')}</p>
+<p><b>${t.routes}:</b> ${routes.map((r) => { const rl = ROUTE_LANGS.includes(l) ? l : 'en'; return `<a href="${routeFile(r, rl)}">${esc(tx(r.name, rl))}</a>`; }).join(' · ')}</p>
 ${free ? `<p><a href="${free.file(hl)}">${esc(free.label(hl))}</a></p>` : ''}
 <ul>${list(ps, l)}</ul>
+</body></html>
+`;
+}
+
+// Ready routes: yer/rota-<id>[.<lang>].html, the page a shared link opens. Chat apps read its og: tags for the preview card;
+// the button opens the app at ?rota=<id>. Route names, intros and legs are in the translated content; the meta chips are not, so they are left out.
+Object.assign(T.tr, { rTitle: (n) => `${n}: İstanbul gezi rotası`, rOpen: 'Bu rotayı uygulamada aç: harita, durak durak yol tarifi', rStops: 'Duraklar', routes: 'Hazır rotalar' });
+Object.assign(T.en, { rTitle: (n) => `${n}: a ready route in Istanbul`, rOpen: 'Open this route in the app: map, stop-by-stop directions', rStops: 'Stops', routes: 'Ready routes' });
+Object.assign(T.ru, { rTitle: (n) => `${n}: готовый маршрут по Стамбулу`, rOpen: 'Открыть маршрут в приложении: карта, путь от остановки к остановке', rStops: 'Остановки', routes: 'Готовые маршруты' });
+Object.assign(T.de, { rTitle: (n) => `${n}: fertige Route durch Istanbul`, rOpen: 'Route in der App öffnen: Karte, Weg von Halt zu Halt', rStops: 'Stationen', routes: 'Fertige Routen' });
+Object.assign(T.ar, { rTitle: (n) => `${n}: مسار جاهز في إسطنبول`, rOpen: 'افتح هذا المسار في التطبيق: خريطة واتجاهات من محطة إلى أخرى', rStops: 'المحطات', routes: 'مسارات جاهزة' });
+Object.assign(T.fr, { rTitle: (n) => `${n} : itinéraire prêt à Istanbul`, rOpen: "Ouvrir l'itinéraire dans l'app : carte, trajet d'étape en étape", rStops: 'Étapes', routes: 'Itinéraires prêts' });
+Object.assign(T.es, { rTitle: (n) => `${n}: ruta lista por Estambul`, rOpen: 'Abrir la ruta en la app: mapa, indicaciones de parada en parada', rStops: 'Paradas', routes: 'Rutas listas' });
+const routes = data.routes.filter((r) => ID.test(r.id));
+const ROUTE_LANGS = LANGS.filter((l) => l === 'tr' || l === 'en' || ALIGNED[l]);
+const routeFile = (r, l) => file('rota-' + r.id, l);
+function routePage(r, l) {
+  const t = T[l], name = tx(r.name, l), alts = altsFor(ROUTE_LANGS, (x) => routeFile(r, x)), url = BASE + 'yer/' + routeFile(r, l);
+  const stops = r.stops.filter((s) => s.place && places.some((p) => p.id === s.place)).map((s) => places.find((p) => p.id === s.place));
+  const items = r.stops.map((s) => {
+    if (s.leg) return `<li><small>${esc(tx(s.leg, l))}</small></li>`;
+    const p = places.find((q) => q.id === s.place);
+    if (!p) return '';
+    const pl = LANGS_OF.get(p.id).includes(l) ? l : 'en';
+    return `<li><b>${esc(s.time || '')}</b> <a href="${file(p.id, pl)}">${esc(tx(p.name, pl))}</a> <small>${esc(p.district)}</small></li>`;
+  }).join('');
+  const desc = clip(`${tx(r.intro, l)} ${stops.map((p) => tx(p.name, l)).join(', ')}.`);
+  const trip = { '@context': 'https://schema.org', '@type': 'TouristTrip', '@id': url + '#trip', name, description: tx(r.intro, l),
+    itinerary: { '@type': 'ItemList', itemListElement: stops.map((p, i) => ({ '@type': 'ListItem', position: i + 1, item: { '@type': 'TouristAttraction', name: tx(p.name, l) } })) } };
+  const card = `<meta name="twitter:card" content="summary"><meta name="twitter:title" content="${esc(t.rTitle(name))}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${OG_IMG}">\n`;
+  return head(l, withSuffix(t.rTitle(name)), desc, routeFile(r, l), alts, card + ldTag(trip) + '\n') + `
+<p><a href="../">Aigato</a> · <a href="${indexFile(INDEX_LANGS.includes(l) ? l : 'en')}">${t.all}</a> · ${switcher(l, alts)}</p>
+<h1>${esc(name)}</h1>
+<p>${esc(tx(r.intro, l))}</p>
+<a class="btn" href="../?rota=${r.id}${l === 'tr' ? '' : '&amp;lang=' + l}">${t.rOpen}</a>
+<h2>${t.rStops}</h2><ul>${items}</ul>
+<p><small>${t.lead}</small></p>
 </body></html>
 `;
 }
@@ -230,6 +268,7 @@ for (const p of places) {
 }
 for (const l of INDEX_LANGS) write(indexFile(l), indexPage(l), INDEX_ALTS);
 for (const h of hubs) for (const l of HUB_LANGS) write(h.file(l), hubPage(h, l), altsFor(HUB_LANGS, h.file));
+for (const r of routes) for (const l of ROUTE_LANGS) write(routeFile(r, l), routePage(r, l), altsFor(ROUTE_LANGS, (x) => routeFile(r, x)));
 
 const day = (data.updated || new Date().toISOString()).slice(0, 10);
 const xd = (alts) => (alts.find((a) => a[0] === 'en') || alts[0])[1];
@@ -247,9 +286,16 @@ for (const f of fs.readdirSync(yer).filter((x) => x.endsWith('.html'))) {
   for (const [, j] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) JSON.parse(j);
   const desc = html.match(/<meta name="description" content="([^"]*)">/)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
   assert(desc.length <= 155, f + ': description ' + desc.length + ' chars');
+  // A route page needs the preview card and a button that opens that same route in the app.
+  const rid = (f.match(/^rota-([a-z0-9-]+?)(\.[a-z]{2})?\.html$/) || [])[1];
+  if (rid) {
+    for (const tag of ['og:title', 'og:description', 'og:image']) assert(html.includes(`<meta property="${tag}" content="`), f + ': no ' + tag);
+    assert(html.includes('<meta name="twitter:card" content="summary">'), f + ': no twitter:card');
+    assert(html.includes(`href="../?rota=${rid}`) && routes.some((r) => r.id === rid), f + ': button does not open route ' + rid);
+  }
 }
 const sm = fs.readFileSync(new URL('sitemap.xml', root), 'utf8');
 for (const [, u] of sm.matchAll(/(?:<loc>|href=")([^<"]+)/g)) assert(onDisk(u), 'sitemap url missing on disk: ' + u);
 const skipped = EXTRA.map((l) => l + ' skipped ' + places.filter((p) => !LANGS_OF.get(p.id).includes(l)).length).join(', ');
 console.log(places.length + ' places; pages ' + LANGS.map((l) => l + ' ' + count[l]).join(', ') + ' (' + skipped + '); index ' + INDEX_LANGS.join('/')
-  + '; hubs ' + hubs.length + ' x ' + HUB_LANGS.length + '; ' + entries.length + ' urls; self-check OK');
+  + '; hubs ' + hubs.length + ' x ' + HUB_LANGS.length + '; routes ' + routes.length + ' x ' + ROUTE_LANGS.length + '; ' + entries.length + ' urls; self-check OK');

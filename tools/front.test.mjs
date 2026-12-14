@@ -238,6 +238,22 @@ test('diller: 7 dilde sekme adları değişiyor', async () => {
   await js('setLang("tr")');
 });
 
+test('rota bağlantısı: ?rota=<id>&src=qr-<otel> rotayı açıyor, src-qr sayılıyor; paylaş rota sayfasını veriyor', async () => {
+  await js('localStorage.removeItem("rota-hits")');
+  await open(BASE + '?rota=galata&src=qr-hostel1');
+  await until('document.getElementById("route-share")');
+  const r = await js(`window.shared = null;
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => { window.shared = d; } });
+    document.getElementById('route-share').click();
+    return { hits: JSON.parse(localStorage.getItem('rota-hits')), url: location.search + location.hash, routeId, h2: document.querySelector('#route h2').textContent,
+      want: tx(DATA.routes.find(x => x.id === 'galata').name), shown: !document.getElementById('view-rotalar').hidden, shared: window.shared };`);
+  assert.ok(r.hits.done.includes('src-qr'), JSON.stringify(r.hits));
+  assert.equal(r.url, '#rotalar'); assert.equal(r.routeId, 'galata'); assert.equal(r.h2, r.want); assert.equal(r.shown, true);
+  assert.equal(r.shared.url, BASE + 'yer/rota-galata.html');
+  await open(BASE + '?rota=yok-boyle');   // unknown id: nothing breaks, no route chosen
+  assert.equal(await js('return routeId'), null);
+});
+
 test('kaynak: ?src=qr-<otel> yalnız "src-qr" olarak sayılıyor, adres temizleniyor', async () => {
   await js('localStorage.removeItem("rota-hits")');
   await open(BASE + '?src=qr-hostel5#rotalar');
