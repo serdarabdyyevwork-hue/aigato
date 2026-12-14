@@ -84,7 +84,7 @@ $('rv-list').addEventListener('click', function (e) {
 $('st-load').addEventListener('click', function () {
   $('st-status').textContent = 'Yükleniyor…';
   fetch(SERVER + '/stats', { headers: headers() }).then(function (x) { if (!x.ok) throw new Error(x.status); return x.json(); }).then(function (d) {
-    var cols = ['open', 'new', 'app', 'route', 'ask', 'week'], names = ['Açan', 'Yeni', 'Ana ekran', 'Yol tarifi', 'Soru', 'Haftanın ilk açılışı'];
+    var cols = ['open', 'new', 'app', 'route', 'ask', 'week', 'src-tg', 'src-qr', 'src-gsc', 'src-other'], names = ['Açan', 'Yeni', 'Ana ekran', 'Yol tarifi', 'Soru', 'Haftanın ilk açılışı', 'Telegram', 'QR', 'Google', 'Diğer kaynak'];
     var days = Object.keys(d.days || {}).sort().reverse(), sum = cols.map(function () { return 0; });
     var rows = days.map(function (day) {
       return '<tr><td>' + esc(day) + '</td>' + cols.map(function (c, i) { var n = Number(d.days[day][c]) || 0; sum[i] += n; return '<td>' + n + '</td>'; }).join('') + '</tr>';

@@ -180,6 +180,18 @@ test('diller: 7 dilde sekme adları değişiyor', async () => {
   await js('setLang("tr")');
 });
 
+test('kaynak: ?src=qr-<otel> yalnız "src-qr" olarak sayılıyor, adres temizleniyor', async () => {
+  await js('localStorage.removeItem("rota-hits")');
+  await open(BASE + '?src=qr-hostel5#rotalar');
+  const s = await js('return { hits: JSON.parse(localStorage.getItem("rota-hits")), url: location.search + location.hash }');
+  assert.ok(s.hits.done.includes('src-qr'), JSON.stringify(s.hits));
+  assert.ok(!JSON.stringify(s.hits).includes('hostel5'), 'otel adı saklandı');
+  assert.equal(s.url, '#rotalar');
+  await open(BASE + '?src=xyz&lang=tr');
+  assert.ok(JSON.parse(await js('return localStorage.getItem("rota-hits")')).done.includes('src-other'));
+  assert.equal(await js('return location.search'), '?lang=tr');
+});
+
 let failed = 0;
 try {
   for (const [name, fn] of tests) {
