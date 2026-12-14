@@ -271,6 +271,8 @@ var UI = {
   addToPlan: { tr: '+ Plana ekle', en: '+ Add to plan' },
   inPlanRemove: { tr: '✓ Planımda (çıkar)', en: '✓ In my plan (remove)' },
   routeToPlan: { tr: 'Bu rotayı planıma ekle', en: 'Add this route to my plan' },
+  routeShare: { tr: 'Rotayı paylaş', en: 'Share this route' },
+  linkCopied: { tr: 'Bağlantı kopyalandı.', en: 'Link copied.' },
   planStart: { tr: 'Ne zaman başlıyorsun?', en: 'When do you start?' },
   startNow: { tr: 'Şimdi', en: 'Now' },
   startTomorrow: { tr: 'Yarın 09:00', en: 'Tomorrow 09:00' },
@@ -813,7 +815,8 @@ function renderRoutes() {
   var r = DATA.routes.filter(function (x) { return x.id === routeId; })[0];
   var html = '<div class="head"><h2>' + esc(tx(r.name)) + '</h2><p>' + esc(tx(r.intro)) + '</p></div><div class="meta">' +
     tx(r.meta).map(function (m) { return '<span>' + esc(m) + '</span>'; }).join('') + '</div>' +
-    '<div class="row" style="margin-bottom:14px"><button type="button" class="btn" id="route-to-plan">' + esc(t('routeToPlan')) + '</button></div><ol class="stops">';
+    '<div class="row" style="margin-bottom:14px"><button type="button" class="btn" id="route-to-plan">' + esc(t('routeToPlan')) + '</button>' +
+    '<button type="button" class="btn ghost" id="route-share">' + esc(t('routeShare')) + '</button></div><ol class="stops">';
   var n = 0;
   r.stops.forEach(function (s) {
     if (s.leg) { html += '<li class="leg">' + esc(tx(s.leg)) + '</li>'; return; }
@@ -825,9 +828,18 @@ function renderRoutes() {
   html += '</ol>';
   $('route').innerHTML = html;
   $('route-to-plan').addEventListener('click', function () { addRouteToPlan(r); });
+  $('route-share').addEventListener('click', function () { shareRoute(r); });
   Array.prototype.forEach.call($('route').querySelectorAll('[data-place]'), function (el) {
     el.addEventListener('click', function () { openPlace(el.getAttribute('data-place')); });
   });
+}
+
+// The link goes to the route's web page (yer/rota-<id>.html), which has the preview card for chat apps and opens the app at ?rota=.
+function shareRoute(r) {
+  var url = new URL('yer/rota-' + r.id + (lang === 'tr' ? '' : '.' + lang) + '.html', location.href).href;
+  if (navigator.share) navigator.share({ title: tx(r.name), text: tx(r.intro), url: url }).catch(function () {});
+  else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { toast(t('linkCopied')); }, function () { toast(url); });
+  else toast(url);
 }
 
 // ---------- Place card ----------
@@ -4796,8 +4808,10 @@ function start() {
   if (src) { countUse('src-' + (['tg', 'qr', 'gsc'].indexOf(src) >= 0 ? src : 'other')); q.delete('src'); history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : '') + location.hash); }
   else if (/^https:\/\/(www\.)?google\.[a-z.]+\/$/.test(document.referrer)) countUse('src-gsc');
   // Opened from a place's web page (yer/<id>.html): show that place, then drop ?yer= so a reload starts normally.
-  var deep = new URLSearchParams(location.search).get('yer');
+  // ?rota=<id> (a route's web page or a QR card) does the same for a ready route.
+  var deep = new URLSearchParams(location.search).get('yer'), deepRoute = new URLSearchParams(location.search).get('rota');
   if (deep && place(deep)) { history.replaceState(null, '', location.pathname + location.hash); openPlace(deep); }
+  else if (DATA.routes.some(function (r) { return r.id === deepRoute; })) { history.replaceState(null, '', location.pathname + '#rotalar'); routeId = deepRoute; show(); renderRoutes(); }
   // New phones get the tour; '0' = left half way (closed the app), so it shows again.
   else if (location.hash !== '#yardim' && onbFlag() !== '1' && (firstOpen || onbFlag() === '0')) onbOpen();
   $('onb').addEventListener('click', onOnbClick);

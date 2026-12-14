@@ -143,6 +143,8 @@
   "addToPlan": "+ В план",
   "inPlanRemove": "✓ В моём плане (убрать)",
   "routeToPlan": "Добавить маршрут в мой план",
+  "routeShare": "Поделиться маршрутом",
+  "linkCopied": "Ссылка скопирована.",
   "planStart": "Когда начинаете?",
   "startNow": "Сейчас",
   "startTomorrow": "Завтра в 09:00",

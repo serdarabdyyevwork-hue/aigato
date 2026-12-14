@@ -143,6 +143,8 @@
   "addToPlan": "+ أضف إلى الخطة",
   "inPlanRemove": "✓ في خطتي (إزالة)",
   "routeToPlan": "أضف هذا المسار إلى خطتي",
+  "routeShare": "شارك هذا المسار",
+  "linkCopied": "تم نسخ الرابط.",
   "planStart": "متى تبدأ؟",
   "startNow": "الآن",
   "startTomorrow": "غدًا 09:00",
