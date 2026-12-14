@@ -1,0 +1,43 @@
+# Week YYYY-Www (DD.MM – DD.MM.YYYY)
+
+Data: `analytics/raw/` · sessions: n · days with no data: …
+
+## 1. Performance by zone
+
+| Zone | Sessions | Error rate | p50 load ms | p95 load ms | Offline % |
+| --- | --- | --- | --- | --- | --- |
+
+Top errors: …
+
+## 2. Funnel
+
+| Step | Count | Conversion from previous |
+| --- | --- | --- |
+| app_open | | |
+| route_open | | |
+| route_to_plan | | |
+| trip_start | | |
+| visit ≥ 1 | | |
+| trip_stop | | |
+
+Metro: metro_start n → metro_arrive n (metro_end by user n, by gps n). Largest drop: …
+
+## 3. Demand and gaps
+
+- Routes by opens and completion: …
+- Frequent fare pairs with no route: …
+- Metro cancels by line: …
+- Missing-info reports by district: …
+- Districts with sessions but no places: …
+
+## 4. Kaizen proposal (one)
+
+- **Problem (measured):** …
+- **Change:** …
+- **Metric:** … now … → target …
+- **Check next week by:** …
+- **Last week's proposal:** moved / did not move its metric (… → …)
+
+## 5. Housekeeping
+
+Raw files older than 90 days, for the owner to delete: …
