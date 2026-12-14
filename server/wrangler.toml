@@ -97,5 +97,7 @@ namespace_id = "7104"
 crons = ["*/5 6-7 * * *"]   # every 5 min, 09:00-10:55 Istanbul: 45 phones per run (see pushDaily)
 
 [[d1_databases]]
-binding = "aigato-feedback"
+binding = "FEEDBACK"
+database_name = "aigato-feedback"
 database_id = "81b7eeec-9b38-4f2c-a729-a430fa349a47"
+migrations_dir = "migrations"
