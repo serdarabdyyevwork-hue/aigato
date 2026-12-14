@@ -121,7 +121,16 @@ $('st-load').addEventListener('click', function () {
     var wk = {};
     days.forEach(function (day) { var m = new Date(day + 'T00:00:00Z'); m.setUTCDate(m.getUTCDate() - (m.getUTCDay() + 6) % 7); var k = m.toISOString().slice(0, 10); wk[k] = (wk[k] || 0) + (Number(d.days[day].week) || 0); });
     var wau = Object.keys(wk).sort().reverse().map(function (k) { return '<tr><td>' + esc(k) + '</td><td>' + wk[k] + '</td></tr>'; }).join('');
-    $('st-list').innerHTML = (wau ? '<table><tr><th>Hafta (Pzt)</th><th>Haftalık aktif telefon</th></tr>' + wau + '</table>' : '') + (days.length ? '<table><tr><th>Gün</th>' + names.map(function (n) { return '<th>' + n + '</th>'; }).join('') + '</tr>' +
+    // Weekly phones per browser language ('lang-xx' is sent once a week with 'week'); share = of that week's active phones.
+    // Persian go/no-go: >= 3% of the week's phones or >= 30 phones, two weeks running.
+    var LG = ['tr', 'en', 'ru', 'de', 'ar', 'fa', 'fr', 'es', 'uk', 'az', 'zh', 'it', 'other'], wl = {}, fa = {};
+    days.forEach(function (day) { var m = new Date(day + 'T00:00:00Z'); m.setUTCDate(m.getUTCDate() - (m.getUTCDay() + 6) % 7); var k = m.toISOString().slice(0, 10); wl[k] = wl[k] || {}; LG.forEach(function (l) { wl[k][l] = (wl[k][l] || 0) + (Number(d.days[day]['lang-' + l]) || 0); }); });
+    var wks = Object.keys(wl).sort().reverse();
+    wks.forEach(function (k) { fa[k] = wl[k].fa >= 30 || (wk[k] > 0 && wl[k].fa / wk[k] >= 0.03); });
+    var lg = wks.length ? '<table><tr><th>Hafta (Pzt)</th>' + LG.map(function (l) { return '<th>' + l + '</th>'; }).join('') + '<th>Farsça kuralı</th></tr>' + wks.map(function (k, i) {
+      return '<tr><td>' + esc(k) + '</td>' + LG.map(function (l) { var n = wl[k][l], p = wk[k] > 0 ? Math.round(1000 * n / wk[k]) / 10 : 0; return '<td>' + n + ' (%' + p + ')</td>'; }).join('') + '<td>' + (fa[k] ? 'evet' : 'hayır') + (i < wks.length - 1 && fa[k] && fa[wks[i + 1]] ? ' · iki hafta üst üste' : '') + '</td></tr>';
+    }).join('') + '</table>' : '';
+    $('st-list').innerHTML = (wau ? '<table><tr><th>Hafta (Pzt)</th><th>Haftalık aktif telefon</th></tr>' + wau + '</table>' : '') + lg + (days.length ? '<table><tr><th>Gün</th>' + names.map(function (n) { return '<th>' + n + '</th>'; }).join('') + '</tr>' +
       '<tr><th>Toplam</th>' + sum.map(function (n) { return '<th>' + n + '</th>'; }).join('') + '</tr>' + rows + '</table>' : '<p class="muted">Henüz sayı yok.</p>');
     // live false: the server could not read Analytics Engine (CF_ANALYTICS_TOKEN missing or refused); only old KV days show.
     $('st-status').textContent = d.live === false ? 'Yeni sayılar okunamadı (CF_ANALYTICS_TOKEN eksik ya da "Account Analytics: Read" izni yok); sadece eski günler görünüyor.' : '';

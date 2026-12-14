@@ -176,7 +176,9 @@ export async function pushDaily(env) {
 // 12.2026 ("m:" keys) are still added in until they leave the 92-day window.
 // 'week': sent at most once per Istanbul week (Mon-Sun) per phone; summing it over a week gives weekly active phones.
 // 'src-*': the channel a visit came from (a ?src= link or a Google search), one of these fixed tags, once a day per phone.
-const HIT_EVENTS = ['open', 'new', 'app', 'route', 'ask', 'week', 'src-tg', 'src-qr', 'src-gsc', 'src-other'];
+// 'lang-*': the phone's browser language, one of these fixed codes (anything else is 'other'), sent only together with 'week', so summed over a week it is weekly phones per language.
+const LANGS = ['tr', 'en', 'ru', 'de', 'ar', 'fa', 'fr', 'es', 'uk', 'az', 'zh', 'it', 'other'];
+const HIT_EVENTS = ['open', 'new', 'app', 'route', 'ask', 'week', 'src-tg', 'src-qr', 'src-gsc', 'src-other', ...LANGS.map((l) => 'lang-' + l)];
 const istDay = (ms) => new Date(ms + 108e5).toISOString().slice(0, 10);   // Istanbul date (UTC+3)
 async function usage(request, env, path, cors) {
   if (path === '/hit') {

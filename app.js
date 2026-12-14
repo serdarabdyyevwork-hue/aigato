@@ -4799,7 +4799,8 @@ function start() {
   sendReports();   // reports written earlier while offline
   var firstOpen = !['rota-hits', 'rota-device', 'rota-visits'].some(function (k) { try { return localStorage.getItem(k) !== null; } catch (e) { return true; } });
   countUse('open');
-  try { if (localStorage.getItem('rota-week') !== istWeek()) countUse('week'); } catch (e) {}   // once a week, marked only after the server took it
+  // once a week, marked only after the server took it; with it the browser language, as one of a fixed list of codes (else 'other'), never the full tag
+  try { if (localStorage.getItem('rota-week') !== istWeek()) { countUse('week'); var bl = String(navigator.language || '').split('-')[0].toLowerCase(); countUse('lang-' + (['tr', 'en', 'ru', 'de', 'ar', 'fa', 'fr', 'es', 'uk', 'az', 'zh', 'it'].indexOf(bl) >= 0 ? bl : 'other')); } } catch (e) {}
   if (firstOpen) countUse('new');
   if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) countUse('app');
   // Which channel sent this visit: ?src=tg-<chat> / qr-<hostel> / gsc, or a Google search. Only the fixed tag before '-' is
