@@ -42,11 +42,29 @@ dataset = "Istanbul_rota"
 [ai]
 binding = "AI"
 
-# Storage for "report missing or wrong info" (created with: npx wrangler kv namespace create REPORTS).
+# Storage for counters, caches, licences, reviews and reports sent before D1 (created with: npx wrangler kv namespace create REPORTS).
 # Read them at /yonetim.html with the ADMIN_TOKEN secret.
 [[kv_namespaces]]
 binding = "REPORTS"
 id = "1352bae994964fa99215b48843c66206"
+
+# "Report missing or wrong info" (T17): new reports go to D1, so they spend no KV writes. Made once by the owner with:
+#   npx wrangler d1 create aigato-feedback --config wrangler.toml
+#   (paste the database_id it prints below; the id is not secret)
+#   npx wrangler d1 migrations apply aigato-feedback --remote --config wrangler.toml
+[[d1_databases]]
+binding = "FEEDBACK"
+database_name = "aigato-feedback"
+database_id = "PASTE-ID-FROM-d1-create"
+migrations_dir = "migrations"
+
+# Reports for the whole app: at most 20 a minute (per Cloudflare location), so a flood cannot fill D1. No writes.
+[[ratelimits]]
+name = "REPORT_ALL"
+namespace_id = "7105"
+  [ratelimits.simple]
+  limit = 20
+  period = 60
 
 # Per phone: at most 5 questions (and separately 5 translations) per minute.
 [[ratelimits]]

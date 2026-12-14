@@ -98,7 +98,27 @@ npx.cmd wrangler secret put GEMINI_API_KEY --config wrangler.toml
 npx wrangler deploy --config wrangler.toml
 ```
 
-Sözlük cümlelerinin sesi ve yerler arası yollar 30 gün saklanır (kota az harcanır). Asistana ve çeviriye yazılan metin ve konum saklanmaz; "Eksik bilgi bildir" metinleri ise KV'de saklanır ve `yonetim.html` sayfasında okunur.
+Sözlük cümlelerinin sesi ve yerler arası yollar 30 gün saklanır (kota az harcanır). Asistana ve çeviriye yazılan metin ve konum saklanmaz; "Eksik bilgi bildir" metinleri ise D1 veritabanında (aşağıda D) saklanır ve `yonetim.html` sayfasında okunur.
+
+### D. Bildirim veritabanı (D1, bir kez)
+
+Bildirimler KV yerine D1'e yazılır: günlük 1000 KV yazma hakkını harcamaz. Kod yüklenmeden önce bir kez:
+
+```powershell
+npx wrangler d1 create aigato-feedback --config wrangler.toml
+```
+
+Yazdığı `database_id` değerini `wrangler.toml` içindeki `PASTE-ID-FROM-d1-create` yerine yapıştır (gizli değildir). Sonra tabloları kur ve kodu yükle:
+
+```powershell
+npx wrangler d1 migrations apply aigato-feedback --remote --config wrangler.toml
+```
+
+```powershell
+npx wrangler deploy --config wrangler.toml
+```
+
+D1 bağlı değilse veya hata verirse sunucu 503 döner; telefon bildirimi saklar ve sonra yeniden dener. Eski KV bildirimleri (`r:` anahtarları) yönetim sayfasında görünmeye devam eder ve 1 yıl içinde kendiliğinden silinir.
 
 ## Sonradan
 

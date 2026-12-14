@@ -2,7 +2,8 @@
 // Run: npm test   (needs only "npm install"; reads the city data from ../data/istanbul.json)
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import { handle, pick, aiClient, pushDaily, v6net } from './src/worker.js';
+import { handle, pick, aiClient, pushDaily, v6net, tidyReports } from './src/worker.js';
+import { DatabaseSync } from 'node:sqlite';
 import { LLMError, geminiClient, sseEvents, withFallback } from './src/llm.js';
 
 const DATA = fs.readFileSync(new URL('../data/istanbul.json', import.meta.url), 'utf8');
@@ -191,29 +192,92 @@ await test('a Russian app gets the English data and is named in the context', as
   assert.match(c.calls[0].system[0].text, /Hagia Sophia/);
   assert.match(c.calls[0].system[1].text, /App language: Russian/);
 });
-await test('reports: anyone sends, only the owner reads and deletes; nothing personal is stored', async () => {
-  const store = new Map();
-  const KV = { put: async (k, v) => { store.set(k, v); }, get: async (k) => store.get(k) || null, delete: async (k) => { store.delete(k); },
+// D1 stand-in: real SQLite (node:sqlite) with the real migration, behind the few D1 calls the Worker makes.
+function fakeD1(fail) {
+  const db = new DatabaseSync(':memory:');
+  db.exec(fs.readFileSync(new URL('./migrations/0001_feedback.sql', import.meta.url), 'utf8'));
+  const stmt = (sql, args = []) => ({
+    bind: (...a) => stmt(sql, a),
+    first: async (col) => { if (fail) throw new Error('D1 down'); const r = db.prepare(sql).get(...args); return r ? (col ? r[col] : r) : null; },
+    all: async () => { if (fail) throw new Error('D1 down'); return { results: db.prepare(sql).all(...args) }; },
+    run: async () => { if (fail) throw new Error('D1 down'); return { meta: { changes: db.prepare(sql).run(...args).changes } }; }
+  });
+  return { db, prepare: (sql) => stmt(sql), batch: async (list) => { const out = []; for (const s of list) out.push(await s.run()); return out; } };
+}
+function countingKV() {
+  const store = new Map(), puts = [];
+  return { store, puts, put: async (k, v) => { puts.push(k); store.set(k, v); }, get: async (k) => store.get(k) ?? null, delete: async (k) => { store.delete(k); },
     list: async ({ prefix }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).sort().map((name) => ({ name })), list_complete: true }) };
-  const e = { ...env, REPORTS: KV, ADMIN_TOKEN: 'gizli-123' };
-  const r1 = await handle(req('/report', { text: 'Bu pazar perşembe kuruluyor', lang: 'tr', place: 'kirazli', device: 'x', ip: 'y' }), e, null);
+}
+const sendFrom = (e, body, ip) => handle(new Request('https://w.test/report', { method: 'POST', headers: { Origin: ORIGIN, 'X-Device': 'dev-1', ...(ip ? { 'CF-Connecting-IP': ip } : {}) }, body: JSON.stringify(body) }), e, null);
+const asOwner = (e, path, body) => handle(new Request('https://w.test' + path, body ? { method: 'POST', headers: { Origin: ORIGIN, Authorization: 'Bearer gizli-123' }, body: JSON.stringify(body) } : { headers: { Origin: ORIGIN, Authorization: 'Bearer gizli-123' } }), e, null);
+await test('reports go to D1: 10 a day per address with 0 KV writes, the 11th refused; nothing personal is stored', async () => {
+  const KV = countingKV(), D1 = fakeD1(), e = { ...env, REPORTS: KV, FEEDBACK: D1, ADMIN_TOKEN: 'gizli-123' };
+  const r1 = await sendFrom(e, { text: ' Bu pazar perşembe kuruluyor ', lang: 'tr', place: 'kirazli', v: 'rota-v112', device: 'x', ip: 'y' }, '203.0.113.9');
   assert.equal(r1.status, 200);
-  const saved = JSON.parse([...store].find(([k]) => k.startsWith('r:'))[1]);
-  assert.deepEqual(Object.keys(saved).sort(), ['at', 'lang', 'place', 'text']);
-  assert.equal((await handle(req('/report', { text: 'x'.repeat(1001) }), e, null)).status, 400);
-  const get = (auth) => handle(new Request('https://w.test/reports', { headers: { Origin: ORIGIN, ...(auth ? { Authorization: auth } : {}) } }), e, null);
-  assert.equal((await get()).status, 401);
-  assert.equal((await get('Bearer yanlis')).status, 401);
-  assert.equal((await handle(new Request('https://w.test/reports', { headers: { Origin: ORIGIN, Authorization: 'Bearer gizli-123' } }), { ...e, ADMIN_TOKEN: 'gizli-123\r\n' }, null)).status, 200);   // piped in with a newline
-  const ok = await (await get('Bearer gizli-123')).json();
-  assert.equal(ok.reports.length, 1);
-  assert.equal(ok.reports[0].text, 'Bu pazar perşembe kuruluyor');
-  const del = await handle(new Request('https://w.test/reports/delete', { method: 'POST', headers: { Origin: ORIGIN, Authorization: 'Bearer gizli-123' }, body: JSON.stringify({ keys: [ok.reports[0].key] }) }), e, null);
-  assert.deepEqual(await del.json(), { deleted: 1 });
-  assert.equal([...store.keys()].filter((k) => k.startsWith('r:')).length, 0);
-  assert.equal((await handle(req('/report', { text: 'a' }), { ...env }, null)).status, 503);   // no storage bound yet
-  for (let i = 0; i < 9; i++) assert.equal((await handle(req('/report', { text: 'a' }), e, null)).status, 200);
-  assert.equal((await handle(req('/report', { text: 'a' }), e, null)).status, 429);   // 10 a day from one address
+  for (let i = 0; i < 9; i++) assert.equal((await sendFrom(e, { text: 'a', v: 'rota-v112; drop table' }, '203.0.113.9')).status, 200);
+  assert.equal((await sendFrom(e, { text: 'a' }, '203.0.113.9')).status, 429);   // 11th from one address
+  assert.equal((await sendFrom(e, { text: 'a' }, '203.0.113.10')).status, 200);   // another address still gets in
+  assert.deepEqual(KV.puts, []);   // not one KV write
+  const rows = D1.db.prepare('SELECT * FROM reports ORDER BY id').all();
+  assert.equal(rows.length, 11);
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['at', 'contact', 'got', 'id', 'lang', 'place', 'status', 'text', 'v']);
+  assert.deepEqual([rows[0].text, rows[0].lang, rows[0].place, rows[0].v, rows[0].contact, rows[0].status], ['Bu pazar perşembe kuruluyor', 'tr', 'kirazli', 'rota-v112', null, 'new']);
+  assert.equal(rows[1].v, null);   // a bad version is dropped, the report kept
+  assert.ok(!JSON.stringify(rows).includes('203.0.113') && !JSON.stringify(rows).includes('dev-1'));
+  const counts = D1.db.prepare('SELECT * FROM daycount').all();
+  assert.equal(counts.length, 2);
+  assert.match(counts[0].k, /^n:rep:\d{4}-\d\d-\d\d:[0-9a-f]{32}$/);
+});
+await test('report contact: optional, trimmed, at most 120 characters', async () => {
+  const D1 = fakeD1(), e = { ...env, REPORTS: countingKV(), FEEDBACK: D1 };
+  assert.equal((await sendFrom(e, { text: 'a', contact: '  t.me/ornek  ' })).status, 200);
+  assert.equal((await sendFrom(e, { text: 'a', contact: '   ' })).status, 200);
+  assert.equal((await sendFrom(e, { text: 'a', contact: 'x'.repeat(121) })).status, 400);
+  assert.equal((await sendFrom(e, { text: 'a', contact: 'x'.repeat(120) })).status, 200);
+  assert.deepEqual(D1.db.prepare('SELECT contact FROM reports ORDER BY id').all().map((r) => r.contact), ['t.me/ornek', null, 'x'.repeat(120)]);
+  assert.equal((await sendFrom(e, { text: 'x'.repeat(1001) })).status, 400);
+});
+await test('reports fail closed: no D1, a D1 error, no hash secret or the app-wide cap answer 429/503 and store nothing', async () => {
+  const KV = countingKV();
+  assert.equal((await sendFrom({ ...env, REPORTS: KV }, { text: 'a' })).status, 503);   // FEEDBACK not bound yet
+  assert.equal((await sendFrom({ ...env, REPORTS: KV, FEEDBACK: fakeD1(true) }, { text: 'a' })).status, 503);   // phone keeps it (app.js retries on 503)
+  const D1 = fakeD1();
+  assert.equal((await sendFrom({ ...env, IP_HASH_SECRET: '', FEEDBACK: D1 }, { text: 'a' })).status, 429);
+  assert.equal((await sendFrom({ ...env, FEEDBACK: D1, REPORT_ALL: { limit: async ({ key }) => ({ success: key !== 'all' }) } }, { text: 'a' })).status, 429);
+  assert.equal(D1.db.prepare('SELECT COUNT(*) AS n FROM reports').get().n, 0);
+  assert.deepEqual(KV.puts, []);
+});
+await test('owner reads D1 and old KV reports, pages past 200, marks done (contact cleared) and deletes; others cannot', async () => {
+  const KV = countingKV(), D1 = fakeD1(), e = { ...env, REPORTS: KV, FEEDBACK: D1, ADMIN_TOKEN: 'gizli-123' };
+  KV.store.set('r:8264000000000:abc', JSON.stringify({ text: 'eski', lang: 'en', place: null, at: '2026-12-01T10:00:00Z' }));
+  const add = D1.db.prepare("INSERT INTO reports (got, at, lang, text, contact) VALUES (?, '2026-12-14T10:00:00Z', 'tr', ?, ?)");
+  for (let i = 1; i <= 205; i++) add.run(Date.now(), 'r' + i, i === 205 ? 'a@b.c' : null);
+  for (const [path, body] of [['/reports'], ['/reports/done', { keys: ['d:1'] }], ['/reports/delete', { keys: ['d:1'] }]])
+    assert.equal((await handle(new Request('https://w.test' + path, { method: body ? 'POST' : 'GET', headers: { Origin: ORIGIN, Authorization: 'Bearer yanlis' }, body: body && JSON.stringify(body) }), e, null)).status, 401, path);
+  const p1 = await (await asOwner(e, '/reports')).json();
+  assert.equal(p1.reports.length, 201);   // 200 from D1 + 1 old from KV
+  assert.deepEqual([p1.reports[0].key, p1.reports[0].text, p1.reports[0].contact, p1.reports[0].status, p1.more, p1.cursor], ['d:205', 'r205', 'a@b.c', 'new', true, '6']);
+  assert.equal(p1.reports.at(-1).text, 'eski');
+  const p2 = await (await asOwner(e, '/reports?cursor=' + p1.cursor)).json();
+  assert.deepEqual([p2.reports.map((r) => r.key), p2.more, p2.cursor], [['d:5', 'd:4', 'd:3', 'd:2', 'd:1'], false, null]);
+  assert.deepEqual(await (await asOwner(e, '/reports/done', { keys: ['d:205', 'd:x', "d:1) OR 1=1 --"] })).json(), { done: 1 });
+  assert.deepEqual({ ...D1.db.prepare('SELECT status, contact FROM reports WHERE id = 205').get() }, { status: 'done', contact: null });
+  assert.equal(D1.db.prepare("SELECT COUNT(*) AS n FROM reports WHERE status = 'done'").get().n, 1);
+  assert.deepEqual(await (await asOwner(e, '/reports/delete', { keys: ['d:205', 'd:204', 'r:8264000000000:abc', 'l:CODE'] })).json(), { deleted: 3 });
+  assert.equal(D1.db.prepare('SELECT COUNT(*) AS n FROM reports').get().n, 203);
+  assert.equal(KV.store.has('r:8264000000000:abc'), false);
+  assert.equal((await asOwner({ ...e, FEEDBACK: fakeD1(true) }, '/reports')).status, 503);
+});
+await test('cron tidies reports: day counts after 2 days, contacts after 90 days, reports after a year', async () => {
+  const D1 = fakeD1(), now = Date.parse('2026-12-14T07:00:00Z'), day = 24 * 3600 * 1000;
+  for (const d of ['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14']) D1.db.prepare('INSERT INTO daycount (k, n) VALUES (?, 1)').run('n:rep:' + d + ':' + 'f'.repeat(32));
+  const add = D1.db.prepare("INSERT INTO reports (got, at, lang, text, contact) VALUES (?, '2026-01-01T00:00:00Z', 'tr', ?, 'c')");
+  add.run(now - 10 * day, 'new'); add.run(now - 91 * day, 'old'); add.run(now - 366 * day, 'gone');
+  await tidyReports({ FEEDBACK: D1 }, now);
+  assert.deepEqual(D1.db.prepare('SELECT k FROM daycount ORDER BY k').all().map((r) => r.k.slice(6, 16)), ['2026-12-12', '2026-12-13', '2026-12-14']);
+  assert.deepEqual(D1.db.prepare('SELECT text, contact FROM reports ORDER BY id').all().map((r) => ({ ...r })), [{ text: 'new', contact: 'c' }, { text: 'old', contact: null }]);
+  await tidyReports({}, now);   // no D1 bound: nothing to do, no error
 });
 await test('licence codes: owner makes, app checks, wrong ones refused', async () => {
   const store = new Map();
@@ -513,7 +577,7 @@ await test('visitor reviews: wait for the owner, then shown per place; bad input
 
 await test('limits count per address: a new X-Device from the same IP does not get a fresh allowance', async () => {
   const seen = new Map(), once = { limit: async ({ key }) => { seen.set(key, (seen.get(key) || 0) + 1); return { success: seen.get(key) <= 1 }; } };
-  const kv = new Map(), e8 = { ...env, DEVICE_LIMITER: once, GET_LIMITER: once, REPORTS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
+  const kv = new Map(), e8 = { ...env, FEEDBACK: fakeD1(), DEVICE_LIMITER: once, GET_LIMITER: once, REPORTS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
   const from = (path, body, dev, ip) => handle(new Request('https://w.test' + path, { method: 'POST', headers: { Origin: ORIGIN, 'X-Device': dev, 'CF-Connecting-IP': ip }, body: JSON.stringify(body) }), e8, fakeClient('x'));
   for (const [path, body] of [['/chat', chatBody], ['/report', { text: 'a' }], ['/reviews', { id: 'galata' }]]) {
     assert.equal((await from(path, body, 'dev-a', '203.0.113.7')).status, 200, path);
@@ -644,12 +708,12 @@ await test('admin lockout fails closed: if the try cannot be counted, even the r
 await test('daily keys hold an HMAC of the address: same secret same key, other secret other key, no secret nothing kept', async () => {
   const keyOf = async (secret) => {
     const kv = new Map(), e = { ...env, IP_HASH_SECRET: secret, REPORTS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
-    const r = await handle(new Request('https://w.test/report', { method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.5' }, body: '{"text":"a"}' }), e, null);
-    return [r.status, [...kv.keys()].find((k) => k.startsWith('n:rep:'))];
+    const r = await handle(new Request('https://w.test/review', { method: 'POST', headers: { Origin: ORIGIN, 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.5' }, body: '{"id":"galata","stars":4}' }), e, null);
+    return [r.status, [...kv.keys()].find((k) => k.startsWith('n:rev:'))];
   };
   const [s1, a1] = await keyOf('k1'), [, a2] = await keyOf('k1'), [, b] = await keyOf('k2');
   assert.equal(s1, 200);
-  assert.match(a1, /^n:rep:\d{4}-\d\d-\d\d:[0-9a-f]{32}$/);
+  assert.match(a1, /^n:rev:\d{4}-\d\d-\d\d:[0-9a-f]{32}$/);
   assert.equal(a1, a2);
   assert.notEqual(a1, b);
   const plain = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ip-203.0.113.5')))].slice(0, 16).map((x) => x.toString(16).padStart(2, '0')).join('');

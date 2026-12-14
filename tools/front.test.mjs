@@ -169,6 +169,64 @@ test('yürüyüş: Web Worker içinde, sokaklardan', async () => {
   assert.ok(r.pts > 2);
 });
 
+test('bildirim: iletişim yalnızca işaretlenince gider, sırada en fazla 20', async () => {
+  const r = await js(`location.hash = '#ayarlar'; show();
+    const q = (id) => document.getElementById(id), form = q('report-form');
+    localStorage.setItem('rota-reports', '[]');
+    const box0 = q('report-contact-box').hidden, hint = q('report-hint').textContent;
+    q('report-want').click(); const box1 = q('report-contact-box').hidden;
+    q('report-contact').value = ' t.me/ornek '; q('report-text').value = 'Pazar perşembe';
+    form.requestSubmit();
+    q('report-contact').value = 'gizli@ornek.com'; q('report-text').value = 'İkinci';   // typed but not ticked: must not go
+    form.requestSubmit();
+    const two = JSON.parse(localStorage.getItem('rota-reports'));
+    localStorage.setItem('rota-reports', JSON.stringify(Array.from({ length: 20 }, (_, i) => ({ text: 'eski' + i }))));
+    q('report-text').value = 'yirmi birinci'; form.requestSubmit();
+    const full = JSON.parse(localStorage.getItem('rota-reports'));
+    localStorage.setItem('rota-reports', '[]');
+    return { box0, box1, boxAfter: q('report-contact-box').hidden, hint, want: t('reportHint'), two, n: full.length, first: full[0].text, last: full[19].text, toast: q('toast').textContent, dropped: t('reportDropped') };`);
+  assert.equal(r.box0, true); assert.equal(r.box1, false); assert.equal(r.boxAfter, true);
+  assert.ok(r.hint && r.hint === r.want);
+  assert.equal(r.two.length, 2);
+  assert.equal(r.two[0].contact, 't.me/ornek');
+  assert.equal(r.two[1].contact, undefined);
+  assert.equal(r.n, 20); assert.equal(r.first, 'eski1'); assert.equal(r.last, 'yirmi birinci');
+  assert.equal(r.toast, r.dropped);
+});
+
+test('yönetim: alanlar kaçışlı, sayfalama, backlog satırları geçerli tablo ve iletişimsiz', async () => {
+  await page('Page.navigate', { url: BASE + 'yonetim.html' });
+  await until('document.readyState === "complete" && document.getElementById("rows")');
+  const r = await js(`
+    localStorage.removeItem('rota-admin-seen');
+    const asked = [];
+    window.fetch = async (url) => { asked.push(url); return new Response(JSON.stringify(url.includes('cursor=')
+      ? { reports: [{ key: 'd:3', at: '2026-12-10T08:00:00Z', lang: 'en', text: 'üçüncü' }], more: false, cursor: null }
+      : { reports: [{ key: 'd:7', at: '2026-12-14T10:00:00Z', lang: 'tr', place: 'kirazli-pazari', v: 'rota-v112', text: 'a | b\\nc <img src=x>', contact: 'a@b.c', status: 'new' },
+          { key: 'r:8264000000000:abc', at: '2026-12-01T10:00:00Z', lang: 'en', text: 'eski' }], more: true, cursor: '7' }), { status: 200 }); };
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => { window.clip = s; } } });
+    document.getElementById('pw').value = 'x';
+    document.getElementById('load').click();
+    for (let i = 0; i < 50 && document.querySelectorAll('#list .item').length < 2; i++) await new Promise((ok) => setTimeout(ok, 20));
+    const meta = document.querySelector('#list .meta').textContent, imgs = document.querySelectorAll('#list img').length, moreShown = !document.getElementById('more').hidden;
+    document.querySelectorAll('#list input').forEach((c) => { c.checked = true; });
+    document.getElementById('rows').click();
+    await new Promise((ok) => setTimeout(ok, 50));
+    document.getElementById('more').click();
+    for (let i = 0; i < 50 && document.querySelectorAll('#list .item').length < 3; i++) await new Promise((ok) => setTimeout(ok, 20));
+    return { meta, imgs, moreShown, clip: window.clip, asked, n: document.querySelectorAll('#list .item').length, seen: localStorage.getItem('rota-admin-seen') };`);
+  assert.match(r.meta, /YENİ/); assert.match(r.meta, /sürüm: rota-v112/); assert.match(r.meta, /iletişim: a@b\.c/);
+  assert.equal(r.imgs, 0);   // report text is shown as text
+  assert.equal(r.moreShown, true);
+  const lines = r.clip.split('\n');
+  assert.equal(lines.length, 2);
+  for (const l of lines) assert.equal(l.split(/(?<!\\)\|/).length, 9, l);   // 7 cells like backlog.md
+  assert.equal(lines[0], '| R-20261214-1 | G2 | data | kirazli-pazari: a \\| b c <img src=x> | Fixed in data or code; report marked done | todo | lang=tr, v=rota-v112, report id d:7 |');
+  assert.ok(!r.clip.includes('a@b.c'));
+  assert.deepEqual([r.asked.length, r.asked[1].endsWith('/reports?cursor=7'), r.n, r.seen], [2, true, 3, '7']);
+  await open(BASE);
+});
+
 test('diller: 7 dilde sekme adları değişiyor', async () => {
   const seen = new Set();
   for (const l of ['tr', 'en', 'ru', 'de', 'ar', 'fr', 'es']) {

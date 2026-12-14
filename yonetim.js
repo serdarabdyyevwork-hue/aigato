@@ -1,7 +1,7 @@
 // Admin page logic (kept out of yonetim.html so its security policy can forbid inline scripts).
 // Same server as the app (app.js → ASSIST_URL).
 var SERVER = 'https://istanbul-rota-asistan.istanbul-rota.workers.dev';
-var items = [];
+var items = [], cursor = null, seen = 0;
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 // The password lives only while this tab is open (sessionStorage); an old copy in localStorage is moved once and removed.
@@ -11,35 +11,63 @@ try {
   $('pw').value = sessionStorage.getItem('rota-admin') || '';
 } catch (e) {}
 function headers() { return { 'Authorization': 'Bearer ' + $('pw').value.trim(), 'Content-Type': 'application/json' }; }
+// D1 reports have keys "d:<id>" (ids only grow); old KV ones "r:...". "New" = a D1 id above the highest seen on this computer.
+var idOf = function (r) { return /^d:\d+$/.test(r.key || '') ? +r.key.slice(2) : 0; };
 function render() {
   $('list').innerHTML = items.length ? items.map(function (r, i) {
     var when = r.at ? new Date(r.at).toLocaleString('tr-TR') : '';
-    return '<label class="item"><input type="checkbox" data-i="' + i + '"><span class="meta">' + esc(when) + ' · dil: ' + esc(r.lang || '?') +
-      (r.place ? ' · yer: ' + esc(r.place) : '') + '</span><span class="text">' + esc(r.text || '') + '</span></label>';
+    return '<label class="item"><input type="checkbox" data-i="' + i + '"><span class="meta">' + (idOf(r) > seen ? '<b>YENİ</b> · ' : '') + esc(when) + ' · dil: ' + esc(r.lang || '?') +
+      (r.place ? ' · yer: ' + esc(r.place) : '') + (r.v ? ' · sürüm: ' + esc(r.v) : '') +
+      (r.contact ? ' · iletişim: ' + esc(r.contact) : '') + (r.status === 'done' ? ' · ✓ tamam' : '') + '</span><span class="text">' + esc(r.text || '') + '</span></label>';
   }).join('') : '<p class="muted">Bildirim yok.</p>';
 }
-function load() {
+function load(more) {
   try { sessionStorage.setItem('rota-admin', $('pw').value.trim()); } catch (e) {}
+  if (!more) { items = []; cursor = null; try { seen = +localStorage.getItem('rota-admin-seen') || 0; } catch (e) {} }
   $('status').textContent = 'Yükleniyor…';
-  fetch(SERVER + '/reports', { headers: headers() }).then(function (r) {
+  fetch(SERVER + '/reports' + (more && cursor ? '?cursor=' + encodeURIComponent(cursor) : ''), { headers: headers() }).then(function (r) {
     if (r.status === 401) throw new Error('Şifre yanlış.');
     if (r.status === 503) throw new Error('Sunucuda bildirim deposu henüz kurulmamış.');
     if (!r.ok) throw new Error('Sunucu hatası (' + r.status + ').');
     return r.json();
   }).then(function (d) {
-    items = d.reports || [];
-    $('status').textContent = items.length + ' bildirim' + (d.more ? ' (daha fazlası var; okuduklarını silince görünür)' : '');
+    items = items.concat(d.reports || []); cursor = d.cursor || null;
+    var fresh = items.filter(function (r) { return idOf(r) > seen; }).length, top = Math.max.apply(null, [seen].concat(items.map(idOf)));
+    try { localStorage.setItem('rota-admin-seen', String(top)); } catch (e) {}   // only on this computer; nothing is sent
+    $('status').textContent = items.length + ' bildirim' + (fresh ? ', ' + fresh + ' yeni' : '') + (d.more ? ' (daha fazlası var)' : '');
+    $('more').hidden = !(d.more && cursor);
     render();
   }, function (e) { $('status').textContent = e.message || 'İnternet yok veya sunucuya ulaşılamadı.'; });
 }
-$('load').addEventListener('click', load);
+$('load').addEventListener('click', function () { load(); });
+$('more').addEventListener('click', function () { load(true); });
 $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') load(); });
 $('copy').addEventListener('click', function () {
   var text = items.map(function (r) { return (r.at || '') + ' [' + (r.lang || '') + (r.place ? ', ' + r.place : '') + '] ' + r.text; }).join('\n\n');
   if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { $('status').textContent = 'Kopyalandı.'; });
 });
+function picked() { return Array.prototype.map.call(document.querySelectorAll('#list input:checked'), function (c) { return items[+c.getAttribute('data-i')]; }); }
+// One row of company/backlog.md per report. The contact is never copied: it stays on the server, only for the answer.
+function backlogRow(r, n) {
+  var day = String(r.at || '').slice(0, 10).replace(/-/g, '') || 'nodate', cell = function (s) { return String(s || '').replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|'); };
+  return '| R-' + day + '-' + n + ' | G2 | ' + (r.place ? 'data' : 'engineer') + ' | ' + cell((r.place ? r.place + ': ' : '') + r.text) +
+    ' | Fixed in data or code; report marked done | todo | ' + cell('lang=' + (r.lang || '?') + ', v=' + (r.v || '?') + ', report id ' + r.key) + ' |';
+}
+$('rows').addEventListener('click', function () {
+  var list = picked();
+  if (!list.length) { $('status').textContent = 'Önce backloga girecekleri işaretle.'; return; }
+  var text = list.map(function (r, i) { return backlogRow(r, i + 1); }).join('\n');
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { $('status').textContent = list.length + ' satır kopyalandı (iletişim bilgisi yok).'; });
+});
+$('done').addEventListener('click', function () {
+  var keys = picked().map(function (r) { return r.key; }).filter(function (k) { return /^d:/.test(k); });
+  if (!keys.length) { $('status').textContent = 'Önce tamamlananları işaretle (eski bildirimler için Sil kullan).'; return; }
+  fetch(SERVER + '/reports/done', { method: 'POST', headers: headers(), body: JSON.stringify({ keys: keys }) })
+    .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+    .then(function () { load(); }, function () { $('status').textContent = 'İşaretlenemedi.'; });
+});
 $('del').addEventListener('click', function () {
-  var keys = Array.prototype.map.call(document.querySelectorAll('#list input:checked'), function (c) { return items[+c.getAttribute('data-i')].key; });
+  var keys = picked().map(function (r) { return r.key; });
   if (!keys.length) { $('status').textContent = 'Önce silinecekleri işaretle.'; return; }
   if (!confirm(keys.length + ' bildirim kalıcı olarak silinecek. Emin misin?')) return;
   fetch(SERVER + '/reports/delete', { method: 'POST', headers: headers(), body: JSON.stringify({ keys: keys }) })
