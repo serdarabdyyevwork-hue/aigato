@@ -6,12 +6,9 @@ Bu klasör GitHub'a da gider ve herkese açıktır. Bu sorun değil: içinde giz
 
 ## Bir kez yapılacaklar
 
-### 1. Anthropic hesabı ve anahtar (sen yaparsın)
+### 1. Yapay zekâ anahtarı (sen yaparsın)
 
-1. https://console.anthropic.com adresinde hesap aç.
-2. **Billing** bölümünden kartını kendin ekle ve az bir kredi yükle.
-3. **Limits** bölümünden **aylık harcama sınırı** koy (örneğin 10 $). Sınır dolunca asistan durur, fazla para çekilmez.
-4. **API Keys** bölümünden yeni anahtar oluştur. Anahtar yalnızca bir kez gösterilir. Şimdilik kopyala, kimseye gönderme, sohbete de yazma.
+Sunucu Anthropic'i kullanmaz. Asistan Gemini'nin ücretsiz katmanıyla çalışır (AEA, Birleşik Krallık ve İsviçre'deki kullanıcılar için Cloudflare Workers AI). Anahtarı aşağıdaki **Kedinin sesi: Gemini** bölümündeki gibi al; kimseye gönderme, sohbete de yazma.
 
 ### 2. Cloudflare hesabı (sen yaparsın)
 
@@ -20,7 +17,7 @@ https://dash.cloudflare.com adresinde ücretsiz hesap aç.
 ### 3. Sunucuyu yükle (PowerShell'de, bu klasörün içinde)
 
 ```powershell
-cd istanbul-rota-app\server
+cd istanbul-rota\server
 ```
 
 ```powershell
@@ -33,17 +30,29 @@ npx wrangler login
 
 Tarayıcı açılır, Cloudflare hesabınla izin ver.
 
+Her `wrangler` komutunu yalnızca `server/` klasörünün içinde ve `--config wrangler.toml` ile çalıştır. Üst klasörde başka bir wrangler ayarı varsa komut (gizli anahtar dahil) yanlış Worker'a gidebilir.
+
 ```powershell
-npx wrangler deploy
+npx wrangler deploy --config wrangler.toml
 ```
 
 En sonda `https://istanbul-rota-asistan.<senin-adın>.workers.dev` gibi bir adres yazar. **Bu adresi bana gönder.** Adres gizli değildir.
 
 ```powershell
-npx wrangler secret put ANTHROPIC_API_KEY
+npx wrangler secret put GEMINI_API_KEY --config wrangler.toml
 ```
 
-"Enter a secret value" diye sorar. 1. adımda kopyaladığın anahtarı buraya yapıştır ve Enter'a bas. Ekranda görünmez, normaldir. Anahtar doğrudan Cloudflare'e gider.
+"Enter a secret value" diye sorar. 1. adımda aldığın anahtarı buraya yapıştır ve Enter'a bas. Ekranda görünmez, normaldir. Anahtar doğrudan Cloudflare'e gider.
+
+Sunucunun okuduğu gizli anahtarlar (yalnızca adları; değerleri hiçbir dosyaya yazma), her biri `npx wrangler secret put <AD> --config wrangler.toml` ile:
+
+- `GEMINI_API_KEY`: asistan, çeviri ve kedinin sesi.
+- `IP_HASH_SECRET`: uzun, rastgele bir değer. Günlük sınırlar ziyaretçi adresini bu anahtarla karıştırarak (HMAC) saklar. Yoksa bildirimler, yorumlar, bildirim (push) kaydı ve yönetim sayfası reddedilir. Yayından önce koy.
+- `ADMIN_TOKEN`: `yonetim.html` sayfasının şifresi (bildirimleri ve kullanım sayılarını okumak için).
+- `CF_ANALYTICS_TOKEN`: `/stats` için, "Account Analytics: Read" izinli Cloudflare jetonu.
+- `ORS_KEY`: sokak yolları (aşağıda A).
+- `GOOGLE_TTS_KEY`: sesli okuma (aşağıda B).
+- `VAPID_PRIVATE`: sabah ipucu bildiriminin imza anahtarı (JWK); açık yarısı `wrangler.toml` içindeki `VAPID_PUBLIC`.
 
 Bu kadar. Adresi bana gönderdiğinde uygulamaya bağlarım, deneriz ve yayına almadan önce sana sorarım.
 
@@ -57,7 +66,7 @@ Anahtarları **sohbete yazma**; yalnızca aşağıdaki komutların sorduğu yere
 2. Bu klasörde çalıştır ve sorunca anahtarı yapıştır:
 
 ```powershell
-npx wrangler secret put ORS_KEY
+npx wrangler secret put ORS_KEY --config wrangler.toml
 ```
 
 ### B. Sesli okuma: Google Cloud Text-to-Speech (kart ister)
@@ -69,7 +78,7 @@ npx wrangler secret put ORS_KEY
 5. Bu klasörde çalıştır ve sorunca anahtarı yapıştır:
 
 ```powershell
-npx wrangler secret put GOOGLE_TTS_KEY
+npx wrangler secret put GOOGLE_TTS_KEY --config wrangler.toml
 ```
 
 ### Kedinin sesi: Gemini (serbest cevaplar için)
@@ -78,7 +87,7 @@ npx wrangler secret put GOOGLE_TTS_KEY
 2. Bu klasörde çalıştır ve anahtarı sorulan yere yapıştır (sohbete yazma):
 
 ```powershell
-npx.cmd wrangler secret put GEMINI_API_KEY
+npx.cmd wrangler secret put GEMINI_API_KEY --config wrangler.toml
 ```
 
 Ücretsiz katmanın kuralları (29.11.2026): günde yalnızca 10 seslendirme (asıl ses, uygulamadaki ses paketidir); AEA, Birleşik Krallık ve İsviçre'deki kullanıcılara sunulamaz (sunucu bunu engeller, orada telefonun sesi kullanılır); Google gönderilen metni ürünlerini geliştirmek için kullanabilir; uygulama 18 yaş altına yönelik olmamalı. Ücretli katmana geçersen `wrangler.toml` içine `GEMINI_PAID = "1"` ekle.
@@ -86,15 +95,15 @@ npx.cmd wrangler secret put GEMINI_API_KEY
 ### C. Yeni sunucu kodunu yükle
 
 ```powershell
-npx wrangler deploy
+npx wrangler deploy --config wrangler.toml
 ```
 
-Sözlük cümlelerinin sesi ve yerler arası yollar 30 gün saklanır (kota az harcanır). Kullanıcının yazdığı metin ve konumu saklanmaz.
+Sözlük cümlelerinin sesi ve yerler arası yollar 30 gün saklanır (kota az harcanır). Asistana ve çeviriye yazılan metin ve konum saklanmaz; "Eksik bilgi bildir" metinleri ise KV'de saklanır ve `yonetim.html` sayfasında okunur.
 
 ## Sonradan
 
-- **Modeli değiştirmek:** `wrangler.toml` içinde `MODEL` (sohbet) ve `TRANSLATE_MODEL` (çeviri) satırları var. Örneğin çeviriyi ucuzlatmak için `claude-haiku-5-5` yaz, sonra `npx wrangler deploy` çalıştır.
-- **Sınırlar:** her telefon dakikada en çok 5 soru ve 5 çeviri gönderebilir. Bütün uygulama için dakikada 60 istek sınırı var. Bu sayılar `wrangler.toml` içinde. Cloudflare bunları yaklaşık sayar. Asıl para güvencesi Anthropic'teki aylık harcama sınırıdır.
-- **Maliyeti izlemek:** Anthropic Console → Usage. Ayrıca Cloudflare panelinde Workers → istanbul-rota-asistan → Logs bölümünde her sorunun kaç "token" harcadığı görünür. Kullanıcının yazdığı metin kaydedilmez.
-- **Anahtarı yenilemek:** Anthropic'te yeni anahtar oluştur, `npx wrangler secret put ANTHROPIC_API_KEY` ile değiştir, eskisini Anthropic'te sil.
+- **Modeli değiştirmek:** `wrangler.toml` içinde `MODEL` (sohbet) ve `TRANSLATE_MODEL` (çeviri) satırları var. Örneğin daha iyi cevap için `gemini-flash-latest` yaz (günde daha az soru), sonra `npx wrangler deploy --config wrangler.toml` çalıştır.
+- **Sınırlar:** her telefon dakikada en çok 5 soru ve 5 çeviri gönderebilir. Bütün uygulama için dakikada 60 istek sınırı var. Bu sayılar `wrangler.toml` içinde. Cloudflare bunları yaklaşık sayar. Yönetim sayfasının şifre denemeleri de sınırlıdır: adres başına günde 20, bütün uygulama için dakikada 20 (`ADMIN_LIMITER`); deneme sayılamazsa istek reddedilir. Gemini ücretsiz katmanı ve Workers AI ücretsiz kotası dolunca durur, para çekmez (Google sesli okuma ücretlidir, yukarıda B).
+- **Kullanımı izlemek:** Google AI Studio → kullanım. Ayrıca Cloudflare panelinde Workers → istanbul-rota-asistan → Logs bölümünde her sorunun kaç "token" harcadığı görünür. Kullanıcının yazdığı metin kaydedilmez.
+- **Anahtarı yenilemek:** Google AI Studio'da yeni anahtar oluştur, `npx wrangler secret put GEMINI_API_KEY --config wrangler.toml` ile değiştir, eskisini sil.
 - **Test:** `npm test` gerçek yapay zekâyı çağırmadan sunucunun kurallarını dener. Para harcamaz.
