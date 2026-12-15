@@ -1,0 +1,26 @@
+# Lighthouse mobile on the live site. Median of 3 runs is the number that counts (one run is +-10 points).
+name: Lighthouse
+on:
+  workflow_dispatch:
+  schedule: [{ cron: '0 6 * * 1' }]   # Mondays, after the week's deploys
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: |
+          for i in 1 2 3; do
+            npx -y lighthouse@12.8.2 https://serdarabdyyevwork-hue.github.io/istanbul-rota/ \
+              --form-factor=mobile --output=json --output-path=lh$i.json --quiet \
+              --chrome-flags="--headless=new --no-sandbox"
+            node -e 'const r=require("./lh'$i'.json"),c=r.categories,a=r.audits;console.log(["performance","accessibility","best-practices","seo"].map(k=>k+" "+Math.round(c[k].score*100)).join("  "),"| LCP",a["largest-contentful-paint"].displayValue,"TBT",a["total-blocking-time"].displayValue)' | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: lh*.json

@@ -1363,7 +1363,20 @@ function mapFlavor() {
   return f;
 }
 
+// MapLibre, pmtiles and basemaps (226 KB gzip) load on demand, in order, not in index.html.
+var mapLibsState = 0;
+function loadMapLibs() {
+  if (mapLibsState) return; mapLibsState = 1;
+  var q = ['lib/maplibre-gl.js', 'lib/pmtiles.js', 'lib/basemaps.js'];
+  (function next() {
+    if (!q.length) { mapLibsState = 2; ensureMap(); return; }
+    var sc = document.createElement('script'); sc.src = q.shift();
+    sc.onload = next; sc.onerror = function () { mapLibsState = 0; };   // offline and not cached: the next map request tries again
+    document.head.appendChild(sc);
+  })();
+}
 function ensureMap() {
+  if (!map && typeof window.maplibregl === 'undefined') { loadMapLibs(); return; }
   if (map || typeof window.maplibregl === 'undefined' || typeof window.pmtiles === 'undefined' || typeof window.basemaps === 'undefined') return;
   if (!pmProtocol) {
     pmProtocol = new pmtiles.Protocol(); maplibregl.addProtocol('pmtiles', pmProtocol.tile);
@@ -4779,6 +4792,19 @@ function bind() {
 }
 
 function start() {
+  // Tour first (LCP): paint it before the rest of the start-up work, which runs after a yield.
+  var firstOpen = !['rota-hits', 'rota-device', 'rota-visits'].some(function (k) { try { return localStorage.getItem(k) !== null; } catch (e) { return true; } });
+  var qs = new URLSearchParams(location.search), deep = qs.get('yer'), deepRoute = qs.get('rota');
+  // New phones get the tour; '0' = left half way (closed the app), so it shows again.
+  var tour = !(deep && place(deep)) && !DATA.routes.some(function (r) { return r.id === deepRoute; }) && location.hash !== '#yardim' && onbFlag() !== '1' && (firstOpen || onbFlag() === '0');
+  if (tour) {
+    $('onb').addEventListener('click', onOnbClick);
+    $('onb').addEventListener('change', function (e) { if (e.target.id === 'onb-lang') setLang(e.target.value); else onHotelChange(e); });
+    onbOpen();
+    setTimeout(function () { startRest(firstOpen, deep, deepRoute, tour); }, 0);
+  } else startRest(firstOpen, deep, deepRoute, tour);
+}
+function startRest(firstOpen, deep, deepRoute, tour) {
   $('fuel').value = DATA.fares.car.fuelPriceExample;
   bind();
   renderText();
@@ -4786,8 +4812,10 @@ function start() {
   show();
   // The browser fills the voice list a moment after the page opens.
   if (window.RotaCat) window.RotaCat.start();
-  // transit.json is big (~1.2 MB to parse and index): wait until the first paint is done. Asking for a route loads it itself.
-  (window.requestIdleCallback || function (f) { setTimeout(f, 2000); })(function () { if (!TRANSIT) loadTransit(); }, { timeout: 5000 });
+  // transit.json is big (~1.2 MB to parse and index): load it on the first tap, or long after load. Asking for a route loads it itself.
+  var tLater = function () { ['pointerdown', 'keydown'].forEach(function (ev) { removeEventListener(ev, tLater, true); }); if (!TRANSIT) loadTransit(); };
+  ['pointerdown', 'keydown'].forEach(function (ev) { addEventListener(ev, tLater, { capture: true, once: true }); });
+  setTimeout(function () { (window.requestIdleCallback || function (f) { f(); })(tLater, { timeout: 10000 }); }, 8000);
   loadAir();
   loadFerry();
   if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.addEventListener('voiceschanged', loadVoices); }
@@ -4797,7 +4825,6 @@ function start() {
   setInterval(function () { renderPaywall(); if (mapFile && !licOk()) licEnforce(); }, 60000);   // a plan that ends while the app is open
   loadRail();
   sendReports();   // reports written earlier while offline
-  var firstOpen = !['rota-hits', 'rota-device', 'rota-visits'].some(function (k) { try { return localStorage.getItem(k) !== null; } catch (e) { return true; } });
   countUse('open');
   // once a week, marked only after the server took it; with it the browser language, as one of a fixed list of codes (else 'other'), never the full tag
   try { if (localStorage.getItem('rota-week') !== istWeek()) { countUse('week'); var bl = String(navigator.language || '').split('-')[0].toLowerCase(); countUse('lang-' + (['tr', 'en', 'ru', 'de', 'ar', 'fa', 'fr', 'es', 'uk', 'az', 'zh', 'it'].indexOf(bl) >= 0 ? bl : 'other')); } } catch (e) {}
@@ -4810,13 +4837,9 @@ function start() {
   else if (/^https:\/\/(www\.)?google\.[a-z.]+\/$/.test(document.referrer)) countUse('src-gsc');
   // Opened from a place's web page (yer/<id>.html): show that place, then drop ?yer= so a reload starts normally.
   // ?rota=<id> (a route's web page or a QR card) does the same for a ready route.
-  var deep = new URLSearchParams(location.search).get('yer'), deepRoute = new URLSearchParams(location.search).get('rota');
   if (deep && place(deep)) { history.replaceState(null, '', location.pathname + location.hash); openPlace(deep); }
   else if (DATA.routes.some(function (r) { return r.id === deepRoute; })) { history.replaceState(null, '', location.pathname + '#rotalar'); routeId = deepRoute; show(); renderRoutes(); }
-  // New phones get the tour; '0' = left half way (closed the app), so it shows again.
-  else if (location.hash !== '#yardim' && onbFlag() !== '1' && (firstOpen || onbFlag() === '0')) onbOpen();
-  $('onb').addEventListener('click', onOnbClick);
-  $('onb').addEventListener('change', function (e) { if (e.target.id === 'onb-lang') setLang(e.target.value); else onHotelChange(e); });
+  if (!tour) { $('onb').addEventListener('click', onOnbClick); $('onb').addEventListener('change', function (e) { if (e.target.id === 'onb-lang') setLang(e.target.value); else onHotelChange(e); }); }
   offerResume();
   checkPush();
 }
