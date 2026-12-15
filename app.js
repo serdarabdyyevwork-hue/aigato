@@ -3190,7 +3190,7 @@ function downloadIcs() {
   lines.push('END:VCALENDAR');
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' }));
-  a.download = 'istanbul-rota-plan.ics';
+  a.download = 'aigato-plan.ics';
   document.body.appendChild(a); a.click();
   setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
