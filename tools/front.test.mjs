@@ -268,9 +268,9 @@ test('kaynak: ?src=qr-<otel> yalnız "src-qr" olarak sayılıyor, adres temizlen
 
 // The site moved from /istanbul-rota/ to /aigato/ on the same origin: a map saved under the old address is reused, not downloaded again.
 const mapKeys = () => js('return (await (await caches.open("rota-map-v1")).keys()).map((r) => new URL(r.url).pathname)');
-async function keysSettle(want, ms = 15000) {
+async function keysSettle(want, ms = 15000, keys = mapKeys) {
   let k;
-  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 200))) if (JSON.stringify(k = await mapKeys()) === JSON.stringify(want)) return k;
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 200))) if (JSON.stringify(k = await keys()) === JSON.stringify(want)) return k;
   return k;
 }
 test('harita: eski adresteki kayıt yeni adrese taşınır', async () => {
@@ -289,6 +289,19 @@ test('harita: bozuk eski kayıt taşınmaz', async () => {
   await open(BASE);
   assert.deepEqual(await keysSettle([]), []);
   assert.equal(await js('return mapFile'), null);
+});
+// The downloaded voice pack (about 108 MB) moves the same way, file by file, pack.json last.
+const voiceKeys = () => js('return (await (await caches.open("rota-voice-v1")).keys()).map((r) => new URL(r.url).pathname).sort()');
+test('ses paketi: eski adresteki paket yeni adrese taşınır', async () => {
+  await js(`const c = await caches.open('rota-voice-v1');
+    for (const r of await c.keys()) await c.delete(r);
+    const old = location.origin + '/istanbul-rota/';
+    await c.put(old + 'voice/model.bin', new Response('abc'));
+    await c.put(old + 'voice/pack.json', new Response(JSON.stringify({ v: 99, files: [['voice/model.bin', 3, 'x']] })));`);
+  await open(BASE);
+  assert.deepEqual(await keysSettle(['/voice/model.bin', '/voice/pack.json'], 15000, voiceKeys), ['/voice/model.bin', '/voice/pack.json']);
+  assert.equal(await js('return (await (await caches.open("rota-voice-v1")).match("voice/model.bin")).text()'), 'abc');
+  await js('await caches.delete("rota-voice-v1")');
 });
 
 let failed = 0;

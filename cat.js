@@ -260,9 +260,25 @@
   function packTry(n) { try { if (n === 0) localStorage.removeItem('rota-voice-try'); else localStorage.setItem('rota-voice-try', String(n)); } catch (e) {} }
   function packTries() { try { return Number(localStorage.getItem('rota-voice-try')) || 0; } catch (e) { return 0; } }
   function packSet(s, p) { pack.state = s; pack.p = p || 0; packDraw(); }
+  // The site moved from /istanbul-rota/ to /aigato/ on the same origin. A pack saved before the move is moved file by
+  // file (copy, then drop the old one, so it is never stored twice), pack.json last; a cut-off move goes on next start.
+  function packMove(c) {
+    var here = full('voice/pack.json');
+    return c.keys().then(function (reqs) {
+      var old = reqs.filter(function (q) { return /\/voice\/pack\.json$/.test(q.url) && q.url !== here; })[0];
+      if (!old) return null;
+      var base = old.url.slice(0, -'voice/pack.json'.length);
+      var files = reqs.filter(function (q) { return q.url.indexOf(base) === 0 && q.url !== old.url; }).concat([old]);
+      return files.reduce(function (p, q) {
+        return p.then(function () { return c.match(q); })
+          .then(function (r) { return c.put(full(q.url.slice(base.length)), r); })
+          .then(function () { return c.delete(q); });
+      }, Promise.resolve()).then(function () { return c.match(here); });
+    });
+  }
   function packCheck() {
     if (!('caches' in window) || !window.Worker || !window.WebAssembly) { packSet('na'); return; }
-    caches.open(VOICE_CACHE).then(function (c) { return c.match(full('voice/pack.json')); }).then(function (r) {
+    caches.open(VOICE_CACHE).then(function (c) { return c.match(full('voice/pack.json')).then(function (r) { return r || packMove(c); }); }).then(function (r) {
       if (pack.state === 'load') return;
       // Two starts in a row that never finished: the page most likely ran out of memory. Do not try a third time.
       if (!r) { packSet('none'); return; }

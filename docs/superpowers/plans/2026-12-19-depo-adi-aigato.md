@@ -126,6 +126,7 @@ test('harita: eski adresteki kayıt yeni adrese taşınır', async () => {
   - an old poster link with `?src=qr-galata`,
   - an old `?rota=` link,
   - a fresh install of the app at `/aigato/`, where a map downloaded before Task 2 must not ask to download again.
+  - an app installed on the home screen from the old address: open it once online, then turn on airplane mode and open it again. It must open the app at `/aigato/` with its map and voice pack.
 - [ ] **Step 7: Push** the redirect repo commit, which includes `check-live.mjs`.
 
 ### Task 5: Eski adı kullanan yerleri güncelle

@@ -43,7 +43,7 @@ Sahibin isteği: "artık istanbul rota yok, aigato var". Uygulamada görünen ad
    - Listede olmayan her adres için aynı işi yapan bir `404.html`.
    - Eski Search Console mülkü doğrulanmış kalsın diye `google2ea1209c3f6fbd93.html` dosyasının aynısı.
    - Bu sayfaları üreten küçük bir betik.
-   - `sw.js` konmaz. Eski adreste kurulu service worker çalışmaya devam eder: internet varken yönlendirme sayfasını getirir, internet yokken eski kopyayı açar.
+   - Küçük bir `sw.js` konur. Eski adreste kurulu service worker güncelleme için bu dosyayı okur ve yerini ona bırakır. Yeni `sw.js` sayfa açılışlarını yeni adrese yönlendirir, internet yokken de. Uygulamanın `/aigato/` adresindeki kopyası o zaman kendi önbelleğinden açılır. Hiçbir önbelleği silmez. (2026-12-19 gözden geçirmede değişti: ilk karar "`sw.js` konmaz" idi, ama yeni adresteki uygulama eski önbelleği sildiği için eski simge çevrimdışı açılmıyordu.)
 
 ### Geçiş (dışa dönük; sahibin "başla" demesiyle tek seferde yapılır, yaklaşık 5 dakika)
 
