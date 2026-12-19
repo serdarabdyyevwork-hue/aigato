@@ -577,7 +577,7 @@
   // A 1080×1350 picture: what the cat said last, the cat, the app's address. Shared as a file where the phone can, else saved.
   function shareCard() {
     var said = Array.prototype.filter.call(panel.querySelectorAll('.cp-log p'), function (p) { return !p.classList.contains('me') && p.textContent.trim(); }).pop();
-    var text = said ? said.textContent.trim() : t('catShareDef'), url = 'serdarabdyyevwork-hue.github.io/istanbul-rota';
+    var text = said ? said.textContent.trim() : t('catShareDef'), url = 'serdarabdyyevwork-hue.github.io/aigato';
     var c = document.createElement('canvas'), g = c.getContext('2d'), W = c.width = 1080, H = c.height = 1350, rtl = lang === 'ar';
     var bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#1F48A8'); bg.addColorStop(1, '#0E2A63'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
     g.direction = rtl ? 'rtl' : 'ltr'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '600 54px system-ui, sans-serif';

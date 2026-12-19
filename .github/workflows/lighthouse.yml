@@ -15,7 +15,7 @@ jobs:
           node-version: 22
       - run: |
           for i in 1 2 3; do
-            npx -y lighthouse@12.8.2 https://serdarabdyyevwork-hue.github.io/istanbul-rota/ \
+            npx -y lighthouse@12.8.2 https://serdarabdyyevwork-hue.github.io/aigato/ \
               --form-factor=mobile --output=json --output-path=lh$i.json --quiet \
               --chrome-flags="--headless=new --no-sandbox"
             node -e 'const r=require("./lh'$i'.json"),c=r.categories,a=r.audits;console.log(["performance","accessibility","best-practices","seo"].map(k=>k+" "+Math.round(c[k].score*100)).join("  "),"| LCP",a["largest-contentful-paint"].displayValue,"TBT",a["total-blocking-time"].displayValue)' | tee -a "$GITHUB_STEP_SUMMARY"

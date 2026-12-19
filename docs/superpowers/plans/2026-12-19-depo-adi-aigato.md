@@ -137,7 +137,7 @@ test('harita: eski adresteki kayıt yeni adrese taşınır', async () => {
 - [ ] **Step 1: Check.** Run `git -C C:\Users\User\aigato-hq grep -n "istanbul-rota" -- . ":!company/approvals" ":!company/work" ":!company/reports"`. Expected: matches.
 - [ ] **Step 2: Replace them** so the repo is `serdarabdyyevwork-hue/aigato` and the site is the new base. Re-run Step 1. Expected: no output. Commit and push the HQ repo: `chore: ürün deposu artık aigato`.
 - [ ] **Step 3: Update the scheduled task.** `RemoteTrigger get` the task. In `job_config.ccr.session_context.sources`, replace the `istanbul-rota` URL with `https://github.com/serdarabdyyevwork-hue/aigato`. In the `events[0].data.message.content` prompt, replace both `istanbul-rota` mentions with `aigato`. Then run `RemoteTrigger update` with the whole edited `job_config`. Read the task back and confirm `sources` and the prompt changed.
-- [ ] **Step 4: Look into today's failed run.** It ended with `ROUTINE_RUN_FAILURE_REASON_ACCESS_DENIED` on 2026-12-19. Run `RemoteTrigger list_runs`, then `get_run_log` on run `cse_01QZZiVhS4zRX7uaW96pFb9u`. Report the cause to the owner. If the cause is a fix the owner has to make, such as GitHub app access to the renamed repo, give them the exact steps. Do not run the task again without the owner's OK.
+- [ ] **Step 4: Look into today's failed run.** It ended with an access-denied failure on 2026-12-19. Run `RemoteTrigger list_runs`, then `get_run_log` on run `cse_01QZZiVhS4zRX7uaW96pFb9u`. Report the cause to the owner. If the cause is a fix the owner has to make, such as GitHub app access to the renamed repo, give them the exact steps. Do not run the task again without the owner's OK.
 
 ### Task 6: Sunucu ve Search Console (SAHİP)
 

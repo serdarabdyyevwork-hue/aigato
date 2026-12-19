@@ -21,7 +21,7 @@ AI_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
 # Only these sites may use the server (the live app and the local test server).
 ALLOWED_ORIGINS = "https://serdarabdyyevwork-hue.github.io,https://aigato.pages.dev,http://localhost:8080"
 # The app's own city data, read by the assistant.
-DATA_URL = "https://serdarabdyyevwork-hue.github.io/istanbul-rota/data/istanbul.json"
+DATA_URL = "https://serdarabdyyevwork-hue.github.io/aigato/data/istanbul.json"
 
 # Speech: at most this many new characters a month. Google's free amount for WaveNet voices was 4 million a month
 # on 28.11.2026 (then 4 USD per million, charged automatically). Half of it, to stay on the safe side.
