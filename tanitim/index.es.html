@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'sha256-E5v65WK6GbA503RHvb33D8cDkty1RmpUYy8/BTtmp50='; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <title>Aigato: tu guía segura por Estambul</title>
 <meta name="description" content="Un gato guía en tu idioma: estimación justa de la tarifa del taxi, el 112 con un toque y un mapa que funciona sin conexión.">
@@ -195,6 +195,71 @@ h2{margin-bottom:18px;font-size:clamp(26px,6vw,38px);letter-spacing:-.01em}
 <p class="links"><a href="../?lang=es#ayarlar">Informar de un error</a><a href="../gizlilik.html">Privacidad</a><a href="#langs">Idiomas</a></p>
 <p class="small">Gratis. Datos: datos abiertos del İBB y OpenStreetMap. Los precios son estimaciones y pueden cambiar.</p>
 </div></footer>
-<script></script>
+<script>(function () {
+  var LINES = ["¡Hola! Te cuidaré en Estambul.","Los precios del taxi aquí son estimaciones. Comprueba que el taxímetro esté encendido.","El 112 es un solo número para policía, ambulancia y bomberos.","Descarga el mapa una vez y funcionará sin conexión.","¿No sabes cómo decirlo? Muéstralo en letras turcas grandes.","¿Te has perdido? Envía tu ubicación a un amigo."];
+  var MOODS = ['', 'talk', 'joy', 'purr', 'lick', 'sleep', 'stretch', 'look'];
+  var rtl = document.documentElement.dir === 'rtl';
+  var tabs = [].slice.call(document.querySelectorAll('[role=tab]'));
+  var img = document.querySelector('.steps img, img[src*="step"]');
+  function pick(n, focus) {
+    tabs.forEach(function (t, i) {
+      var on = i === n;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (img) { img.src = tabs[n].getAttribute('data-src'); img.alt = tabs[n].getAttribute('data-alt'); }
+    if (focus) tabs[n].focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { pick(i); });
+    t.addEventListener('keydown', function (e) {
+      var d = rtl ? -1 : 1, n = i;
+      if (e.key === 'ArrowRight') n = i + d;
+      else if (e.key === 'ArrowLeft') n = i - d;
+      else if (e.key === 'Home') n = 0;
+      else if (e.key === 'End') n = tabs.length - 1;
+      else return;
+      e.preventDefault();
+      pick((n + tabs.length) % tabs.length, true);
+    });
+  });
+  if (tabs.length) pick(0);
+
+  var cats = [].slice.call(document.querySelectorAll('.kat'));
+  var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function mood(k, m, hold) {
+    k.className = m ? 'kat ' + m : 'kat';
+    k.holdUntil = Date.now() + (hold || 0);
+  }
+  cats.forEach(function (k) {
+    var bubble = k.parentNode.querySelector('.bubble'), n = 0, down = false, held = false, moved = false, x0 = 0, timer = 0;
+    k.addEventListener('pointerdown', function (e) {
+      down = true; held = false; moved = false; x0 = e.clientX;
+      timer = setTimeout(function () { held = true; mood(k, 'sleep', 4000); }, 600);
+    });
+    k.addEventListener('pointermove', function (e) {
+      if (!down || moved || Math.abs(e.clientX - x0) < 12) return;
+      moved = true; clearTimeout(timer); mood(k, 'purr', 3000);
+    });
+    k.addEventListener('pointerup', function () {
+      if (!down) return;
+      down = false; clearTimeout(timer);
+      if (held || moved) return;
+      n = (n + 1) % LINES.length;
+      if (bubble) bubble.textContent = LINES[n];
+      mood(k, 'talk', 3000);
+    });
+    k.addEventListener('pointercancel', function () { down = false; clearTimeout(timer); });
+  });
+  if (!calm && cats.length) {
+    var i = 0;
+    setInterval(function () {
+      i = (i + 1) % MOODS.length;
+      cats.forEach(function (k) { if (!(k.holdUntil > Date.now())) mood(k, MOODS[i]); });
+    }, 2600);
+  }
+})();
+</script>
 </body>
 </html>

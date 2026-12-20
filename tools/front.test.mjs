@@ -83,6 +83,8 @@ async function until(expr, ms = 15000) {
   throw new Error('timed out waiting for: ' + expr);
 }
 async function open(url) { await page('Page.navigate', { url }); await until('window.DATA && document.readyState === "complete"'); }
+// The showcase has no window.DATA, so it only waits for the page to finish loading.
+async function openStatic(url) { await page('Page.navigate', { url }); await until('document.readyState === "complete"'); }
 
 // ---------- The checks ----------
 let passed = 0;
@@ -302,6 +304,56 @@ test('ses paketi: eski adresteki paket yeni adrese taşınır', async () => {
   assert.deepEqual(await keysSettle(['/voice/model.bin', '/voice/pack.json'], 15000, voiceKeys), ['/voice/model.bin', '/voice/pack.json']);
   assert.equal(await js('return (await (await caches.open("rota-voice-v1")).match("voice/model.bin")).text()'), 'abc');
   await js('await caches.delete("rota-voice-v1")');
+});
+
+// ---------- Showcase page (tanitim/): step tabs, tappable cat, no-JS, layout ----------
+const SHOW = BASE + 'tanitim/index.en.html';
+const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/showcase/en.json'), 'utf8'));
+const pattern = (s) => new RegExp('^' + s.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '[\\d.,\\s\\u00a0]+') + '$');
+test('tanıtım sayfası: adım 2 seçilince görsel ve metin değişir', async () => {
+  await openStatic(SHOW);
+  await js('document.querySelectorAll("[role=tab]")[1].click()');
+  const r = await js(`const t = document.querySelectorAll('[role=tab]')[1], p = document.getElementById(t.getAttribute('aria-controls'));
+    return { sel: t.getAttribute('aria-selected'), src: document.querySelector('.steps img, img[src*="step"]').getAttribute('src'), text: p.textContent.trim(), hidden: p.hidden };`);
+  assert.equal(r.sel, 'true'); assert.ok(r.src.endsWith('step2.webp'), r.src); assert.equal(r.hidden, false);
+  assert.match(r.text, pattern(en.steps.items[1].text));
+});
+test('tanıtım sayfası: kediye dokununca balon değişir', async () => {
+  await openStatic(SHOW);
+  const [x, y] = await js(`const k = document.querySelector('.kat'); k.scrollIntoView({ block: 'center' }); const b = k.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
+  for (const type of ['mousePressed', 'mouseReleased']) await page('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+  await until(`document.querySelector('.kat').parentNode.querySelector('.bubble').textContent === ${JSON.stringify(en.cat.lines[1])}`);
+});
+test('tanıtım sayfası: hareketi azalt açıkken kedi durur', async () => {
+  await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  try {
+    await openStatic(SHOW);
+    const a = await js('return document.querySelector(".kat").className');
+    await new Promise((r) => setTimeout(r, 6000));
+    assert.equal(await js('return document.querySelector(".kat").className'), a);
+  } finally { await page('Emulation.setEmulatedMedia', { features: [] }); }
+});
+test('tanıtım sayfası: JS kapalıyken metin okunur', async () => {
+  await page('Emulation.setScriptExecutionDisabled', { value: true });
+  try {
+    await openStatic(SHOW);
+    const t = await js('return document.body.innerText');
+    for (const s of [en.hero.lead, en.steps.items[2].text, en.faq.items[4].q]) assert.ok(t.includes(s), s);
+    assert.equal(await js('const i = document.querySelector("img[src*=step]"); return i.complete && i.naturalWidth > 0 && i.getAttribute("src").endsWith("step1.webp")'), true);
+  } finally { await page('Emulation.setScriptExecutionDisabled', { value: false }); }
+});
+test('tanıtım sayfası: QR yalnızca geniş ekranda', async () => {
+  try {
+    for (const [w, want] of [[1280, true], [390, false]]) {
+      await page('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: 1, mobile: false });
+      await openStatic(SHOW);
+      assert.equal(await js('return getComputedStyle(document.querySelector(".qr")).display !== "none"'), want, 'width ' + w);
+    }
+  } finally { await page('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); }
+});
+test('tanıtım sayfası: Arapça sağdan sola', async () => {
+  await openStatic(BASE + 'tanitim/index.ar.html');
+  assert.equal(await js('const t = document.querySelectorAll("[role=tab]"); return t[0].getBoundingClientRect().left > t[2].getBoundingClientRect().left'), true);
 });
 
 let failed = 0;
