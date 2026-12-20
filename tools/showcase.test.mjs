@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LANGS, readTexts, emph, readCat, facts, fmtNum, fmtDate } from './build-showcase.mjs';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { LANGS, readTexts, emph, readCat, facts, fmtNum, fmtDate, BASE, pageFile } from './build-showcase.mjs';
 
 const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'showcase');
 
@@ -110,3 +112,104 @@ for (const n of ['step1', 'step2', 'step3']) {
 const qr = new URL('tanitim/img/qr.svg', root);
 assert.ok(fs.existsSync(qr) && !fs.readFileSync(qr, 'utf8').includes('<script'), 'qr.svg missing or has a script');
 ok('step images <= 80 KB, qr.svg has no script');
+
+// Pages: run the build as CI does, then read what it wrote.
+assert.strictEqual(BASE, 'https://serdarabdyyevwork-hue.github.io/aigato/');
+assert.strictEqual(pageFile('tr'), 'index.html');
+assert.strictEqual(pageFile('de'), 'index.de.html');
+const built = execFileSync(process.execPath, [fileURLToPath(new URL('tools/build-showcase.mjs', root))], { encoding: 'utf8' });
+assert.strictEqual(built.trim(), 'ok 7 pages');
+const pages = {};
+for (const l of LANGS) {
+  const f = new URL('tanitim/' + pageFile(l), root);
+  assert.ok(fs.existsSync(f), pageFile(l) + ' missing');
+  pages[l] = fs.readFileSync(f, 'utf8');
+}
+ok('build writes 7 pages');
+
+for (const l of LANGS) {
+  const h = pages[l], m = h.match(/<html lang="([^"]+)" dir="([^"]+)">/);
+  assert.ok(m, l + ': no <html lang dir>');
+  assert.strictEqual(m[1], l);
+  assert.strictEqual(m[2], l === 'ar' ? 'rtl' : 'ltr', l + ': dir');
+  assert.ok(!h.includes('\r'), l + ': CR in output');
+}
+ok('lang is the page language, dir rtl only for ar, LF only');
+
+for (const l of LANGS) {
+  const h = pages[l];
+  const alts = [...h.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">/g)];
+  assert.deepStrictEqual(alts.filter((a) => a[1] !== 'x-default').map((a) => a[1]).sort(), [...LANGS].sort(), l + ': hreflang set');
+  for (const a of alts) if (a[1] !== 'x-default') assert.strictEqual(a[2], BASE + 'tanitim/' + pageFile(a[1]), l + ': hreflang ' + a[1]);
+  const xd = alts.filter((a) => a[1] === 'x-default');
+  assert.strictEqual(xd.length, 1, l + ': x-default count');
+  assert.strictEqual(xd[0][2], BASE + 'tanitim/index.en.html');
+  const canon = [...h.matchAll(/<link rel="canonical" href="([^"]+)">/g)];
+  assert.strictEqual(canon.length, 1, l + ': canonical count');
+  assert.strictEqual(canon[0][1], BASE + 'tanitim/' + pageFile(l), l + ': canonical is not itself');
+}
+ok('7 hreflang links plus x-default, canonical is the page itself');
+
+const linksTo = (h, text) => [...h.matchAll(/<a [^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/g)].filter((m) => m[2] === text).map((m) => m[1]);
+for (const l of LANGS) {
+  const want = l === 'tr' ? '../' : '../?lang=' + l, h = pages[l];
+  const open = [...linksTo(h, all[l].hero.cta), ...linksTo(h, all[l].foot.cta)];
+  assert.ok(open.length >= 2, l + ': Open Aigato links missing');
+  for (const u of open) assert.strictEqual(u, want, l + ': Open Aigato href');
+  assert.deepStrictEqual(linksTo(h, all[l].foot.report), [want + '#ayarlar'], l + ': report link');
+  assert.deepStrictEqual(linksTo(h, all[l].nav.sos), [want + '#yardim'], l + ': SOS link');
+  assert.deepStrictEqual(linksTo(h, all[l].foot.privacy), ['../gizlilik.html'], l + ': privacy link');
+  for (const o of LANGS) if (o !== l) assert.ok(h.includes(`href="${pageFile(o)}"`), l + ': no link to ' + o);
+}
+assert.deepStrictEqual([...new Set(linksTo(pages.de, all.de.hero.cta))], ['../?lang=de']);
+assert.deepStrictEqual([...new Set(linksTo(pages.tr, all.tr.hero.cta))], ['../']);
+ok('Open Aigato, SOS, report, privacy and language links');
+
+for (const l of LANGS) {
+  const h = pages[l];
+  for (const [tag, name] of h.matchAll(/<(\w+)\b[^>]*>/g)) {
+    if (name.toLowerCase() === 'a') continue;
+    for (const [, u] of tag.matchAll(/\b(?:src|href)="(http[^"]*)"/g)) assert.ok(u.startsWith(BASE), l + ': foreign url ' + u);
+  }
+  assert.ok(!/<script[^>]*\ssrc=/.test(h), l + ': script src');
+  assert.ok(!/<link rel="stylesheet"/.test(h), l + ': stylesheet link');
+  assert.ok(!h.includes('@import'), l + ': @import');
+}
+ok('no foreign resources, no external script or stylesheet');
+
+for (const l of LANGS) {
+  const h = pages[l];
+  const csp = h.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+  assert.ok(csp, l + ': no CSP');
+  const inline = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  assert.strictEqual(inline.length, 1, l + ': inline script count');
+  const hash = crypto.createHash('sha256').update(inline[0][1], 'utf8').digest('base64');
+  assert.strictEqual(csp[1], `default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'sha256-${hash}'; base-uri 'none'; form-action 'none'`, l + ': CSP');
+}
+ok('CSP hash matches the inline script');
+
+for (const l of LANGS) {
+  const ld = [...pages[l].matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const app = ld.find((x) => x['@type'] === 'SoftwareApplication'), faq = ld.find((x) => x['@type'] === 'FAQPage');
+  assert.ok(app && faq && ld.length === 2, l + ': JSON-LD blocks');
+  assert.strictEqual(app.name, 'Aigato');
+  assert.strictEqual(app.applicationCategory, 'TravelApplication');
+  assert.strictEqual(app.operatingSystem, 'Web');
+  assert.strictEqual(app.inLanguage, l);
+  assert.strictEqual(String(app.offers.price), '0');
+  assert.strictEqual(app.offers.priceCurrency, 'TRY');
+  assert.ok(!('aggregateRating' in app), l + ': rating');
+  assert.strictEqual(faq.mainEntity.length, 5, l + ': FAQ count');
+  assert.ok(!/\{\w+\}/.test(JSON.stringify(faq)), l + ': FAQ placeholder left');
+}
+ok('JSON-LD SoftwareApplication and FAQPage with 5 questions');
+
+for (const s of ['71.94', '47.92', '230', '35%', '50 MB', '13 Dec 2026']) assert.ok(pages.en.includes(s), 'en page has no ' + s);
+assert.ok(pages.tr.includes('71,94'), 'tr page has no 71,94');
+for (const l of LANGS) {
+  assert.ok(!/[\u2013\u2014]/.test(pages[l]), l + ': long dash');
+  assert.ok(!/\{(mapMb|date|start|perKm|min|roadPct)\}/.test(pages[l]), l + ': placeholder left');
+  assert.strictEqual((pages[l].match(/<details(?: open)?>/g) || []).length, 5, l + ': FAQ details');
+  assert.ok(/<details open>/.test(pages[l]), l + ': first FAQ not open');
+}
+ok('numbers and date in place, no long dash, no placeholder, FAQ details');
