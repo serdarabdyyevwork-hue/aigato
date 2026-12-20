@@ -595,7 +595,7 @@ await test('reviews: at most 10 a day from one address, and the address is not s
   assert.ok([...kv.keys()].every((k) => !k.includes('198.51')));
 });
 await test('usage counter: channel tags are a fixed list, stored as [day, tag] like every event, shown by /stats', async () => {
-  const points = [], e = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', ROTA_ISTANBUL: { writeDataPoint: (p) => points.push(p) },
+  const points = [], e = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', STATS: { writeDataPoint: (p) => points.push(p) },
     REPORTS: { get: async () => null, put: async (k) => { if (!k.startsWith('n:auth:')) throw new Error('no KV writes for counting'); }, list: async () => ({ keys: [] }) } };
   const hit = (ev) => handle(new Request('https://w.test/hit', { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.20' }, body: JSON.stringify({ e: ev }) }), e, null);
   assert.equal((await hit(['open', 'src-tg', 'src-qr', 'src-gsc', 'src-other', 'src-tg-mychat', 'src-qr-hostel5'])).status, 200);
@@ -609,7 +609,7 @@ await test('usage counter: channel tags are a fixed list, stored as [day, tag] l
   });
 });
 await test('usage counter: browser language is a fixed list, stored as [day, tag], 0 KV writes, shown by /stats', async () => {
-  const points = [], e = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', ROTA_ISTANBUL: { writeDataPoint: (p) => points.push(p) },
+  const points = [], e = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', STATS: { writeDataPoint: (p) => points.push(p) },
     REPORTS: { get: async () => null, put: async (k) => { if (!k.startsWith('n:auth:')) throw new Error('no KV writes for counting'); }, list: async () => ({ keys: [] }) } };
   const hit = (ev) => handle(new Request('https://w.test/hit', { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.21' }, body: JSON.stringify({ e: ev }) }), e, null);
   assert.equal((await hit(['week', 'lang-fa', 'lang-other', 'lang-fa-IR', 'lang-xx', 'lang-FA'])).status, 200);
@@ -624,7 +624,7 @@ await test('usage counter: browser language is a fixed list, stored as [day, tag
 });
 await test('usage counter: daily totals only, unknown events refused, totals need the password', async () => {
   const kv = new Map(), meta = new Map(), points = [];
-  const e10 = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', ROTA_ISTANBUL: { writeDataPoint: (p) => points.push(p) },
+  const e10 = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', STATS: { writeDataPoint: (p) => points.push(p) },
     REPORTS: { get: async () => null, put: async (k) => { if (!k.startsWith('n:auth:')) throw new Error('no KV writes for counting'); },   // only admin tries are counted
       list: async ({ prefix }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name, metadata: meta.get(name) })) }) } };
   const hit = (e, ip) => handle(new Request('https://w.test/hit', { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip, 'X-Device': 'dev-z' }, body: JSON.stringify({ e }) }), e10, null);
@@ -647,7 +647,7 @@ await test('usage counter: daily totals only, unknown events refused, totals nee
     assert.deepEqual(out, { days: { [day]: { open: 3, new: 1, app: 1, week: 2, route: 3 } }, live: true });
     assert.equal(calls[0].url, 'https://api.cloudflare.com/client/v4/accounts/acc/analytics_engine/sql');
     assert.equal(calls[0].init.headers.Authorization, 'Bearer tok');
-    assert.match(calls[0].body, /FROM Istanbul_rota/);
+    assert.match(calls[0].body, /FROM aigato_stats/);
   });
   const noToken = await (await handle(new Request('https://w.test/stats', { headers: { Origin: ORIGIN, Authorization: 'Bearer pw' } }), { ...e10, CF_ANALYTICS_TOKEN: undefined }, null)).json();
   assert.equal(noToken.live, false);

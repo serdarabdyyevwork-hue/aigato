@@ -1309,7 +1309,7 @@ function mapComplete(blob) {
   }, function () { return false; });
 }
 var mapWasBroken = false;
-// The site moved from /istanbul-rota/ to /aigato/ on the same origin, so a map saved before the move sits under the old address.
+// The site moved to /aigato/ on the same origin, so a map saved before the move sits under the old address.
 function findOldMap(cache) {
   var here = absUrl(MAP_URL);
   return cache.keys().then(function (reqs) {
@@ -3203,7 +3203,7 @@ function downloadIcs() {
   var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Aigato//TR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   s.items.forEach(function (it, i) {
     if (it.done) return;
-    lines.push('BEGIN:VEVENT', 'UID:' + stamp + '-' + i + '@istanbul-rota', 'DTSTAMP:' + stamp,
+    lines.push('BEGIN:VEVENT', 'UID:' + stamp + '-' + i + '@aigato', 'DTSTAMP:' + stamp,
       'DTSTART:' + icsDate(it.arrive), 'DTEND:' + icsDate(it.leave),
       'SUMMARY:' + icsText(tx(it.p.name)), 'LOCATION:' + icsText(it.p.district + ', İstanbul'),
       'GEO:' + it.p.lat + ';' + it.p.lng, 'DESCRIPTION:' + icsText(tx(it.p.note)), 'END:VEVENT');

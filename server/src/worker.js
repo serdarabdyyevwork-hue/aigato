@@ -171,7 +171,7 @@ export async function pushDaily(env) {
 
 // ---------- Usage counter ----------
 // Daily totals per event, nothing else: no device id, no IP, no place. The phone sends each event at most once a day.
-// Written to Workers Analytics Engine (binding ROTA_ISTANBUL), so counting costs none of the 1000 KV writes a day the other
+// Written to Workers Analytics Engine (binding STATS), so counting costs none of the 1000 KV writes a day the other
 // features share. Read back with its SQL API (CF_ACCOUNT_ID, secret CF_ANALYTICS_TOKEN). Days counted in KV before
 // 12.2026 ("m:" keys) are still added in until they leave the 92-day window.
 // 'week': sent at most once per Istanbul week (Mon-Sun) per phone; summing it over a week gives weekly active phones.
@@ -182,7 +182,7 @@ const HIT_EVENTS = ['open', 'new', 'app', 'route', 'ask', 'week', 'src-tg', 'src
 const istDay = (ms) => new Date(ms + 108e5).toISOString().slice(0, 10);   // Istanbul date (UTC+3)
 async function usage(request, env, path, cors) {
   if (path === '/hit') {
-    if (!env.ROTA_ISTANBUL) return json({ error: 'no_store' }, 503, cors);
+    if (!env.STATS) return json({ error: 'no_store' }, 503, cors);
     if (request.method !== 'POST') return json({ error: 'method' }, 405, cors);
     if (env.DEVICE_LIMITER && !(await env.DEVICE_LIMITER.limit({ key: '/hit:' + clientOf(request) })).success) return json({ error: 'limit' }, 429, cors);
     const raw = await request.text();
@@ -191,7 +191,7 @@ async function usage(request, env, path, cors) {
     const events = Array.isArray(b && b.e) ? [...new Set(b.e)].filter((e) => HIT_EVENTS.includes(e)) : [];
     if (!events.length) return json({ error: 'bad_event' }, 400, cors);
     const day = istDay(Date.now());
-    for (const e of events) env.ROTA_ISTANBUL.writeDataPoint({ blobs: [day, e], indexes: [e] });   // no await: it is queued
+    for (const e of events) env.STATS.writeDataPoint({ blobs: [day, e], indexes: [e] });   // no await: it is queued
     return json({ ok: true }, 200, cors);
   }
   if (request.method !== 'GET') return json({ error: 'method' }, 405, cors);
@@ -200,7 +200,7 @@ async function usage(request, env, path, cors) {
   let live = false;
   if (env.CF_ACCOUNT_ID && env.CF_ANALYTICS_TOKEN) {
     // _sample_interval: at high volume Analytics Engine keeps a sample, and each kept row stands for this many.
-    const sql = "SELECT blob1 AS d, blob2 AS e, SUM(_sample_interval) AS n FROM Istanbul_rota WHERE timestamp > NOW() - INTERVAL '93' DAY GROUP BY d, e FORMAT JSON";
+    const sql = "SELECT blob1 AS d, blob2 AS e, SUM(_sample_interval) AS n FROM aigato_stats WHERE timestamp > NOW() - INTERVAL '93' DAY GROUP BY d, e FORMAT JSON";
     try {
       const r = await fetch('https://api.cloudflare.com/client/v4/accounts/' + env.CF_ACCOUNT_ID + '/analytics_engine/sql', { method: 'POST', headers: { Authorization: 'Bearer ' + env.CF_ANALYTICS_TOKEN }, body: sql });
       if (!r.ok) throw new Error(r.status);
