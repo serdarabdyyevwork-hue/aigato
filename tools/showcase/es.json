@@ -1,0 +1,134 @@
+{
+  "meta": {
+    "title": "Aigato: tu guía segura por Estambul",
+    "description": "Un gato guía en tu idioma: estimación justa de la tarifa del taxi, el 112 con un toque y un mapa que funciona sin conexión."
+  },
+  "nav": { "sos": "SOS" },
+  "hero": {
+    "bubble": "¡Hola! Te cuidaré en Estambul.",
+    "title": "Tu *guía segura* por Estambul.",
+    "lead": "Un gato guía en tu idioma: estimación justa de la tarifa del taxi, el 112 con un toque y un mapa que funciona sin conexión.",
+    "cta": "Abrir Aigato",
+    "how": "Cómo funciona",
+    "note": "Gratis · Se abre en tu navegador, nada que instalar.",
+    "badges": ["Estimación de taxi", "112 Emergencias", "Mapa sin conexión"],
+    "qr": "Escanea para abrirlo en tu teléfono"
+  },
+  "steps": {
+    "kicker": "Tour corto · 1 minuto",
+    "title": "Listo en tres pasos",
+    "items": [
+      {
+        "title": "Ábrelo",
+        "text": "Toca Abrir Aigato. Funciona en tu navegador: sin tienda de aplicaciones y sin cuenta.",
+        "alt": "La pantalla de bienvenida de Aigato"
+      },
+      {
+        "title": "Guárdalo para usarlo sin conexión",
+        "text": "Añádelo a tu pantalla de inicio y descarga el mapa una sola vez (unos {mapMb} MB, mejor con Wi-Fi).",
+        "alt": "La tarjeta de descarga del mapa en Ajustes"
+      },
+      {
+        "title": "En marcha",
+        "text": "Elige una ruta lista, o pregunta al gato cómo llegar a un sitio en metro, tranvía, ferri o autobús.",
+        "alt": "Una ruta de metro en Aigato"
+      }
+    ],
+    "iphone": "iPhone",
+    "iphoneHow": "Safari › Compartir › Añadir a pantalla de inicio",
+    "android": "Android",
+    "androidHow": "Menú del navegador › Instalar aplicación"
+  },
+  "safety": {
+    "kicker": "Seguridad",
+    "title": "Ayuda cuando importa",
+    "cards": [
+      {
+        "title": "Estimación de la tarifa del taxi",
+        "text": "Mira el precio habitual antes de subir, calculado con la tarifa oficial del İBB."
+      },
+      {
+        "title": "112 con un toque",
+        "text": "Policía, ambulancia, bomberos: un solo número para todos. La farmacia más cercana, las farmacias de guardia y los baños en la misma pantalla."
+      },
+      {
+        "title": "Comparte dónde estás",
+        "text": "Envía tu ubicación a un amigo con un toque."
+      },
+      {
+        "title": "Dilo en turco",
+        "text": "Reproduce una frase en voz alta, o muéstrala en letras grandes a un conductor o a un tendero."
+      }
+    ],
+    "taxiNote": "Una estimación, no un presupuesto. El tráfico y la ruta cambian el precio; el taxímetro muestra el importe exacto. Tarifa revisada por última vez el {date}."
+  },
+  "features": {
+    "kicker": "Todo para el viaje",
+    "title": "Una app, toda la ciudad",
+    "items": [
+      { "title": "Rutas listas", "text": "Paseos por la ciudad vieja, Gálata y el lado asiático" },
+      { "title": "Cómo moverse", "text": "Metro, tranvía, ferri, autobús, dolmuş" },
+      { "title": "Mercados", "text": "Bazares y días de mercado" },
+      { "title": "Tu plan", "text": "Guardado en tu teléfono" },
+      { "title": "Recuerdos", "text": "Lugares visitados e insignias" },
+      { "title": "Traductor", "text": "De tu idioma al turco" }
+    ]
+  },
+  "cat": {
+    "kicker": "Conoce a tu guía",
+    "title": "Un gato que camina contigo",
+    "tips": ["Toca: habla", "Mantén pulsado: duerme la siesta", "Acaricia: ronronea"],
+    "lines": [
+      "¡Hola! Te cuidaré en Estambul.",
+      "Los precios del taxi aquí son estimaciones. Comprueba que el taxímetro esté encendido.",
+      "El 112 es un solo número para policía, ambulancia y bomberos.",
+      "Descarga el mapa una vez y funcionará sin conexión.",
+      "¿No sabes cómo decirlo? Muéstralo en letras turcas grandes.",
+      "¿Te has perdido? Envía tu ubicación a un amigo."
+    ]
+  },
+  "langs": {
+    "kicker": "7 idiomas",
+    "title": "En tu idioma"
+  },
+  "privacy": {
+    "kicker": "Privacidad",
+    "title": "Nada de registrarse",
+    "items": ["Sin cuenta", "Sin cookies", "Sin anuncios", "Sin seguimiento"],
+    "text": "Tu plan, tus lugares y tus ajustes se quedan en tu teléfono."
+  },
+  "faq": {
+    "kicker": "Preguntas",
+    "title": "Bueno saberlo",
+    "items": [
+      {
+        "q": "¿Aigato es gratis? ¿Necesito una cuenta?",
+        "a": "Sí, es gratis y no necesitas una cuenta. Ahora mismo todas las funciones son gratuitas."
+      },
+      {
+        "q": "¿Cómo lo instalo sin tienda de aplicaciones?",
+        "a": "Aigato es una aplicación web, así que no necesitas una tienda. En iPhone, toca Compartir en Safari y luego \"Añadir a pantalla de inicio\". En Android y otros teléfonos, elige \"Añadir a pantalla de inicio\" o \"Instalar aplicación\" en el menú del navegador."
+      },
+      {
+        "q": "¿Funciona sin conexión?",
+        "a": "En su mayor parte sí, una vez descargado el mapa (unos {mapMb} MB). Funcionan sin conexión: el mapa, las rutas a pie, las indicaciones de metro, tranvía, autobús y ferri, la estimación de la tarifa del taxi y la guía de frases de bolsillo. Necesitan internet: el asistente gato, el traductor, la lectura en voz alta, las rutas en coche, los horarios de autobús en directo, la vista 360° y las fotos de los lugares."
+      },
+      {
+        "q": "¿Cómo se estima la tarifa del taxi?",
+        "a": "Usa la tarifa del İBB: {start} TL de bajada de bandera, {perKm} TL por km y una tarifa mínima de {min} TL. La distancia se estima en línea recta, con un {roadPct} % más aproximado por la carretera. El precio real depende del tráfico y de la ruta, y el taxímetro muestra el precio exacto. Al subir, comprueba que el taxímetro esté encendido."
+      },
+      {
+        "q": "¿Adónde van mi ubicación y mis datos?",
+        "a": "Tus ajustes, tu plan, los lugares visitados y tus insignias se quedan solo en tu teléfono. Tu ubicación se usa en tu teléfono. El servidor recibe únicamente las preguntas que haces al gato, los textos que traduces, los avisos y reseñas que envías y la dirección de la notificación matinal si activas las notificaciones."
+      }
+    ]
+  },
+  "foot": {
+    "title": "¿Listo para Estambul?",
+    "cta": "Abrir Aigato",
+    "report": "Informar de un error",
+    "privacy": "Privacidad",
+    "languages": "Idiomas",
+    "note": "Gratis. Datos: datos abiertos del İBB y OpenStreetMap. Los precios son estimaciones y pueden cambiar."
+  }
+}
