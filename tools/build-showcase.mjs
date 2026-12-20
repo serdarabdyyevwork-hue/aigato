@@ -49,6 +49,40 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 // "Your *safe guide* to Istanbul." -> "Your <span>safe guide</span> to Istanbul."
 export const emph = (s) => esc(s).replace(/\*(.+?)\*/, '<span>$1</span>');
 
+const LOCALES = { tr: 'tr-TR', en: 'en-GB', ru: 'ru-RU', de: 'de-DE', ar: 'ar-u-nu-latn', fr: 'fr-FR', es: 'es-ES' };
+export const fmtNum = (n, lang) => new Intl.NumberFormat(LOCALES[lang]).format(n);
+export const fmtDate = (iso, lang) =>
+  new Intl.DateTimeFormat(LOCALES[lang], { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
+
+// cat.js keeps its art in "var SVG = '...' + ..." and "var CSS = ..." string sums that use SIZE; evaluate them as written.
+export function readCat(src) {
+  const size = src.match(/var SIZE = (\d+);/);
+  const grab = (name) => {
+    const at = src.indexOf('var ' + name + ' = ');
+    const end = at < 0 ? -1 : src.slice(at).search(/';\r?\n/);
+    if (end < 0 || !size) throw new Error('cat.js: ' + name + ' not found');
+    const expr = src.slice(at + name.length + 7, at + end + 1);
+    return new Function('SIZE', 'return ' + expr)(Number(size[1]));
+  };
+  const svg = grab('SVG');
+  const css = grab('CSS').replace(/#cat(?![-\w])/g, '.kat');
+  return { svg, css };
+}
+
+export function facts(root) {
+  const read = (f) => fs.readFileSync(new URL(f, root), 'utf8');
+  const { fares } = JSON.parse(read('data/istanbul.json'));
+  const mb = read('app.js').match(/var MAP_MB = (\d+);/);
+  const t = fares && fares.taxi;
+  const out = {
+    start: t && t.start, perKm: t && t.perKm, min: t && t.min, checked: t && t.checked,
+    roadPct: fares && typeof fares.roadFactor === 'number' ? Math.round((fares.roadFactor - 1) * 100) : undefined,
+    mapMb: mb ? Number(mb[1]) : undefined,
+  };
+  for (const [k, v] of Object.entries(out)) if (v === undefined || Number.isNaN(v)) throw new Error('facts: ' + k + ' missing');
+  return out;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   // Page generation comes in later tasks.
 }
