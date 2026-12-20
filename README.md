@@ -135,6 +135,7 @@ Harita verisi: © OpenStreetMap katkıcıları (ODbL), Protomaps. Kaynak göster
 ## Arama sayfaları ve veri kontrolü
 
 - `node tools/build-pages.mjs`: her yer için `yer/<id>.html` (Türkçe) ve `yer/<id>.en.html` (İngilizce) sayfası, `yer/index.html` ve `sitemap.xml` üretir. `data/istanbul.json` her değiştiğinde tekrar çalıştır. `sitemap.xml` adresini bir kez Google Search Console'a gönder.
+- `node tools/build-showcase.mjs`: tanıtım sayfasını (`tanitim/`, 7 dil) üretir. `build-pages.mjs` bu sayfaları site haritasına ekler, bu yüzden önce bunu çalıştır.
 - `node tools/check-data.mjs`: bozuk kaynak linklerini ve 120 günden eski fiyat kontrollerini listeler. GitHub Actions bunu her pazartesi çalıştırır (`.github/workflows/data-check.yml`) ve sorun varsa "Haftalık veri kontrolü" kaydına (issue) yazar.
 
 ## Vapur verisi

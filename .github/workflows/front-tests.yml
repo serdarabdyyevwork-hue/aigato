@@ -2,7 +2,7 @@
 name: Ön yüz testleri
 on:
   push:
-    paths: ['*.js', '*.html', 'data/**', 'lib/**', 'tools/front.test.mjs', '.github/workflows/front-tests.yml']
+    paths: ['*.js', '*.html', 'data/**', 'lib/**', 'tools/front.test.mjs', 'tanitim/**', 'tools/showcase/**', 'tools/showcase.test.mjs', 'tools/build-showcase.mjs', '.github/workflows/front-tests.yml']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -15,5 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 26   # the pages are built on Node 26; Intl dates and numbers follow Node's ICU, so the diff check below needs the same
       - run: node tools/front.test.mjs
+      - run: node tools/showcase.test.mjs
+      - run: node tools/build-showcase.mjs && git diff --exit-code tanitim

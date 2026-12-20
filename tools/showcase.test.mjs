@@ -220,3 +220,14 @@ for (const l of LANGS) {
   assert.ok(pan > css.lastIndexOf('touch-action:none'), l + ': page cats must let a vertical swipe scroll the page');
 }
 ok('cats keep touch-action pan-y after the copied cat css');
+
+// Wired into the site: sitemap and the place pages' landing page.
+const siteRoot = path.join(dir, '..', '..');
+const sitemap = fs.readFileSync(path.join(siteRoot, 'sitemap.xml'), 'utf8');
+for (const l of LANGS) assert.ok(sitemap.includes(`<loc>${BASE}tanitim/${pageFile(l)}</loc>`), 'sitemap has no tanitim/' + pageFile(l));
+ok('sitemap.xml lists all 7 tanitim pages');
+for (const l of LANGS) {
+  const idx = fs.readFileSync(path.join(siteRoot, 'yer', l === 'tr' ? 'index.html' : `index.${l}.html`), 'utf8');
+  assert.ok(idx.includes(`href="../tanitim/${pageFile(l)}"`), l + ': yer index has no link to its showcase page');
+}
+ok('every yer/index links to its own showcase page');

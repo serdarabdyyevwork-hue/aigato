@@ -14,11 +14,13 @@ jobs:
         with:
           node-version: 22
       - run: |
+          for u in app:https://serdarabdyyevwork-hue.github.io/aigato/ tanitim:https://serdarabdyyevwork-hue.github.io/aigato/tanitim/index.en.html; do
           for i in 1 2 3; do
-            npx -y lighthouse@12.8.2 https://serdarabdyyevwork-hue.github.io/aigato/ \
-              --form-factor=mobile --output=json --output-path=lh$i.json --quiet \
+            npx -y lighthouse@12.8.2 "${u#*:}" \
+              --form-factor=mobile --output=json --output-path=lh-${u%%:*}-$i.json --quiet \
               --chrome-flags="--headless=new --no-sandbox"
-            node -e 'const r=require("./lh'$i'.json"),c=r.categories,a=r.audits;console.log(["performance","accessibility","best-practices","seo"].map(k=>k+" "+Math.round(c[k].score*100)).join("  "),"| LCP",a["largest-contentful-paint"].displayValue,"TBT",a["total-blocking-time"].displayValue)' | tee -a "$GITHUB_STEP_SUMMARY"
+            node -e 'const r=require("./lh-'${u%%:*}-$i'.json"),c=r.categories,a=r.audits;console.log(["performance","accessibility","best-practices","seo"].map(k=>k+" "+Math.round(c[k].score*100)).join("  "),"| LCP",a["largest-contentful-paint"].displayValue,"TBT",a["total-blocking-time"].displayValue)' | sed "s/^/${u%%:*}: /" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
           done
       - uses: actions/upload-artifact@v4
         with:
