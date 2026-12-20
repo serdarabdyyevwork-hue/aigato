@@ -203,7 +203,7 @@ function hubPage(h, l) {
 </body></html>
 `;
 }
-// Footer link to the showcase page: its own button text ("Open Aigato"), in the page's language, English when that language has no showcase.
+// Footer link to the showcase page: the showcase page title, in the page's language, English when that language has no showcase.
 const SHOW = readTexts(), SHOW_LANGS = LANGS.filter((l) => SHOW[l]);
 function indexPage(l) {
   const t = T[l], ps = places.filter((p) => LANGS_OF.get(p.id).includes(l)), hl = HUB_LANGS.includes(l) ? l : 'en', sl = SHOW_LANGS.includes(l) ? l : 'en';
@@ -218,7 +218,7 @@ function indexPage(l) {
 <p><b>${t.routes}:</b> ${routes.map((r) => { const rl = ROUTE_LANGS.includes(l) ? l : 'en'; return `<a href="${routeFile(r, rl)}">${esc(tx(r.name, rl))}</a>`; }).join(' · ')}</p>
 ${free ? `<p><a href="${free.file(hl)}">${esc(free.label(hl))}</a></p>` : ''}
 <ul>${list(ps, l)}</ul>
-<p><a href="../tanitim/${pageFile(sl)}">${esc(SHOW[sl].hero.cta)}</a></p>
+<p><a href="../tanitim/${pageFile(sl)}">${esc(SHOW[sl].meta.title)}</a></p>
 </body></html>
 `;
 }

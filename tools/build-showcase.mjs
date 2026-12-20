@@ -1,5 +1,6 @@
 // Builds the 7-language showcase page (tanitim/). Text lives in tools/showcase/<lang>.json, source en.json.
 // Run: node tools/build-showcase.mjs
+// The committed pages are built with Node 26.13.1: rebuild them with that version, because dates and numbers follow Node's ICU data.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

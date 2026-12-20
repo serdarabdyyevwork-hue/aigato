@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 26   # the pages are built on Node 26; Intl dates and numbers follow Node's ICU, so the diff check below needs the same
+          node-version: 26.13.1   # exact on purpose: the pages are built on this version; Intl dates and numbers follow Node's ICU/CLDR data, which changes between minors and would fail the diff check below
       - run: node tools/front.test.mjs
       - run: node tools/showcase.test.mjs
       - run: node tools/build-showcase.mjs && git diff --exit-code tanitim

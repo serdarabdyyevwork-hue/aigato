@@ -241,3 +241,11 @@ for (const l of LANGS) {
   assert.ok(idx.includes(`href="../tanitim/${pageFile(l)}"`), l + ': yer index has no link to its showcase page');
 }
 ok('every yer/index links to its own showcase page');
+
+// Link purpose (WCAG 2.4.4): the yer/ footer link must be named for the showcase page it opens, not for the app.
+const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+for (const l of ['en', 'tr']) {
+  const idx = fs.readFileSync(path.join(siteRoot, 'yer', l === 'tr' ? 'index.html' : `index.${l}.html`), 'utf8');
+  assert.deepStrictEqual(linksTo(idx, escHtml(all[l].meta.title)), ['../tanitim/' + pageFile(l)], l + ': yer footer link text is not the showcase meta.title');
+}
+ok('yer footer link text names the showcase page (meta.title)');
