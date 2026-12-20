@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'sha256-9iSDagVigGmNePk9oa/K8ChDcPOluHnjDjXOw+e9JnM='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'sha256-t/P0Z4O/GDxC96fBOytJ0XUIiYdkI4n6MLbWlhtqpMc='; base-uri 'none'; form-action 'none'">
 <meta name="color-scheme" content="light dark">
 <title>Aigato: دليلك الآمن في إسطنبول</title>
 <meta name="description" content="قطة مرشدة بلغتك: تقدير عادل لأجرة التاكسي، و112 بلمسة واحدة، وخريطة تعمل بدون إنترنت.">
@@ -234,23 +234,29 @@ h2{margin-bottom:18px;font-size:clamp(26px,6vw,38px);letter-spacing:-.01em}
   }
   cats.forEach(function (k) {
     var bubble = k.parentNode.querySelector('.bubble'), n = 0, down = false, held = false, moved = false, x0 = 0, timer = 0;
-    k.addEventListener('pointerdown', function (e) {
-      down = true; held = false; moved = false; x0 = e.clientX;
-      timer = setTimeout(function () { held = true; mood(k, 'sleep', 4000); }, 600);
-    });
-    k.addEventListener('pointermove', function (e) {
+    // move/up/cancel are heard on the document while pressed, so a release or stroke outside the cat still counts.
+    function move(e) {
       if (!down || moved || Math.abs(e.clientX - x0) < 12) return;
       moved = true; clearTimeout(timer); mood(k, 'purr', 3000);
-    });
-    k.addEventListener('pointerup', function () {
+    }
+    function end(e) {
       if (!down) return;
       down = false; clearTimeout(timer);
-      if (held || moved) return;
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', end);
+      document.removeEventListener('pointercancel', end);
+      if (e.type !== 'pointerup' || held || moved) return;
       n = (n + 1) % LINES.length;
       if (bubble) bubble.textContent = LINES[n];
       mood(k, 'talk', 3000);
+    }
+    k.addEventListener('pointerdown', function (e) {
+      down = true; held = false; moved = false; x0 = e.clientX;
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', end);
+      document.addEventListener('pointercancel', end);
+      timer = setTimeout(function () { held = true; mood(k, 'sleep', 4000); }, 600);
     });
-    k.addEventListener('pointercancel', function () { down = false; clearTimeout(timer); });
   });
   if (!calm && cats.length) {
     var i = 0;

@@ -324,6 +324,44 @@ test('tanıtım sayfası: kediye dokununca balon değişir', async () => {
   for (const type of ['mousePressed', 'mouseReleased']) await page('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
   await until(`document.querySelector('.kat').parentNode.querySelector('.bubble').textContent === ${JSON.stringify(en.cat.lines[1])}`);
 });
+
+// Real mouse input on the first cat: press, optional move, optional wait, release.
+const catClass = () => js('return document.querySelector(".kat").className');
+async function catPress(moveTo, wait = 0) {
+  const [x, y] = await js(`const k = document.querySelector('.kat'); k.scrollIntoView({ block: 'center' }); const b = k.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];`);
+  const mouse = (type, px, py, buttons) => page('Input.dispatchMouseEvent', { type, x: px, y: py, button: type === 'mouseMoved' ? 'none' : 'left', buttons, clickCount: 1 });
+  await mouse('mousePressed', x, y, 1);
+  if (moveTo) { const [dx, dy] = moveTo(x, y); await mouse('mouseMoved', x + dx / 2, y + dy / 2, 1); await mouse('mouseMoved', x + dx, y + dy, 1); }
+  const seen = wait ? (await new Promise((r) => setTimeout(r, wait)), await catClass()) : null;
+  await mouse('mouseReleased', moveTo ? moveTo(x, y)[0] + x : x, moveTo ? moveTo(x, y)[1] + y : y, 0);
+  return seen;
+}
+test('tanıtım sayfası: kediye dokununca talk olur', async () => {
+  await openStatic(SHOW);
+  await catPress();
+  assert.match(await catClass(), /\btalk\b/);
+});
+test('tanıtım sayfası: kedi basılı tutulunca uyur', async () => {
+  await openStatic(SHOW);
+  assert.match(await catPress(null, 750), /\bsleep\b/);
+});
+test('tanıtım sayfası: kediyi okşayınca mırlar', async () => {
+  await openStatic(SHOW);
+  await catPress((x, y) => [30, 0]);
+  assert.match(await catClass(), /\bpurr\b/);
+});
+test('tanıtım sayfası: basılıyken kedinin dışında bırakılınca uyumaz', async () => {
+  await openStatic(SHOW);
+  await catPress((x, y) => [-150, 0]);   // well outside the cat
+  await new Promise((r) => setTimeout(r, 800));
+  assert.doesNotMatch(await catClass(), /\bsleep\b/);
+});
+test('tanıtım sayfası: kedinin ruh hali döngüsü çalışıyor', async () => {
+  await openStatic(SHOW);
+  const seen = new Set();
+  for (let i = 0; i < 13; i++) { seen.add(await catClass()); await new Promise((r) => setTimeout(r, 500)); }
+  assert.ok(seen.size > 1, [...seen].join('|'));
+});
 test('tanıtım sayfası: hareketi azalt açıkken kedi durur', async () => {
   await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   try {

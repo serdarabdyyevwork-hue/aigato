@@ -127,23 +127,29 @@ const SCRIPT = String.raw`(function () {
   }
   cats.forEach(function (k) {
     var bubble = k.parentNode.querySelector('.bubble'), n = 0, down = false, held = false, moved = false, x0 = 0, timer = 0;
-    k.addEventListener('pointerdown', function (e) {
-      down = true; held = false; moved = false; x0 = e.clientX;
-      timer = setTimeout(function () { held = true; mood(k, 'sleep', 4000); }, 600);
-    });
-    k.addEventListener('pointermove', function (e) {
+    // move/up/cancel are heard on the document while pressed, so a release or stroke outside the cat still counts.
+    function move(e) {
       if (!down || moved || Math.abs(e.clientX - x0) < 12) return;
       moved = true; clearTimeout(timer); mood(k, 'purr', 3000);
-    });
-    k.addEventListener('pointerup', function () {
+    }
+    function end(e) {
       if (!down) return;
       down = false; clearTimeout(timer);
-      if (held || moved) return;
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', end);
+      document.removeEventListener('pointercancel', end);
+      if (e.type !== 'pointerup' || held || moved) return;
       n = (n + 1) % LINES.length;
       if (bubble) bubble.textContent = LINES[n];
       mood(k, 'talk', 3000);
+    }
+    k.addEventListener('pointerdown', function (e) {
+      down = true; held = false; moved = false; x0 = e.clientX;
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', end);
+      document.addEventListener('pointercancel', end);
+      timer = setTimeout(function () { held = true; mood(k, 'sleep', 4000); }, 600);
     });
-    k.addEventListener('pointercancel', function () { down = false; clearTimeout(timer); });
   });
   if (!calm && cats.length) {
     var i = 0;
