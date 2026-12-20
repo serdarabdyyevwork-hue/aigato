@@ -101,3 +101,12 @@ ok('fmtNum: tr comma, en point, ar Latin digits');
 
 assert.strictEqual(fmtDate('2026-12-13', 'en'), '13 Dec 2026');
 ok('fmtDate en');
+
+for (const n of ['step1', 'step2', 'step3']) {
+  const f = new URL('tanitim/img/' + n + '.webp', root);
+  assert.ok(fs.existsSync(f), n + '.webp missing');
+  assert.ok(fs.statSync(f).size <= 80 * 1024, n + '.webp over 80 KB');
+}
+const qr = new URL('tanitim/img/qr.svg', root);
+assert.ok(fs.existsSync(qr) && !fs.readFileSync(qr, 'utf8').includes('<script'), 'qr.svg missing or has a script');
+ok('step images <= 80 KB, qr.svg has no script');
