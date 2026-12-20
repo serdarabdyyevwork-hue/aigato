@@ -137,6 +137,7 @@ a{color:var(--primary)}
 .glow{position:absolute;left:50%;top:58%;width:320px;height:320px;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(var(--glow),.22),rgba(var(--glow),0));pointer-events:none}
 .kat{position:relative;inset:auto;z-index:1;width:190px;height:auto;margin-inline:auto 8px}
 .kat svg{height:auto}
+.kat,.kat .k-all{touch-action:pan-y}
 .bubble{position:absolute;z-index:2;top:0;inset-inline-start:0;max-width:180px;padding:8px 12px;background:var(--surface);color:var(--ink);border:2px solid var(--primary);border-radius:16px;border-end-end-radius:4px;font-size:14px;font-weight:700;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 .bubble:empty{opacity:0}
 h1{margin-bottom:14px;font-size:clamp(34px,9vw,56px);line-height:1.06;letter-spacing:-.02em}

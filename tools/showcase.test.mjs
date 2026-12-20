@@ -213,3 +213,10 @@ for (const l of LANGS) {
   assert.ok(/<details open>/.test(pages[l]), l + ': first FAQ not open');
 }
 ok('numbers and date in place, no long dash, no placeholder, FAQ details');
+
+for (const l of LANGS) {
+  const css = pages[l].match(/<style>([\s\S]*?)<\/style>/)[1];
+  const pan = css.lastIndexOf('.kat,.kat .k-all{touch-action:pan-y}');
+  assert.ok(pan > css.lastIndexOf('touch-action:none'), l + ': page cats must let a vertical swipe scroll the page');
+}
+ok('cats keep touch-action pan-y after the copied cat css');
