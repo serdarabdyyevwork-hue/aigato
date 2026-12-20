@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import assert from 'node:assert';
 
-const BASE = 'https://serdarabdyyevwork-hue.github.io/istanbul-rota/';
+const BASE = 'https://serdarabdyyevwork-hue.github.io/aigato/';
 const root = new URL('..', import.meta.url);
 const data = JSON.parse(fs.readFileSync(new URL('data/istanbul.json', root), 'utf8'));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

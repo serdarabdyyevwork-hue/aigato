@@ -1284,7 +1284,7 @@ function openMarketOnMap(id) {
 
 // ---------- Map: offline vector map from maps/istanbul.pmtiles ----------
 // Files over Cloudflare Pages' 25 MB limit (the map, the voice model) stay on GitHub Pages; other hosts fetch them from there.
-var HEAVY_BASE = /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname) ? '' : 'https://serdarabdyyevwork-hue.github.io/istanbul-rota/';
+var HEAVY_BASE = /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname) ? '' : 'https://serdarabdyyevwork-hue.github.io/aigato/';
 var MAP_URL = HEAVY_BASE + 'maps/istanbul.pmtiles';
 var MAP_CACHE = 'rota-map-v1';   // kept separately from the app cache so app updates never delete it
 var MAP_MB = 50;
@@ -1309,11 +1309,32 @@ function mapComplete(blob) {
   }, function () { return false; });
 }
 var mapWasBroken = false;
+// The site moved from /istanbul-rota/ to /aigato/ on the same origin, so a map saved before the move sits under the old address.
+function findOldMap(cache) {
+  var here = absUrl(MAP_URL);
+  return cache.keys().then(function (reqs) {
+    for (var i = 0; i < reqs.length; i++) if (/\/maps\/istanbul\.pmtiles$/.test(reqs[i].url) && reqs[i].url !== here) return reqs[i];
+    return null;
+  });
+}
+// Moves a complete old copy to the current address (no second 50 MB download) and drops the old entry either way.
+function moveOldMap(c) {
+  return findOldMap(c).then(function (old) {
+    if (!old) return null;
+    return c.match(old).then(function (r) { return r.blob(); }).then(function (b) {
+      return mapComplete(b).then(function (ok) {
+        if (!ok) mapWasBroken = true;
+        return ok ? c.put(absUrl(MAP_URL), new Response(b)) : null;
+      });
+    }).then(function () { return c.delete(old); }).then(function () { return c.match(absUrl(MAP_URL)); });
+  });
+}
 function loadSavedMap() {
   if (!('caches' in window)) return Promise.resolve(null);
   return caches.open(MAP_CACHE)
     .then(function (c) {
       return c.match(absUrl(MAP_URL))
+        .then(function (res) { return res || moveOldMap(c); })
         .then(function (res) { return res ? res.blob() : null; })
         .then(function (b) {
           if (!b) return null;

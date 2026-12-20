@@ -17,7 +17,7 @@ https://dash.cloudflare.com adresinde ücretsiz hesap aç.
 ### 3. Sunucuyu yükle (PowerShell'de, bu klasörün içinde)
 
 ```powershell
-cd istanbul-rota\server
+cd aigato\server
 ```
 
 ```powershell
