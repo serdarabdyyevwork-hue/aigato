@@ -111,7 +111,7 @@
       },
       {
         "q": "Funktioniert es offline?",
-        "a": "Das meiste schon, sobald du die Karte heruntergeladen hast (etwa {mapMb} MB). Offline funktionieren: die Karte, Fußwege, Metro-, Tram-, Bus- und Fährverbindungen, die Taxipreis-Schätzung und der Taschen-Sprachführer. Internet brauchen: der Katzen-Assistent, der Übersetzer, das Vorlesen, Autorouten, Live-Abfahrtszeiten der Busse, die 360°-Ansicht und Ortsfotos."
+        "a": "Das meiste schon, sobald du die Karte heruntergeladen hast (etwa {mapMb} MB). Offline funktionieren: die Karte, Fußwege, Metro-, Tram-, Bus- und Fährverbindungen, die Taxipreis-Schätzung und der Taschen-Sprachführer. Internet nötig: der Katzen-Assistent, der Übersetzer, das Vorlesen, Autorouten, Live-Abfahrtszeiten der Busse, die 360°-Ansicht und Ortsfotos."
       },
       {
         "q": "Wie wird der Taxipreis geschätzt?",

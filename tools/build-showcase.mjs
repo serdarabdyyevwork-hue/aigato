@@ -332,7 +332,7 @@ ${ld({ '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: lang, m
 <header class="wrap top">
 <span class="brand"><img src="../icons/icon-192.png" alt="" width="32" height="32">Aigato</span>
 <div class="tools">
-<details class="pick"><summary aria-label="${x(t.foot.languages)}">${ico(I.globe, 18)}<span>${lang.toUpperCase()}</span></summary><ul>${langItems}</ul></details>
+<details class="pick"><summary aria-label="${x(t.foot.languages)}: ${lang.toUpperCase()}">${ico(I.globe, 18)}<span>${lang.toUpperCase()}</span></summary><ul>${langItems}</ul></details>
 <a class="sos" href="${app}#yardim">${x(t.nav.sos)}</a>
 </div>
 </header>
@@ -346,7 +346,7 @@ ${ld({ '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: lang, m
 <p class="note">${x(t.hero.note)}</p>
 <ul class="badges">${t.hero.badges.map((b, i) => `<li>${ico([I.taxi, I.phone, I.pin][i], 16)}${x(b)}</li>`).join('')}</ul>
 </div>
-<figure class="qr"><img src="img/qr.svg" alt="QR" width="148" height="148"><figcaption>${x(t.hero.qr)}</figcaption></figure>
+<figure class="qr"><img src="img/qr.svg" alt="${x(t.hero.qr)}" width="148" height="148"><figcaption>${x(t.hero.qr)}</figcaption></figure>
 </section>
 <section class="sec" id="steps"><div class="wrap grid2">
 ${head(t.steps)}

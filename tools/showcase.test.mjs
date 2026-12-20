@@ -221,6 +221,16 @@ for (const l of LANGS) {
 }
 ok('cats keep touch-action pan-y after the copied cat css');
 
+for (const l of LANGS) {
+  const h = pages[l];
+  const sum = h.match(/<summary aria-label="([^"]*)"[^>]*>[\s\S]*?<span>([^<]*)<\/span>/);
+  assert.ok(sum, l + ': language summary');
+  assert.ok(sum[1].toLowerCase().includes(sum[2].toLowerCase()), l + ': summary name "' + sum[1] + '" lacks visible text "' + sum[2] + '"');
+  assert.ok(sum[1].includes(all[l].foot.languages), l + ': summary name not in page language');
+  assert.ok(h.includes('<img src="img/qr.svg" alt="' + all[l].hero.qr + '"'), l + ': QR alt not in page language');
+}
+ok('language picker name contains its visible code, QR alt in page language');
+
 // Wired into the site: sitemap and the place pages' landing page.
 const siteRoot = path.join(dir, '..', '..');
 const sitemap = fs.readFileSync(path.join(siteRoot, 'sitemap.xml'), 'utf8');

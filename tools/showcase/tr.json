@@ -111,11 +111,11 @@
       },
       {
         "q": "İnternetsiz çalışır mı?",
-        "a": "Haritayı bir kez indirdikten sonra (yaklaşık {mapMb} MB) büyük kısmı çalışır. İnternetsiz çalışanlar: harita, yürüyüş yolu, metro, tramvay, otobüs ve vapur tarifleri, taksi ücreti hesabı, cep sözlüğü. İnternet isteyenler: kedi asistan, çeviri, sesli okuma, araç yol tarifi, canlı otobüs saatleri, 360° görünüm ve yer fotoğrafları."
+        "a": "Haritayı bir kez indirdikten sonra (yaklaşık {mapMb} MB) büyük kısmı çalışır. İnternetsiz çalışanlar: harita, yürüyüş yolu, metro, tramvay, otobüs ve vapur tarifleri, taksi ücreti tahmini, cep sözlüğü. İnternet isteyenler: kedi asistan, çeviri, sesli okuma, araç yol tarifi, canlı otobüs saatleri, 360° görünüm ve yer fotoğrafları."
       },
       {
         "q": "Taksi ücreti nasıl hesaplanıyor?",
-        "a": "İBB tarifesiyle: açılış {start} TL, km başı {perKm} TL, en az ücret {min} TL. Mesafe kuş uçuşundan tahmin edilir (yol için yaklaşık %{roadPct} eklenir), bu yüzden gerçek fiyat trafiğe ve güzergâha göre değişir. Kesin fiyatı taksimetre gösterir. Taksiye binince taksimetrenin açık olduğuna bak."
+        "a": "İBB tarifesiyle: açılış {start} TL, km başı {perKm} TL, en az ücret {min} TL. Mesafe kuş uçuşundan tahmin edilir (yol için yaklaşık %{roadPct} eklenir). Gerçek fiyat ise trafiğe ve güzergâha göre değişir. Kesin fiyatı taksimetre gösterir. Taksiye binince taksimetrenin açık olduğuna bak."
       },
       {
         "q": "Konumum ve bilgilerim nereye gidiyor?",
