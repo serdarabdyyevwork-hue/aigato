@@ -494,6 +494,10 @@ await test('the cat: each breed has its own voice style; an unknown breed sounds
     for (const i of [1, 7, 8, 9]) assert.equal(s[i], s[0], String(ids[i]));
   });
 });
+await test('server logs are on, but never the requests themselves (they carry the IP address the privacy page says is not kept)', () => {
+  const toml = fs.readFileSync(new URL('./wrangler.toml', import.meta.url), 'utf8').replace(/\r/g, ''), logs = (toml.split('[observability.logs]\n')[1] || '').split('\n[')[0];
+  assert.match(logs, /^enabled = true$/m); assert.match(logs, /^invocation_logs = false$/m);
+});
 await test('the cat: no key, too long, busy, and regions the free tier may not serve', async () => {
   const cat = (e, t, country) => { const q = req('/tts', { l: 'tr', t, cat: true }); if (country) Object.defineProperty(q, 'cf', { value: { country } }); return handle(q, e, null); };
   const e5 = { ...env, GEMINI_API_KEY: 'g' };
