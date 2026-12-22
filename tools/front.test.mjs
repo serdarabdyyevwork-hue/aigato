@@ -450,10 +450,30 @@ test('kedi kilosu: yedikçe tombullaşır, yürüdükçe incelir, kayıtta kalı
 const listen = () => js(`window._played = []; HTMLMediaElement.prototype.play = function () { _played.push({ src: this.src, rate: this.playbackRate, keep: this.preservesPitch }); setTimeout(() => this.onended && this.onended(), 30); return Promise.resolve(); }`);
 const CATLINES = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/cat.json'), 'utf8'));
 const fileOf = (id, l = 'tr') => js(`return audioName(${JSON.stringify(CATLINES[id][l])})`);
-async function openTalker(breed, q) {
-  await openCat(breed, q); await js('const p = JSON.parse(localStorage.getItem("rota-cat")); p.sound = true; localStorage.setItem("rota-cat", JSON.stringify(p))');
-  await open(BASE + '?lang=tr&' + q + 'b'); await until('document.querySelector("#cat .k-all") && RotaCat._.ready()'); await listen();
+// pack: the voice pack is saved on this device. Its worker is a stand-in that answers every text with a short tone.
+async function openTalker(breed, q, pack = true) {
+  await openCat(breed, q); await js(`const c = await caches.open('rota-voice-v1'), u = new URL('voice/pack.json', location.href).href; await c.delete(u); if (${pack}) await c.put(u, new Response('{"v":2}'))`);
+  await js('const p = JSON.parse(localStorage.getItem("rota-cat")); p.sound = true; localStorage.setItem("rota-cat", JSON.stringify(p))');
+  await open(BASE + '?lang=tr&' + q + 'b'); await until(`document.querySelector("#cat .k-all") && RotaCat._.ready() && RotaCat._.pack.state === '${pack ? 'ready' : 'none'}'`); await js(`await caches.delete('rota-voice-v1');
+    const W = window.Worker; window.Worker = function (u, o) { if (!String(u).includes('voice-worker')) return new W(u, o); const w = this; w.terminate = () => {}; setTimeout(() => w.onmessage({ data: { ready: true } }), 5);
+      w.postMessage = (m) => { if (!m.id) return; if (m.text) setTimeout(() => w.onmessage({ data: { id: m.id, wav: new Float32Array(2400).fill(0.1), rate: 24000 } }), 5); if (!m.more) setTimeout(() => w.onmessage({ data: { id: m.id, end: true } }), 10); }; };`); await listen();
 }
+// Everything heard: R a recording, P the voice pack (with its sample rate), T the phone (with pitch and speed), S the server.
+const hear = (voices) => js(`window._heard = []; const rates = {}, make = URL.createObjectURL; URL.createObjectURL = (b) => { const u = make.call(URL, b); rates[u] = b.arrayBuffer().then((a) => new DataView(a).getUint32(24, true)); return u; };
+  HTMLMediaElement.prototype.play = function () { const s = this.src, a = this; if (s.includes('audio/cat/')) _heard.push('R'); else if (rates[s]) rates[s].then((r) => _heard.push('P' + r)); setTimeout(() => { if (a.src === s && a.onended) a.onended(); }, 40); return Promise.resolve(); };
+  window.loadVoices = () => {}; VOICES = ${JSON.stringify(voices)}; window.SpeechSynthesisUtterance = function (t) { this.text = t; }; speechSynthesis.cancel = () => {};
+  speechSynthesis.speak = (u) => { if (u.text.trim()) _heard.push('T' + u.pitch + '/' + u.rate); setTimeout(() => u.onend && u.onend(), 10); };
+  Object.defineProperty(navigator, 'userActivation', { value: { hasBeenActive: true }, configurable: true }); window.SpeechRec = null;
+  const post = window.serverPost; window.serverPost = (p, b, ms) => { if (p === '/tts') { _heard.push('S'); return Promise.reject(new Error('http')); } return post(p, b, ms); };
+  navigator.geolocation.getCurrentPosition = (ok) => setTimeout(() => ok({ coords: { latitude: 41.0086, longitude: 28.9780, accuracy: 20 } }), 5); myPos = { lat: 41.0086, lng: 28.9780, acc: 20 };
+  window.askStream = (b, on) => new Promise((ok) => setTimeout(() => { on({ t: _say }); ok(); }, 700));`);
+// A remark on the map, three answers in different moods, then a way.
+const talkAll = () => js(`const wait = (n) => new Promise((k) => setTimeout(k, n));
+  const voices = () => _heard.filter((x) => x[0] !== 'R').length, spoken = async (n) => { for (let k = 0; k < 60 && voices() <= n; k++) await wait(50); await wait(200); };   // the answer comes after a short purr
+  RotaCat.on('start'); await wait(300); const remark = _heard.splice(0);
+  RotaCat.ask(null); await wait(100); const i = document.querySelector('#cat-panel input'), f = document.querySelector('#cat-panel form'), pk = document.querySelector('#cat-panel .cp-pack'), offered = !pk.hidden;
+  for (const [q, a] of [['akşam ne yapsak', 'Bugün hava serin.'], ['peki yarın', 'Bu manzara harika.'], ['sonra ne var', 'Balık ekmek yiyelim, acıktım.']]) { window._say = a; asst.last = 0; const n = asst.msgs.length, v = voices(); i.value = q; f.requestSubmit(); for (let k = 0; k < 60 && asst.msgs.length < n + 2; k++) await wait(50); await spoken(v); }
+  const chat = _heard.splice(0), high = document.getElementById('cat-panel').offsetHeight / innerHeight, still = !pk.hidden; asst.last = 0; i.value = "Kadıköy'e götür"; f.requestSubmit(); for (let k = 0; k < 60 && !guide; k++) await wait(50); await spoken(0); return { offered, still, high, remark, chat, way: _heard.splice(0) }`);
 test('kedi sesi: her türün kendi tonu, kayıtlı cümlede duyulur', async () => {
   const tone = await js('return Object.fromEntries(RotaCat.breeds.map((b) => [b, RotaCat._.temper(b).tone]))');
   assert.equal(new Set(Object.values(tone)).size, 6); assert.equal(tone.sarman, 1); assert.ok(tone.siyam > 1 && tone.british < tone.iran && tone.iran < 1);
@@ -497,16 +517,32 @@ test('kedi sesi: her cümle 7 dilde yazılı ve kayıtlı', async () => {
   }
   assert.deepEqual(missing, []);
 });
+test('kedi sesi: ses paketi yokken her şeyi aynı tonda telefonun sesi söyler', async () => {
+  await openTalker('sarman', 'w5', false); await hear([{ name: 'Telefon', lang: 'tr-TR' }]);
+  const r = await talkAll(), all = [...r.remark, ...r.chat, ...r.way];
+  assert.ok(r.remark.length && r.chat.length >= 3 && r.way.length, JSON.stringify(r)); assert.equal(new Set(all).size, 1, JSON.stringify(r)); assert.match(all[0], /^T/);
+  assert.equal(r.offered, true, 'ses paketi önerilmedi'); assert.equal(r.still, false, 'öneri sohbette yer kaplıyor'); assert.ok(r.high <= 0.56, 'yükseklik ' + r.high);
+});
+test('kedi sesi: ses paketi varken hazır kayıt ve paket konuşur, ton duyguya göre değişmez', async () => {
+  await openTalker('sarman', 'w6'); await hear([{ name: 'Telefon', lang: 'tr-TR' }]);
+  const r = await talkAll(), all = [...r.remark, ...r.chat, ...r.way], rates = all.filter((x) => x[0] === 'P');
+  assert.deepEqual(r.remark, ['R']); assert.ok(rates.length >= 4, JSON.stringify(r)); assert.equal(new Set(rates).size, 1, JSON.stringify(rates)); assert.ok(all.every((x) => /^[RP]/.test(x)), JSON.stringify(r));
+});
+test('kedi sesi: telefonda bu dilin sesi yoksa hazır cümleler kayıttan gelir', async () => {
+  await openTalker('sarman', 'w7', false); await hear([{ name: 'Phone', lang: 'en-US' }]);
+  const r = await talkAll(); assert.deepEqual(r.remark, ['R']); assert.deepEqual([...r.chat, ...r.way], [], 'sohbette başka ses');
+  assert.ok((await js('return document.querySelector("#cat-panel").innerText')).length > 0);
+});
 test('kedi sesi: tür sunucuya gider, yalnızca seçili kedinin kayıtları iner', async () => {
-  await openTalker('british', 'w4');
+  await openTalker('british', 'w4', false);
   const r = await js(`const sent = [], f0 = window.fetch; window.fetch = function (u, o) { sent.push({ u: String(u && u.url || u), b: o && o.body }); return Promise.reject(new Error('Failed to fetch')); };
-    await RotaCat._.save(); try { RotaCat._.voiceOnServer('Merhaba'); } catch (e) {} RotaCat.ask(null); const i = document.querySelector('#cat-panel input'); i.value = 'Ne yapalım?'; document.querySelector('#cat-panel form').requestSubmit();
+    await RotaCat._.save(); RotaCat.ask(null); const i = document.querySelector('#cat-panel input'); i.value = 'Ne yapalım?'; document.querySelector('#cat-panel form').requestSubmit();
     await new Promise((r) => setTimeout(r, 600)); window.fetch = f0; return sent`);
   const files = r.filter((x) => x.u.includes('audio/cat/')).map((x) => x.u);
   assert.ok(files.some((u) => u.includes('audio/cat/tr/')));
   for (const [id, want] of [['hello_british', true], ['talk3_british', true], ['hello', true], ['hello_van', false], ['pet_siyam', false]]) { const n = await fileOf(id); assert.equal(files.some((u) => u.includes(n)), want, id); }
   const post = (p) => r.filter((x) => x.u.endsWith(p)).map((x) => JSON.parse(x.b))[0];
-  assert.equal(post('/tts').breed, 'british'); assert.equal(post('/chat').breed, 'british');
+  assert.equal(post('/tts'), undefined, 'cevap ses için sunucuya gitti'); assert.equal(post('/chat').breed, 'british');
 });
 
 // ---------- What the cat understands ----------

@@ -311,7 +311,6 @@ await test('licence codes: owner makes, app checks, wrong ones refused', async (
   const kept = 'c:tts/tr/' + [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('Ambulans')))].slice(0, 16).map((x) => x.toString(16).padStart(2, '0')).join('');
   const te = { ...pe, GEMINI_API_KEY: 'k', GOOGLE_TTS_KEY: 'k', REPORTS: { ...KV, getWithMetadata: async (k) => k === kept ? { value: new TextEncoder().encode('mp3').buffer, metadata: { type: 'audio/mpeg' } } : { value: null, metadata: null } } };
   const tt = (b) => handle(new Request('https://w.test/tts', { method: 'POST', headers: { Origin: ORIGIN }, body: JSON.stringify(b) }), te, null);
-  assert.equal((await tt({ l: 'tr', t: 'miyav', cat: true })).status, 402);          // cat voice needs a code
   assert.equal((await tt({ l: 'tr', t: 'herhangi bir metin' })).status, 402);         // so does a new text
   assert.equal((await tt({ l: 'tr', t: 'Ambulansa', keep: true })).status, 402);     // a phrase not kept yet
   assert.equal((await tt({ l: 'tr', t: 'Ambulans', keep: true })).status, 200);      // a kept emergency phrase stays free
@@ -462,51 +461,16 @@ await test('too many new texts answer 429', async () => {
   assert.equal((await handle(say('tr', 'a'), { ...env, GOOGLE_TTS_KEY: 'k', GET_LIMITER: deny }, null)).status, 429);
 });
 
-await test('the cat: Gemini reads its answers; nothing is stored; the key is in a header', async () => {
-  const wav = () => new Response(JSON.stringify({ steps: [{ type: 'thought' }, { type: 'model_output', content: [{ type: 'audio', data: btoa('RIFFwav') }] }] }));
-  const e4 = { ...speechEnv(), GEMINI_API_KEY: 'g', GOOGLE_TTS_KEY: undefined };
-  await withFetch(wav, async (calls) => {
-    const r = await handle(req('/tts', { l: 'tr', t: 'Merhaba <laugh> gezgin', cat: true, keep: true }), e4, null);
-    assert.equal(r.status, 200);
-    assert.equal(r.headers.get('Content-Type'), 'audio/wav');
-    assert.equal(await r.text(), 'RIFFwav');
-    assert.match(calls[0].url, /\/v1beta\/interactions$/);
-    assert.equal(calls[0].init.headers['x-goog-api-key'], 'g');
-    assert.equal(calls[0].body.input[0].content[0].text, 'Merhaba  laugh  gezgin');
-    assert.deepEqual([...e4.kv.keys()].filter((k) => !k.startsWith('n:')), []);   // only the daily counter
-    assert.doesNotMatch(calls[0].body.input[0].content[0].annotations[0].style, /right now/);
-    await handle(req('/tts', { l: 'tr', t: 'Kediler', cat: true, f: 'love' }), e4, null);
-    assert.match(calls[1].body.input[0].content[0].annotations[0].style, /tender/);
-    await handle(req('/tts', { l: 'tr', t: 'Kediler', cat: true, f: 'toString' }), e4, null);
-    assert.doesNotMatch(calls[2].body.input[0].content[0].annotations[0].style, /right now|function/);
-  });
-});
-await test('the cat: each breed has its own voice style; an unknown breed sounds as before', async () => {
-  const wav = () => new Response(JSON.stringify({ steps: [{ type: 'model_output', content: [{ type: 'audio', data: btoa('RIFFwav') }] }] }));
-  const e4 = { ...speechEnv(), GEMINI_API_KEY: 'g', GOOGLE_TTS_KEY: undefined };
-  await withFetch(wav, async (calls) => {
-    const ids = [undefined, 'sarman', 'smokin', 'van', 'siyam', 'iran', 'british', 'toString', 'yok', 7];
-    for (const breed of ids) assert.equal((await handle(req('/tts', { l: 'tr', t: 'Kediler', cat: true, breed }), e4, null)).status, 200);
-    const s = calls.map((c) => c.body.input[0].content[0].annotations[0].style);
-    assert.equal(new Set(s.slice(2, 7)).size, 5);
-    assert.match(s[4], /chatty/); assert.match(s[6], /dignified/);
-    for (const x of s) assert.match(x, /never loud/);
-    for (const i of [1, 7, 8, 9]) assert.equal(s[i], s[0], String(ids[i]));
+await test('the cat speaks on the phone: an old app that still asks for its voice gets 503 and no quota is spent', async () => {
+  const e4 = { ...speechEnv(), GEMINI_API_KEY: 'g' };   // 503: that app then uses the phone's voice for half an hour
+  await withFetch(() => new Response('{}'), async (calls) => {
+    assert.equal((await handle(req('/tts', { l: 'tr', t: 'Merhaba', cat: true, breed: 'siyam' }), e4, null)).status, 503);
+    assert.equal(calls.length, 0); assert.deepEqual([...e4.kv.keys()], []);
   });
 });
 await test('server logs are on, but never the requests themselves (they carry the IP address the privacy page says is not kept)', () => {
   const toml = fs.readFileSync(new URL('./wrangler.toml', import.meta.url), 'utf8').replace(/\r/g, ''), logs = (toml.split('[observability.logs]\n')[1] || '').split('\n[')[0];
   assert.match(logs, /^enabled = true$/m); assert.match(logs, /^invocation_logs = false$/m);
-});
-await test('the cat: no key, too long, busy, and regions the free tier may not serve', async () => {
-  const cat = (e, t, country) => { const q = req('/tts', { l: 'tr', t, cat: true }); if (country) Object.defineProperty(q, 'cf', { value: { country } }); return handle(q, e, null); };
-  const e5 = { ...env, GEMINI_API_KEY: 'g' };
-  assert.equal((await cat(env, 'a')).status, 503);
-  assert.equal((await cat(e5, 'a'.repeat(701))).status, 400);
-  assert.equal((await cat(e5, 'a', 'DE')).status, 451);
-  assert.equal((await cat(e5, 'a', 'GB')).status, 451);
-  await withFetch(() => new Response('', { status: 429 }), async () => { assert.equal((await cat(e5, 'a', 'TR')).status, 429); });
-  await withFetch(() => new Response(JSON.stringify({ steps: [] })), async () => { assert.equal((await cat({ ...e5, GEMINI_PAID: '1' }, 'a', 'DE')).status, 502); });
 });
 
 // A stand-in for the streaming API: gives back the listed events.

@@ -579,14 +579,13 @@ async function underCap(env, chars) {
   } catch (e) { return false; }
 }
 async function tts(body, request, env, cors) {
+  if (body.cat === true) return json({ error: 'gone' }, 503, cors);   // asked only by apps older than rota-v127: 503 makes them use the phone's voice
   const l = typeof body.l === 'string' ? body.l : '', text = typeof body.t === 'string' ? body.t.trim() : '';
   if (!Object.hasOwn(TTS_VOICES, l)) return json({ error: 'no_voice' }, 404, cors);
   // Paywall: without a valid code only voice already kept (the emergency phrases) is served, so a script cannot
   // spend the shared speech quotas; the app then uses the phone's own voice.
   const paid = env.PAYWALL !== 'on' || (await licValid(env, request));
   if (paid && env.PAYWALL === 'on') paidBy.set(request, licCode(request.headers.get('X-License')));
-  if (body.cat === true && !paid) return json({ error: 'license' }, 402, cors);
-  if (body.cat === true) return catVoice(l, text, request, env, cors, ((breedOf(body.breed) || [''])[0]) + (Object.hasOwn(CAT_FEEL, body.f) ? CAT_FEEL[body.f] : ''));
   if (!text || text.length > TTS_MAX) return json({ error: 'bad_text' }, 400, cors);
   if (!env.GOOGLE_TTS_KEY) return json({ error: 'no_key' }, 503, cors);
   return cachedCall('tts/' + l + '/' + (await sha(text)), body.keep === true, request, env, cors, async () => {
@@ -606,55 +605,18 @@ async function tts(body, request, env, cors) {
   });
 }
 
-// ---------- The guide cat's answers: Gemini speech ----------
-// POST /tts { l, t, cat: true } -> audio/wav. Only text our own assistant wrote is read here, never what a visitor typed.
-// Key: wrangler secret put GEMINI_API_KEY (a key from aistudio.google.com). While the key is on the free tier
-// (GEMINI_PAID is not "1") Google's terms do not allow serving visitors in the EEA, the UK or Switzerland, so those get
-// 451 and the phone's own voice is used. The free tier may use the text to improve Google products (told in the app).
-const CAT_MAX = 700, CAT_MODEL = 'gemini-3.8-flash-lite-tts';
-// The feeling the app read in the words (f); anything else is the plain voice.
-const CAT_FEEL = { love: '; right now warm and tender, smiling, full of affection', excited: '; right now bright and delighted, a little quicker, happily excited', hungry: '; right now a little pleading and whiny, like a cat asking for food, slower' };
-// The six cats: [how it sounds, how it talks]. The app sends only the id; an unknown one changes nothing.
+// The six cats: how each one talks. The app sends only the id; an unknown one changes nothing.
 const CAT_BREED = {
-  sarman: ['', 'an orange street cat: playful, friendly, a food lover who notices nice smells'],
-  smokin: ['; a curious explorer, alert and neat, interested in every word', 'a tuxedo cat: a curious explorer, neat and polite, who likes old doors, corners and little stories'],
-  van: ['; proud and lively, clear and energetic', 'a white Van cat: proud and lively, who loves the sea, the shore and ferries'],
-  siyam: ['; a chatty cat with a thin, high voice, quick and eager for attention', 'a Siamese cat: chatty and affectionate, who loves company and likes to ask one short question back'],
-  iran: ['; very calm and slow, soft and sleepy', 'a Persian cat: calm, gentle and unhurried, who likes shade, tea and a good rest'],
-  british: ['; a dignified cat with a deep, full voice, slow and composed', 'a British Shorthair: dignified and composed, who says things in few words with a dry little smile']
+  sarman: 'an orange street cat: playful, friendly, a food lover who notices nice smells',
+  smokin: 'a tuxedo cat: a curious explorer, neat and polite, who likes old doors, corners and little stories',
+  van: 'a white Van cat: proud and lively, who loves the sea, the shore and ferries',
+  siyam: 'a Siamese cat: chatty and affectionate, who loves company and likes to ask one short question back',
+  iran: 'a Persian cat: calm, gentle and unhurried, who likes shade, tea and a good rest',
+  british: 'a British Shorthair: dignified and composed, who says things in few words with a dry little smile'
 };
 const breedOf = (id) => (Object.hasOwn(CAT_BREED, id) ? CAT_BREED[id] : null);
+// Where Google's terms do not allow the free tier to serve visitors (see aiClient).
 const NO_FREE = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH'.split(' '));
-async function catVoice(l, text, request, env, cors, feel) {
-  text = text.replace(/[<>|]/g, ' ').trim();                       // the model reads <tags> as acting directions
-  if (!text || text.length > CAT_MAX) return json({ error: 'bad_text' }, 400, cors);
-  if (!env.GEMINI_API_KEY) return json({ error: 'no_key' }, 503, cors);
-  if (env.GEMINI_PAID !== '1' && NO_FREE.has((request.cf && request.cf.country) || '')) return json({ error: 'region' }, 451, cors);
-  return cachedCall('cat/' + l, false, request, env, cors, async () => {
-    if (!(await paidToday(env, request, 'cat', 80))) return { status: 429, body: { error: 'limit' } };
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        model: env.CAT_TTS_MODEL || CAT_MODEL, store: false,
-        input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style: 'a friendly little house cat talking: playful, curious and gentle, a soft purr in the voice, unhurried, never loud' + feel }] }] }],
-        response_format: { type: 'audio' },   // a complete WAV, 24 kHz mono (a sample_rate here is refused)
-        generation_config: { speech_config: [{ voice: env.CAT_VOICE || 'Leda' }] }
-      })
-    });
-    if (!r.ok) {
-      // Google's own reason (which field, which limit, bad key). The text to speak is cut out in case it is quoted back.
-      let why = ''; try { const e = (await r.json()).error || {}; why = String(e.message || e.status || e.code || '').split(text).join('…').slice(0, 220); } catch { /* no reason given */ }
-      console.log(JSON.stringify({ path: '/tts', cat: true, error: r.status, why }));
-      return { status: r.status === 429 ? 429 : 502, body: { error: r.status === 429 ? 'busy' : 'upstream' } }; }
-    const d = await r.json();
-    const parts = (d.steps || []).filter((s) => s.type === 'model_output').flatMap((s) => s.content || []).filter((c) => c.type === 'audio' && c.data);
-    if (!parts.length) return { status: 502, body: { error: 'upstream' } };
-    const bytes = Uint8Array.from(atob(parts[parts.length - 1].data), (c) => c.charCodeAt(0));
-    console.log(JSON.stringify({ path: '/tts', cat: true, lang: l, chars: text.length }));
-    return { bytes: bytes.buffer, type: 'audio/wav' };
-  });
-}
 
 // ---------- Street routes: openrouteservice ----------
 // POST /route { m: 'foot'|'car', a: [lng, lat], b: [lng, lat] } -> { km, min, line: [[lng, lat], ...] } following real streets.
@@ -828,7 +790,7 @@ async function chat(body, env, client) {
       // Stable part first and cached: rules + the app's own data (same bytes for every user in this language).
       { type: 'text', text: CHAT_RULES + (guide ? '\n\n' + GUIDE_RULES : '') + '\n\nAPP DATA (JSON):\n' + data.text, cache_control: { type: 'ephemeral' } },
       // Changing part after the cache breakpoint.
-      { type: 'text', text: contextText(ctx) + (breed ? '\n\nYour character: you are ' + breed[1] + '. This changes only the manner of speaking. Facts, safety, length and every rule above stay the same. If the traveller seems hurt, lost or in danger, drop the character and be plain and helpful.' : '') + (details.length ? '\n\nDETAILS (JSON) of the places and markets that matter in this talk:\n' + JSON.stringify(details) : '') }
+      { type: 'text', text: contextText(ctx) + (breed ? '\n\nYour character: you are ' + breed + '. This changes only the manner of speaking. Facts, safety, length and every rule above stay the same. If the traveller seems hurt, lost or in danger, drop the character and be plain and helpful.' : '') + (details.length ? '\n\nDETAILS (JSON) of the places and markets that matter in this talk:\n' + JSON.stringify(details) : '') }
     ],
     messages
   });
