@@ -30,7 +30,9 @@
     '<path class="k-m0" d="M60 61 Q56 67 51 64 M60 61 Q64 67 69 64" stroke="#7A4A20" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse class="k-m1" cx="60" cy="67" rx="5.5" ry="4.5" fill="#8E2F2B"/><path class="k-m2" d="M52 66 q2 -3 4 0 t4 0 t4 0 t4 0" stroke="#7A4A20" stroke-width="2" fill="none" stroke-linecap="round"/>' +
     '<path d="M34 60 L16 57 M34 64 L16 67 M86 60 L104 57 M86 64 L104 67" stroke="#7A4A20" stroke-width="1.6" stroke-linecap="round"/></g>' +
     '<rect x="39" y="77" width="42" height="8" rx="4" fill="#1F48A8"/><circle cx="60" cy="86" r="5.5" fill="#F2C14E"/>' +
-    '<g class="k-arm"><path d="M84 92 Q104 70 93 36" fill="none" stroke="#E39A4F" stroke-width="13" stroke-linecap="round"/><ellipse cx="92" cy="33" rx="9" ry="8" fill="#F0B06C"/></g></g>' +
+    '<g class="k-arm"><path d="M84 92 Q104 70 93 36" fill="none" stroke="#E39A4F" stroke-width="13" stroke-linecap="round"/><ellipse cx="92" cy="33" rx="9" ry="8" fill="#F0B06C"/></g>' +
+    // The tail brought round to the front, over the eyes, for sleeping. The first line is its edge.
+    '<g class="k-wrap" fill="none" stroke-linecap="round"><path d="M96 118 C122 112 108 84 72 87 Q44 90 17 94" stroke="#000" stroke-opacity=".3" stroke-width="21"/><path d="M96 118 C122 112 108 84 72 87 Q44 90 17 94" stroke="#E39A4F" stroke-width="18"/></g></g>' +
     '<g class="k-bowl"><ellipse cx="60" cy="126" rx="20" ry="5" fill="#1F48A8"/><path d="M42 122 Q60 136 78 122Z" fill="#3E6AD4"/><path d="M52 119 q4 -5 8 0 q4 -5 8 0" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round"/></g>' +
     '<g class="k-zzz" fill="#1F48A8" font-family="sans-serif" font-weight="700"><text x="92" y="30" font-size="13">z</text><text x="101" y="19" font-size="16">z</text><text x="110" y="8" font-size="11">z</text></g>' +
     '<g class="k-love" fill="#E5484D"><path d="M16 34c-6-6 1-14 6-8 5-6 12 2 6 8l-6 6z"/><path d="M92 18c-5-5 1-11 5-6 4-5 10 1 5 6l-5 5z"/></g></svg>';
@@ -67,7 +69,7 @@
   function draw(id) {
     var b = BREEDS[id], s = SVG; if (!b) return s;
     var ear = function (x, y) { return 'L' + x + ' ' + y + ' '; }, dx = b.ear[0], top = b.ear[1];
-    [[/stroke="#E39A4F" stroke-width="10"/, 'stroke="' + b.tip + '" stroke-width="' + b.tail + '"'], [/22Z" fill="#E39A4F"/g, '22Z" fill="' + b.tip + '"'], [/ry="7" fill="#E39A4F"/g, 'ry="7" fill="' + b.paw + '"'],
+    [[/stroke="#E39A4F" stroke-width="10"/, 'stroke="' + b.tip + '" stroke-width="' + b.tail + '"'], [/stroke="#E39A4F" stroke-width="18"/, 'stroke="' + b.tip + '" stroke-width="18"'], [/22Z" fill="#E39A4F"/g, '22Z" fill="' + b.tip + '"'], [/ry="7" fill="#E39A4F"/g, 'ry="7" fill="' + b.paw + '"'],
       [/L25 4 /, ear(25 + dx, top)], [/L95 4 /, ear(95 - dx, top)], [/L30 13 /, ear(30 + dx, 13 + (top - 4) * .7)], [/L90 13 /, ear(90 - dx, 13 + (top - 4) * .7)],
       [/rx="31" ry="29"/, 'rx="' + b.body + '" ry="29"'], [/ry="22" fill="#FFF3E0"/, 'ry="22" fill="' + b.belly + '"'], [/ry="15" fill="#FFF3E0"/, 'ry="15" fill="' + b.face + '"'],
       [/<path d="M60 20 V32[^>]*>/, ''], [/#E39A4F/g, b.coat], [/#F0B06C/g, b.paw], [/#22313F/g, b.lid], [/#B9CF4A/, b.eye[0]], [/#B9CF4A/, b.eye[1]],
@@ -79,7 +81,7 @@
   // The cat as a picture (settings, share card): without the parts that only show while it moves or feels something.
   function still(id) {
     var d = document.createElement('div'); d.innerHTML = draw(id);
-    d.querySelectorAll('.k-ec,.k-eh,.k-m1,.k-m2,.k-arm,.k-zzz,.k-love,.k-bowl').forEach(function (n) { n.remove(); });
+    d.querySelectorAll('.k-ec,.k-eh,.k-m1,.k-m2,.k-arm,.k-wrap,.k-zzz,.k-love,.k-bowl').forEach(function (n) { n.remove(); });
     return d.innerHTML;
   }
 
@@ -94,17 +96,30 @@
     '#cat .k-tail{transform-origin:10% 95%;animation:kTail 2.6s ease-in-out infinite}#cat .k-body{transform-origin:50% 100%;animation:kBreath 3s ease-in-out infinite}' +
     '#cat .k-eo{transform-origin:50% 50%;animation:kBlink 4.6s infinite}#cat .k-head{transform-origin:50% 90%;transition:transform .35s}#cat .k-earl,#cat .k-earr{transform-origin:50% 100%}' +
     '#cat .k-all{transform-origin:50% 100%;transition:transform .35s}#cat .k-pup{transition:transform .25s}' +
+    // Poses use transform only. Chrome does not paint translate, scale or rotate on an SVG part whose transform is animated.
+    // A pose is the transform; its own small movement (--p at both ends) starts when the part has arrived.
+    '#cat .k-body,#cat .k-head,#cat .k-pawl,#cat .k-pawr,#cat .k-tail,#cat .k-body>ellipse,#cat .k-all>rect,#cat .k-all>circle{transition:transform .5s ease-in-out,opacity .3s}' +
+    '#cat .k-wrap{opacity:0;pointer-events:none;transition:opacity .3s}#cat .k-wrap path{stroke-dasharray:140;stroke-dashoffset:140}' +
     '#cat.sleep .k-eo,#cat.purr .k-eo{opacity:0;animation:none}#cat.sleep .k-ec,#cat.purr .k-eh,#cat.joy .k-eh{opacity:1}#cat.joy .k-eo{opacity:0;animation:none}' +
-    '#cat.sleep .k-all{transform:scale(1.08,.82)}#cat.sleep .k-head{transform:translateY(10px) rotate(-8deg)}#cat.sleep .k-zzz{opacity:1;animation:kFloat 2.2s ease-in-out infinite}' +
+    // Asleep: rolled up in a ball, the tail comes round and covers the eyes.
+    '#cat.sleep .k-body,#cat.nap .k-body{transform:scale(1.32,.68);animation:kBall 3.4s ease-in-out .5s infinite}#cat.sleep .k-head,#cat.nap .k-head{transform:translate(-12px,40px) rotate(-6deg)}#cat.sleep .k-tail,#cat.nap .k-tail,#cat.sleep .k-pawl,#cat.nap .k-pawl,#cat.sleep .k-pawr,#cat.nap .k-pawr,#cat.sleep .k-all>rect,#cat.nap .k-all>rect,#cat.sleep .k-all>circle,#cat.nap .k-all>circle{opacity:0}' +
+    '#cat.sleep .k-wrap,#cat.nap .k-wrap{opacity:1;transform-origin:90% 100%;animation:kTip 3.6s ease-in-out 1.8s infinite}#cat.sleep .k-wrap path,#cat.nap .k-wrap path{stroke-dashoffset:0;transition:stroke-dashoffset 1.1s ease-in-out .5s}#cat.nap .k-eo{opacity:0;animation:none}#cat.nap .k-ec{opacity:1}' +
+    '#cat.sleep .k-zzz,#cat.nap .k-zzz{opacity:1;animation:kFloat 2.2s ease-in-out infinite}#cat.sleep .k-zzz text,#cat.nap .k-zzz text{transform:translateY(26px)}@keyframes kBall{0%,100%{transform:scale(1.32,.68)}50%{transform:scale(1.34,.72)}}@keyframes kTip{0%,60%,100%{transform:none}72%{transform:rotate(1.6deg)}84%{transform:rotate(-1deg)}}' +
+    // Stretching: front paws out, head down, the back and the tail up, and a yawn.
+    '#cat.stretch .k-body{transform:translateY(-40px);animation:none}#cat.stretch .k-body>ellipse:nth-of-type(n+2){opacity:0}#cat.stretch .k-head,#cat.stretch .k-all>rect,#cat.stretch .k-all>circle{transform:translateY(26px)}#cat.stretch .k-tail{--p:translate(-14px,-68px) rotate(-20deg);--q:rotate(9deg);transform:var(--p);animation:kPose .7s ease-in-out .5s infinite alternate}' +
+    '#cat.stretch .k-pawl{--p:translate(-12px,42px) scale(1.2,1.5);--q:translate(-1px,-3px)}#cat.stretch .k-pawr{--p:translate(12px,42px) scale(1.2,1.5);--q:translate(1px,-3px)}#cat.stretch .k-pawl,#cat.stretch .k-pawr{transform:var(--p);animation:kPose .6s ease-in-out .5s infinite alternate}#cat.stretch .k-pawr{animation-delay:1.1s}@keyframes kPose{from{transform:var(--p)}to{transform:var(--p) var(--q)}}' +
+    '#cat.stretch .k-eo,#cat.stretch .k-m0{opacity:0;animation:none}#cat.stretch .k-ec,#cat.stretch .k-m1{opacity:1}#cat .k-m1{transform-origin:50% 0;transition:transform .5s .3s}#cat.stretch .k-m1{transform:scale(1.7,2.2)}' +
     '#cat.purr svg{animation:kPurr .12s linear infinite}#cat.purr .k-love{opacity:1;animation:kFloat 1.2s ease-in-out infinite}' +
     '#cat.talk .k-m0{opacity:0}#cat.talk .k-m1{opacity:1;transform-origin:50% 50%;animation:kMouth .26s ease-in-out infinite alternate}#cat.talk .k-head{animation:kNod 1.1s ease-in-out infinite}' +
     '#cat.listen .k-all{transform:rotate(-9deg) scale(1.1)}#cat.listen .k-head{transform:rotate(-7deg)}#cat.listen .k-arm{opacity:1}#cat.listen .k-pawr{opacity:0}#cat.listen .k-earr{animation:kEar .7s ease-in-out infinite}#cat.listen .k-tail{animation-duration:1.1s}' +
     '#cat.think .k-head{transform:rotate(10deg)}#cat.think .k-pup{transform:translate(2px,-3px)}' +
-    '#cat.lick .k-pawl{animation:kLick .5s ease-in-out infinite alternate;transform-origin:50% 100%}#cat.lick .k-head{transform:translateY(5px) rotate(-6deg)}#cat.look .k-pup{animation:kLook 1.8s ease-in-out}#cat.ear .k-earl,#cat.ear .k-earr{animation:kEar .35s ease-in-out 3}#cat.stretch .k-all{animation:kStretch 1.3s ease-in-out}' +
+    // Washing: the paw is licked, then rubbed over the ear and the cheek.
+    '#cat.lick .k-arm{opacity:1;transform-origin:5% 100%;animation:kWash 2.6s ease-in-out infinite}#cat.lick .k-pawr{opacity:0}#cat.lick .k-head{transform:translateY(4px) rotate(5deg)}#cat.lick .k-eo{opacity:0;animation:none}#cat.lick .k-eh{opacity:1}@keyframes kWash{0%,16%,32%,100%{transform:rotate(-40deg) scale(.62)}8%,24%{transform:rotate(-37deg) scale(.7)}46%,72%{transform:rotate(-4deg)}59%,85%{transform:rotate(-20deg) scale(.82)}}' +
+    '#cat.look .k-pup{animation:kLook 1.8s ease-in-out}#cat.ear .k-earl,#cat.ear .k-earr{animation:kEar .35s ease-in-out 3}' +
     '@keyframes kTail{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(12deg)}}@keyframes kBreath{50%{transform:scale(1.02,1.035)}}@keyframes kBlink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}' +
     '@keyframes kFloat{0%{transform:translateY(4px);opacity:.2}60%{opacity:1}100%{transform:translateY(-8px);opacity:0}}@keyframes kPurr{0%{transform:translateX(-.8px)}100%{transform:translateX(.8px)}}' +
     '@keyframes kMouth{from{transform:scaleY(.35)}to{transform:scaleY(1.15)}}@keyframes kNod{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(1px)}}@keyframes kEar{50%{transform:rotate(14deg)}}' +
-    '@keyframes kLick{from{transform:translateY(0)}to{transform:translateY(-24px)}}@keyframes kLook{0%,100%{transform:none}25%{transform:translateX(-4px)}65%{transform:translateX(3px)}}@keyframes kStretch{40%{transform:scale(1.18,.84)}70%{transform:scale(.94,1.1)}}' +
+    '@keyframes kLook{0%,100%{transform:none}25%{transform:translateX(-4px)}65%{transform:translateX(3px)}}' +
     '@media (prefers-reduced-motion:reduce){#cat *{animation:none!important;transition:none!important}}' +
     // Curious: head tilted, one ear up. Wow: big eyes, open mouth, a hop. Sad: ears down, half-closed eyes, wobbly mouth.
     '#cat.curious .k-head{transform:rotate(-11deg);transform-origin:50% 85%;transition:transform .35s}#cat.curious .k-earr{transform:rotate(16deg);transform-origin:10% 100%}' +
@@ -121,8 +136,9 @@
     '#cat.walk .k-all{animation:kSway .5s ease-in-out infinite alternate}#cat.walk .k-head{transform:translateX(calc(var(--dir,1)*4px)) rotate(calc(var(--dir,1)*4deg))}#cat.walk .k-pup{transform:translateX(calc(var(--dir,1)*2.5px))}' +
     '#cat.walk .k-pawl,#cat.walk .k-pawr,#cat.roll .k-pawl,#cat.roll .k-pawr{animation:kStep .25s ease-in-out infinite alternate}#cat.walk .k-pawr,#cat.roll .k-pawr{animation-delay:-.25s}#cat.walk .k-tail{animation-duration:1s}' +
     '#cat.roll .k-all{transform-origin:50% 60%;animation:kRoll 2.4s ease-in-out}#cat.roll .k-eo{opacity:0;animation:none}#cat.roll .k-eh{opacity:1}' +
-    '#cat.lie .k-all,#cat.nap .k-all{transform:scale(1.16,.74)}#cat.lie .k-head,#cat.nap .k-head{transform:translateY(17px) scale(.95,1.2)}#cat.lie .k-all>rect,#cat.lie .k-all>circle,#cat.nap .k-all>rect,#cat.nap .k-all>circle{transform:translateY(17px)}#cat.lie .k-tail,#cat.nap .k-tail{animation-duration:5s}' +
-    '#cat.nap .k-eo{opacity:0;animation:none}#cat.nap .k-ec{opacity:1}#cat.nap .k-zzz{opacity:1;animation:kFloat 2.2s ease-in-out infinite}' +
+    // Lying: chest on the ground, slow blinks; one front leg goes out to the side and comes back.
+    '#cat.lie .k-body{transform:scale(1.3,.66);animation:kChest 3.6s ease-in-out .5s infinite}#cat.lie .k-head,#cat.lie .k-all>rect,#cat.lie .k-all>circle{transform:translateY(24px)}#cat.lie .k-tail{--p:translate(8px,4px) rotate(24deg);--q:rotate(16deg);transform:var(--p);animation:kPose 1.9s ease-in-out .5s infinite alternate}#cat.lie .k-pawl{transform:scale(.9,1.2)}#cat.lie .k-pawr{animation:kLeg 9s ease-in-out}#cat.lie .k-eo{animation:kSlow 4.5s ease-in-out infinite}' +
+    '@keyframes kChest{0%,100%{transform:scale(1.3,.66)}50%{transform:scale(1.31,.69)}}@keyframes kLeg{0%,15%,72%,100%{transform:none}28%,60%{transform:translate(18px,3px) scale(2,.8)}44%{transform:translate(21px,3px) scale(2.1,.75)}}@keyframes kSlow{0%,40%,80%,100%{transform:none}55%,65%{transform:scaleY(.08)}}' +
     '@keyframes kSway{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(-2px)}}@keyframes kStep{to{transform:translateY(-7px)}}@keyframes kRoll{0%{transform:none}35%,60%{transform:rotate(calc(var(--dir,1)*180deg))}100%{transform:rotate(calc(var(--dir,1)*360deg))}}';
 
   function el(tag, id, html) { var e = document.createElement(tag); e.id = id; e.innerHTML = html || ''; document.body.appendChild(e); return e; }
@@ -211,9 +227,10 @@
     // The face relaxes after a while.
     clearTimeout(feelTimer); if (f) feelTimer = setTimeout(function () { box.classList.remove('f-hungry', 'f-love', 'f-excited'); }, 9000);
   }
-  function brief(m, ms) { set(m); setTimeout(function () { if (mood === m) set(''); }, ms); }
+  var briefTimer = null;   // one timer: an earlier one would cut the same move short when it is made again
+  function brief(m, ms) { set(m); clearTimeout(briefTimer); briefTimer = setTimeout(function () { if (mood === m) set(''); }, ms); }
   // One thing the cat does by itself. Nothing when the phone asks for less motion.
-  var LASTS = { lick: 2600, look: 1900, ear: 1200, stretch: 1400, roll: 2400, lie: 9000, nap: 13000 };
+  var LASTS = { lick: 5200, look: 1900, ear: 1200, stretch: 2800, roll: 2400, lie: 9000, nap: 13000 };
   function act(name) {
     if (calm) return;
     var home = spot(slot);
@@ -1442,6 +1459,6 @@
       var hi = line('hello_' + breed()); if (hi && prefs.on) { show(hi); playLine(hi); keepLines(); } },
     prefs: prefs, relabel: relabel, place: function () { if (box) settle(); }, packRow: packRow, review: function (id) { return game.review(id); }, saveReview: function (id, r) { game.saveReview(id, r); }, basket: function () { game.basket(); },
     toggle: function (k, v) { prefs[k] = v; savePrefs(); if (k === 'sound' && !v) { hush(); purr(false); rest(); } if (k === 'on' && !v && !panel.hidden) close(); settle(); },
-    _: { ready: function () { return !!LINES; }, pack: pack, chatter: chatter, save: keepLines, act: act, temper: function (id) { return TEMPER[id]; }, hop: hop, mew: mew, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }
+    _: { ready: function () { return !!LINES; }, moods: MOODS, pack: pack, chatter: chatter, save: keepLines, act: act, temper: function (id) { return TEMPER[id]; }, hop: hop, mew: mew, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }
   };
 })();
