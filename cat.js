@@ -260,7 +260,7 @@
   function packTry(n) { try { if (n === 0) localStorage.removeItem('rota-voice-try'); else localStorage.setItem('rota-voice-try', String(n)); } catch (e) {} }
   function packTries() { try { return Number(localStorage.getItem('rota-voice-try')) || 0; } catch (e) { return 0; } }
   function packSet(s, p) { pack.state = s; pack.p = p || 0; packDraw(); }
-  // The site moved from /istanbul-rota/ to /aigato/ on the same origin. A pack saved before the move is moved file by
+  // The site moved to /aigato/ on the same origin. A pack saved before the move is moved file by
   // file (copy, then drop the old one, so it is never stored twice), pack.json last; a cut-off move goes on next start.
   function packMove(c) {
     var here = full('voice/pack.json');

@@ -268,7 +268,7 @@ test('kaynak: ?src=qr-<otel> yalnız "src-qr" olarak sayılıyor, adres temizlen
   assert.equal(await js('return location.search'), '?lang=tr');
 });
 
-// The site moved from /istanbul-rota/ to /aigato/ on the same origin: a map saved under the old address is reused, not downloaded again.
+// The site moved to /aigato/ on the same origin: a map saved under the old address is reused, not downloaded again.
 const mapKeys = () => js('return (await (await caches.open("rota-map-v1")).keys()).map((r) => new URL(r.url).pathname)');
 async function keysSettle(want, ms = 15000, keys = mapKeys) {
   let k;
@@ -279,7 +279,7 @@ test('harita: eski adresteki kayıt yeni adrese taşınır', async () => {
   await js(`const c = await caches.open('rota-map-v1');
     const res = await fetch('maps/istanbul.pmtiles');
     await c.delete(new URL('maps/istanbul.pmtiles', location.href).href);
-    await c.put(location.origin + '/istanbul-rota/maps/istanbul.pmtiles', res);`);
+    await c.put(location.origin + '/eski-adres/maps/istanbul.pmtiles', res);`);
   await open(BASE);
   await until('mapFile !== null', 30000);
   assert.deepEqual(await keysSettle(['/maps/istanbul.pmtiles']), ['/maps/istanbul.pmtiles']);
@@ -287,7 +287,7 @@ test('harita: eski adresteki kayıt yeni adrese taşınır', async () => {
 test('harita: bozuk eski kayıt taşınmaz', async () => {
   await js(`const c = await caches.open('rota-map-v1');
     for (const r of await c.keys()) await c.delete(r);
-    await c.put(location.origin + '/istanbul-rota/maps/istanbul.pmtiles', new Response(new Blob(['x'])));`);
+    await c.put(location.origin + '/eski-adres/maps/istanbul.pmtiles', new Response(new Blob(['x'])));`);
   await open(BASE);
   assert.deepEqual(await keysSettle([]), []);
   assert.equal(await js('return mapFile'), null);
@@ -297,7 +297,7 @@ const voiceKeys = () => js('return (await (await caches.open("rota-voice-v1")).k
 test('ses paketi: eski adresteki paket yeni adrese taşınır', async () => {
   await js(`const c = await caches.open('rota-voice-v1');
     for (const r of await c.keys()) await c.delete(r);
-    const old = location.origin + '/istanbul-rota/';
+    const old = location.origin + '/eski-adres/';
     await c.put(old + 'voice/model.bin', new Response('abc'));
     await c.put(old + 'voice/pack.json', new Response(JSON.stringify({ v: 99, files: [['voice/model.bin', 3, 'x']] })));`);
   await open(BASE);
