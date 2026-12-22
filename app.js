@@ -3915,7 +3915,7 @@ function onPhraseInput(e) {
 // Google Maps Embed API key for the 360° street view. A browser key is public by design: in Google Cloud limit it to the
 // Maps Embed API and to this site's address. Empty: only the link to Google Maps is shown.
 var SV_KEY = '';
-var ASSIST_URL = 'https://istanbul-rota-asistan.istanbul-rota.workers.dev';
+var ASSIST_URL = 'https://aigato.aigato.workers.dev';
 var ASSIST_COOLDOWN_MS = 4000;
 var TR_LANGS = [
   { c: 'en', tr: 'İngilizce', en: 'English', n: 'English' }, { c: 'ar', tr: 'Arapça', en: 'Arabic', n: 'العربية' },

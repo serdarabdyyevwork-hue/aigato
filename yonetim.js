@@ -1,6 +1,6 @@
 // Admin page logic (kept out of yonetim.html so its security policy can forbid inline scripts).
 // Same server as the app (app.js → ASSIST_URL).
-var SERVER = 'https://istanbul-rota-asistan.istanbul-rota.workers.dev';
+var SERVER = 'https://aigato.aigato.workers.dev';
 var items = [], cursor = null, seen = 0;
 function $(id) { return document.getElementById(id); }
 function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

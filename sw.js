@@ -210,7 +210,7 @@ self.addEventListener('notificationclick', (event) => {
   }));
 });
 // The browser may replace the subscription; tell the Worker the new address, or the tips stop without a sign.
-const ASSIST = 'https://istanbul-rota-asistan.istanbul-rota.workers.dev';
+const ASSIST = 'https://aigato.aigato.workers.dev';
 const tellWorker = (path, sub) => fetch(ASSIST + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
 self.addEventListener('pushsubscriptionchange', (event) => {
   const old = event.oldSubscription;
