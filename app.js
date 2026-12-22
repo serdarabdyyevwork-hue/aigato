@@ -2605,8 +2605,9 @@ function planBy(kind) {
 var WAY_NAMES = { walk: 'wWalk', rail: 'wRail', mix: 'wMix', bus: 'wBusM', mini: 'wMini', taxi: 'wTaxi', car: 'wCar', moto: 'wMoto', ferry: 'wFerry', air: 'wAir' };
 // Only the place (public) goes to the taxi app; the pickup is "my location", filled in by the app itself.
 var BITAKSI = 'https://www.bitaksi.com/';
+// /looking opens Uber's phone app, or its web page with the destination filled in. The older /ul/ link lost the destination there.
 function uberUrl(p) {
-  return 'https://m.uber.com/ul/?action=setPickup&pickup=my_location' + (p ? '&dropoff%5Blatitude%5D=' + p.lat + '&dropoff%5Blongitude%5D=' + p.lng + '&dropoff%5Bnickname%5D=' + encodeURIComponent(tx(p.name)) : '');
+  return 'https://m.uber.com/looking?pickup=my_location' + (p ? '&drop%5B0%5D=' + encodeURIComponent(JSON.stringify({ latitude: p.lat, longitude: p.lng, addressLine1: tx(p.name) })) : '');
 }
 function taxiApps(p) {
   var f = DATA.fares.taxi;

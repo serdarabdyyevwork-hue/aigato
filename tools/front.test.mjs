@@ -673,12 +673,22 @@ test('kedi anlar: yer adı geçen başka soruya yol tarifi vermez', async () => 
   await openAsk();
   for (const q of ["Ayasofya'ya gitmek istiyorum ne giymeliyim", "Ayasofya'ya gideceğim bilet lazım mı", "Galata Kulesi'ne gitmek istiyorum saat kaçta kapanıyor", "Topkapı Sarayı kaçta açılıyor"]) assert.ok((await sayTo(q)).ai.startsWith(q), q);
 });
+// /looking is the path Uber's phone app is registered for (m.uber.com/.well-known) and the web page that keeps the destination.
+test('Uber düğmesi hedefi dolu açar', async () => {
+  await openAsk();
+  const dest = (u) => { const x = new URL(u); assert.equal(x.origin + x.pathname, 'https://m.uber.com/looking'); assert.equal(x.searchParams.get('pickup'), 'my_location'); return JSON.parse(x.searchParams.get('drop[0]')); };
+  const name = `Kafe "A&B" 'ılık' قهوة #1`;
+  const href = await js(`const d = document.createElement('div'); d.innerHTML = taxiApps(place(extraPlace({ name: ${JSON.stringify(name)}, lat: 41.0369, lng: 28.985 }))); return d.querySelector('a').href`);
+  assert.deepEqual(dest(href), { latitude: 41.0369, longitude: 28.985, addressLine1: name });
+  await sayTo('taksi çağırmak istiyorum'); await sayTo('Kadıköy'); await js(`_opened.length = 0; [...document.querySelectorAll('#cat-panel button')].find((x) => x.textContent.includes('Uber')).click()`);
+  const d = dest((await js('return _opened'))[0]); assert.match(d.addressLine1, /Kadıköy/); assert.ok(Math.abs(d.latitude - 40.99) < 0.03 && Math.abs(d.longitude - 29.02) < 0.03, JSON.stringify(d));
+});
 test('kedi anlar: taksi çağırma ve taksi ücreti', async () => {
   await openAsk();
   for (const q of ['taksi çağırmak istiyorum', 'bana bir taksi çağır', 'taksi lazım']) {
     const r = await sayTo(q); assert.equal(r.ai, '', q); assert.ok(r.c.some((x) => x.includes('Uber')) && r.c.some((x) => x.includes('BiTaksi')), q + ': ' + r.c);
   }
-  await js(`[...document.querySelectorAll('#cat-panel button')].find((x) => x.textContent.includes('Uber')).click()`); assert.match((await js('return _opened'))[0], /^https:\/\/m\.uber\.com\/ul\/\?action=setPickup&pickup=my_location$/);
+  await js(`[...document.querySelectorAll('#cat-panel button')].find((x) => x.textContent.includes('Uber')).click()`); assert.match((await js('return _opened'))[0], /^https:\/\/m\.uber\.com\/looking\?pickup=my_location$/);
   await sayTo('taksi çağırmak istiyorum'); let r = await sayTo('Kadıköy'); assert.equal(r.ai, ''); assert.equal(r.mode, 'taxi');         // the place it asked for
   assert.ok(r.c.some((x) => x.includes('Uber')), 'taksi yolunda çağırma düğmesi yok'); r = await sayTo('Kadıköy'); assert.ok(r.ai, 'tek başına yer adı sonradan da taksi sayıldı');
   r = await sayTo('taksi ne kadar tutar'); assert.equal(r.ai, ''); assert.ok(r.c.some((x) => x.includes('Uber')));
