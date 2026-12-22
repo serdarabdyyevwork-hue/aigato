@@ -179,15 +179,6 @@
   "fr": "Pas d’internet pour l’instant, mais ton plan et ta carte marchent.",
   "es": "Ahora no hay internet, pero tu plan y tu mapa funcionan."
  },
- "pet": {
-  "tr": "Mırr, çok hoşuma gitti!",
-  "en": "Purr, I liked that a lot!",
-  "ru": "Мурр, мне очень понравилось!",
-  "de": "Schnurr, das hat mir gefallen!",
-  "ar": "خرخر، أعجبني ذلك كثيرًا!",
-  "fr": "Ronron, j’ai adoré !",
-  "es": "¡Prrr, me gustó mucho!"
- },
  "wake": {
   "tr": "Uyandım! Devam edelim mi?",
   "en": "I am awake! Shall we go on?",
@@ -214,5 +205,275 @@
   "ar": "حسنًا، سأرسم الطريق الآن.",
   "fr": "D’accord, je trace le chemin.",
   "es": "Vale, ahora dibujo el camino."
+ },
+ "hello_sarman": {
+  "tr": "Merhaba, ben Sarman! Bu sokakları patimin içi gibi bilirim.",
+  "en": "Hi, I am the ginger one! I know these streets like my own paw.",
+  "ru": "Привет, я Рыжий! Эти улицы я знаю как свою лапу.",
+  "de": "Hallo, ich bin die rote Tigerkatze! Diese Straßen kenne ich wie meine Pfote.",
+  "ar": "مرحبًا، أنا القط البرتقالي! أعرف هذه الشوارع جيدًا.",
+  "fr": "Salut, moi c'est le tigré roux ! Je connais ces rues comme ma patte.",
+  "es": "¡Hola, soy el naranja! Conozco estas calles como mi patita."
+ },
+ "pet_sarman": {
+  "tr": "Mırr, tam orası! Biraz daha, lütfen.",
+  "en": "Purr, right there! A little more, please.",
+  "ru": "Мурр, вот тут! Ещё чуть-чуть, пожалуйста.",
+  "de": "Mrr, genau da! Noch ein bisschen, bitte.",
+  "ar": "مررر، هنا تمامًا! قليلًا بعد من فضلك.",
+  "fr": "Mrr, juste là ! Encore un peu, s'il te plaît.",
+  "es": "Mrr, ¡justo ahí! Un poquito más, por favor."
+ },
+ "talk1_sarman": {
+  "tr": "Buralarda bir balıkçı var mı acaba? Burnuma güzel bir koku geldi.",
+  "en": "Is there a fishmonger around here? I smell something nice.",
+  "ru": "Интересно, есть ли тут рыбная лавка? Так вкусно пахнет.",
+  "de": "Gibt es hier wohl einen Fischhändler? Es riecht so gut.",
+  "ar": "هل يوجد بائع سمك هنا؟ أشم رائحة طيبة.",
+  "fr": "Il y a un poissonnier par ici ? Ça sent bon.",
+  "es": "¿Habrá una pescadería por aquí? Huele muy bien."
+ },
+ "talk2_sarman": {
+  "tr": "Güneşli bir duvar bulsak, üstünde ne güzel oturulur.",
+  "en": "If we found a sunny wall, it would be lovely to sit on it.",
+  "ru": "Найти бы солнечную стену и посидеть на ней.",
+  "de": "Eine sonnige Mauer wäre jetzt schön zum Sitzen.",
+  "ar": "ليتنا نجد جدارًا مشمسًا نجلس عليه.",
+  "fr": "Un petit mur au soleil, ce serait parfait pour s'asseoir.",
+  "es": "Un murito al sol sería perfecto para sentarse."
+ },
+ "talk3_sarman": {
+  "tr": "Hadi bir yere gidelim! Nereyi merak ediyorsun?",
+  "en": "Let's go somewhere! What are you curious about?",
+  "ru": "Пойдём куда-нибудь! Что тебе интересно?",
+  "de": "Lass uns irgendwohin gehen! Was macht dich neugierig?",
+  "ar": "هيا نذهب إلى مكان ما! ماذا تحب أن ترى؟",
+  "fr": "Allons quelque part ! Qu'est-ce qui te rend curieux ?",
+  "es": "¡Vamos a algún sitio! ¿Qué te gustaría ver?"
+ },
+ "hello_smokin": {
+  "tr": "Merhaba, ben Smokin. Takımımı giydim, keşfe hazırım.",
+  "en": "Hello, I am Tuxedo. Suit on, ready to explore.",
+  "ru": "Привет, я Смокинг. Костюм надет, пора исследовать город.",
+  "de": "Hallo, ich bin die Smoking-Katze. Der Anzug sitzt, wir können los.",
+  "ar": "مرحبًا، أنا قط السموكن. ارتديت بدلتي وأنا جاهز للاستكشاف.",
+  "fr": "Bonjour, je suis Smoking. Mon costume est mis, partons explorer.",
+  "es": "Hola, soy Esmoquin. Traje puesto, listo para explorar."
+ },
+ "pet_smokin": {
+  "tr": "Mırr. Papyonum bozulmasın ama, devam et.",
+  "en": "Purr. Mind my bow tie, but do go on.",
+  "ru": "Мурр. Только бабочку не помни. Продолжай.",
+  "de": "Mrr. Pass auf meine Fliege auf, aber mach weiter.",
+  "ar": "مررر. انتبه لربطة عنقي، لكن تابع.",
+  "fr": "Mrr. Attention à mon nœud papillon, mais continue.",
+  "es": "Mrr. Cuidado con mi pajarita, pero sigue."
+ },
+ "talk1_smokin": {
+  "tr": "Şu köşenin arkasında ne var acaba? Bakmadan duramam.",
+  "en": "What is behind that corner? I simply have to look.",
+  "ru": "Что там за углом? Не могу не заглянуть.",
+  "de": "Was ist wohl hinter dieser Ecke? Ich muss einfach nachsehen.",
+  "ar": "ماذا يوجد خلف تلك الزاوية؟ لا بد أن أنظر.",
+  "fr": "Qu'y a-t-il au coin de la rue ? Il faut que je regarde.",
+  "es": "¿Qué habrá detrás de esa esquina? Tengo que mirar."
+ },
+ "talk2_smokin": {
+  "tr": "Haritada bilmediğin bir semte dokun, birlikte keşfedelim.",
+  "en": "Tap a part of town you do not know, and we will explore it together.",
+  "ru": "Выбери на карте незнакомый район, изучим его вместе.",
+  "de": "Tippe auf ein Viertel, das du nicht kennst. Wir entdecken es zusammen.",
+  "ar": "اختر على الخريطة حيًا لا تعرفه، ولنكتشفه معًا.",
+  "fr": "Touche un quartier que tu ne connais pas, on le découvre ensemble.",
+  "es": "Toca un barrio que no conozcas y lo descubrimos juntos."
+ },
+ "talk3_smokin": {
+  "tr": "Eski bir kapı görünce hep arkasını merak ederim.",
+  "en": "Whenever I see an old door, I wonder what is behind it.",
+  "ru": "Когда вижу старую дверь, всегда гадаю, что за ней.",
+  "de": "Wenn ich eine alte Tür sehe, frage ich mich immer, was dahinter ist.",
+  "ar": "كلما رأيت بابًا قديمًا تساءلت عما وراءه.",
+  "fr": "Quand je vois une vieille porte, je me demande toujours ce qu'elle cache.",
+  "es": "Cuando veo una puerta antigua, siempre me pregunto qué hay detrás."
+ },
+ "hello_van": {
+  "tr": "Merhaba, ben Van kedisi. Bir gözüm denizde, bir gözüm sende.",
+  "en": "Hello, I am the Van cat. One eye on the sea, one eye on you.",
+  "ru": "Привет, я ванский кот. Один глаз на море, другой на тебя.",
+  "de": "Hallo, ich bin die Van-Katze. Ein Auge aufs Meer, eins auf dich.",
+  "ar": "مرحبًا، أنا قط وان. عين على البحر وعين عليك.",
+  "fr": "Bonjour, je suis le chat de Van. Un œil sur la mer, un œil sur toi.",
+  "es": "Hola, soy el gato de Van. Un ojo en el mar y otro en ti."
+ },
+ "pet_van": {
+  "tr": "Mırr. Beyaz tüylerime iyi bak, olur mu?",
+  "en": "Purr. Take good care of my white fur, will you?",
+  "ru": "Мурр. Береги мою белую шёрстку, ладно?",
+  "de": "Mrr. Pass gut auf mein weißes Fell auf, ja?",
+  "ar": "مررر. اعتن بفروي الأبيض، حسنًا؟",
+  "fr": "Mrr. Prends soin de mon poil blanc, d'accord ?",
+  "es": "Mrr. Cuida bien mi pelo blanco, ¿vale?"
+ },
+ "talk1_van": {
+  "tr": "Deniz kokusu alıyorum. Bir vapura binsek mi?",
+  "en": "I can smell the sea. Shall we take a ferry?",
+  "ru": "Пахнет морем. Может, сядем на паром?",
+  "de": "Ich rieche das Meer. Nehmen wir eine Fähre?",
+  "ar": "أشم رائحة البحر. هل نركب العبّارة؟",
+  "fr": "Je sens la mer. On prend un ferry ?",
+  "es": "Huelo el mar. ¿Tomamos un ferry?"
+ },
+ "talk2_van": {
+  "tr": "Hep oturacak mıyız? Hadi, biraz hareket edelim.",
+  "en": "Are we going to sit all day? Come on, let's move a little.",
+  "ru": "Мы так и будем сидеть? Давай немного подвигаемся.",
+  "de": "Bleiben wir den ganzen Tag sitzen? Komm, bewegen wir uns ein bisschen.",
+  "ar": "هل سنبقى جالسين؟ هيا نتحرك قليلًا.",
+  "fr": "On va rester assis toute la journée ? Allez, bougeons un peu.",
+  "es": "¿Vamos a estar sentados todo el día? Venga, movámonos un poco."
+ },
+ "talk3_van": {
+  "tr": "Kıyıdan suya bakmayı çok severim. Sen de sever misin?",
+  "en": "I love looking at the water from the shore. Do you?",
+  "ru": "Люблю смотреть на воду с берега. А ты?",
+  "de": "Ich schaue so gern vom Ufer aufs Wasser. Du auch?",
+  "ar": "أحب النظر إلى الماء من الشاطئ. وأنت؟",
+  "fr": "J'adore regarder l'eau depuis la rive. Et toi ?",
+  "es": "Me encanta mirar el agua desde la orilla. ¿Y a ti?"
+ },
+ "hello_siyam": {
+  "tr": "Merhaba, ben Siyam! Konuşmayı çok severim, sen de anlat.",
+  "en": "Hello, I am Siamese! I love to talk. Tell me something too.",
+  "ru": "Привет, я сиамский кот! Обожаю болтать, расскажи и ты.",
+  "de": "Hallo, ich bin die Siamkatze! Ich rede so gern. Erzähl du auch was.",
+  "ar": "مرحبًا، أنا القط السيامي! أحب الكلام كثيرًا، حدثني أنت أيضًا.",
+  "fr": "Bonjour, je suis le siamois ! J'adore bavarder. Raconte, toi aussi.",
+  "es": "¡Hola, soy el siamés! Me encanta charlar. Cuéntame tú también."
+ },
+ "pet_siyam": {
+  "tr": "Mırr, nihayet! Ne zaman seveceksin diye bekliyordum.",
+  "en": "Purr, at last! I was waiting for that.",
+  "ru": "Мурр, наконец-то! Я так этого ждал.",
+  "de": "Mrr, endlich! Darauf habe ich gewartet.",
+  "ar": "مررر، أخيرًا! كنت أنتظر ذلك.",
+  "fr": "Mrr, enfin ! J'attendais ça.",
+  "es": "Mrr, ¡por fin! Lo estaba esperando."
+ },
+ "talk1_siyam": {
+  "tr": "Sustun, bir şey mi oldu? Bana İstanbul'u sorabilirsin.",
+  "en": "You went quiet. Is something wrong? You can ask me about Istanbul.",
+  "ru": "Ты молчишь. Что-то случилось? Спроси меня о Стамбуле.",
+  "de": "Du bist so still. Ist etwas? Frag mich ruhig etwas über Istanbul.",
+  "ar": "لماذا سكتّ؟ يمكنك أن تسألني عن إسطنبول.",
+  "fr": "Tu ne dis plus rien. Tout va bien ? Pose-moi une question sur Istanbul.",
+  "es": "Te has quedado callado. ¿Pasa algo? Pregúntame por Estambul."
+ },
+ "talk2_siyam": {
+  "tr": "Biliyor musun, seninle gezmeyi çok seviyorum.",
+  "en": "You know what? I love exploring with you.",
+  "ru": "Знаешь, мне очень нравится гулять с тобой.",
+  "de": "Weißt du was? Ich bin so gern mit dir unterwegs.",
+  "ar": "أتعلم؟ أحب التجول معك كثيرًا.",
+  "fr": "Tu sais quoi ? J'adore me promener avec toi.",
+  "es": "¿Sabes qué? Me encanta pasear contigo."
+ },
+ "talk3_siyam": {
+  "tr": "Bugün neler yapıyoruz? Hepsini duymak istiyorum.",
+  "en": "What are we doing today? I want to hear all of it.",
+  "ru": "Что мы делаем сегодня? Хочу услышать всё.",
+  "de": "Was machen wir heute? Ich will alles hören.",
+  "ar": "ماذا سنفعل اليوم؟ أريد أن أسمع كل شيء.",
+  "fr": "Qu'est-ce qu'on fait aujourd'hui ? Je veux tout savoir.",
+  "es": "¿Qué hacemos hoy? Quiero oírlo todo."
+ },
+ "hello_iran": {
+  "tr": "Merhaba, ben İran kedisi. Acele etmeyelim, tadını çıkaralım.",
+  "en": "Hello, I am the Persian. Let's not rush, let's enjoy it.",
+  "ru": "Привет, я персидский кот. Не будем спешить, насладимся.",
+  "de": "Hallo, ich bin die Perserkatze. Keine Eile, genießen wir es.",
+  "ar": "مرحبًا، أنا القط الفارسي. لا داعي للعجلة، فلنستمتع.",
+  "fr": "Bonjour, je suis le persan. Ne nous pressons pas, profitons.",
+  "es": "Hola, soy el persa. Sin prisas, a disfrutar."
+ },
+ "pet_iran": {
+  "tr": "Mırr. Ne kadar yumuşak bir el. Uykum geldi.",
+  "en": "Purr. Such a gentle hand. I am getting sleepy.",
+  "ru": "Мурр. Какая нежная рука. Меня клонит в сон.",
+  "de": "Mrr. So eine sanfte Hand. Ich werde müde.",
+  "ar": "مررر. يا لها من يد ناعمة. أشعر بالنعاس.",
+  "fr": "Mrr. Quelle main douce. J'ai sommeil.",
+  "es": "Mrr. Qué mano tan suave. Me entra sueño."
+ },
+ "talk1_iran": {
+  "tr": "Bir bank, biraz gölge, bir bardak çay. Daha ne olsun?",
+  "en": "A bench, a little shade, a glass of tea. What more could we want?",
+  "ru": "Скамейка, немного тени, стакан чая. Что ещё нужно?",
+  "de": "Eine Bank, etwas Schatten, ein Glas Tee. Was will man mehr?",
+  "ar": "مقعد وقليل من الظل وكأس شاي. ماذا نريد أكثر؟",
+  "fr": "Un banc, un peu d'ombre, un verre de thé. Que demander de plus ?",
+  "es": "Un banco, un poco de sombra, un vaso de té. ¿Qué más se puede pedir?"
+ },
+ "talk2_iran": {
+  "tr": "Yorulduysan dinlenelim. Şehir bir yere kaçmıyor.",
+  "en": "If you are tired, let's rest. The city is not going anywhere.",
+  "ru": "Если ты устал, отдохнём. Город никуда не денется.",
+  "de": "Wenn du müde bist, ruhen wir uns aus. Die Stadt läuft nicht weg.",
+  "ar": "إن تعبت فلنسترح. المدينة لن تهرب.",
+  "fr": "Si tu es fatigué, reposons-nous. La ville ne va pas s'envoler.",
+  "es": "Si estás cansado, descansemos. La ciudad no se va a ir."
+ },
+ "talk3_iran": {
+  "tr": "Sessiz bir bahçe biliyor musun? Orada kestirmek isterdim.",
+  "en": "Do you know a quiet garden? I would love a nap there.",
+  "ru": "Знаешь тихий сад? Хорошо бы там вздремнуть.",
+  "de": "Kennst du einen stillen Garten? Dort würde ich gern ein Nickerchen machen.",
+  "ar": "هل تعرف حديقة هادئة؟ أود أن أغفو هناك.",
+  "fr": "Tu connais un jardin tranquille ? J'y ferais bien une sieste.",
+  "es": "¿Conoces un jardín tranquilo? Me echaría una siesta allí."
+ },
+ "hello_british": {
+  "tr": "Merhaba, ben British. Az konuşurum, ama yanındayım.",
+  "en": "Good day, I am the British Shorthair. I say little, but I am right here.",
+  "ru": "Добрый день, я британский кот. Говорю мало, но я рядом.",
+  "de": "Guten Tag, ich bin die Britisch Kurzhaar. Ich rede wenig, aber ich bin da.",
+  "ar": "مرحبًا، أنا القط البريطاني. أتكلم قليلًا، لكنني بقربك.",
+  "fr": "Bonjour, je suis le British Shorthair. Je parle peu, mais je suis là.",
+  "es": "Buenas, soy el británico. Hablo poco, pero estoy aquí."
+ },
+ "pet_british": {
+  "tr": "Mırr. Fena değil.",
+  "en": "Purr. Not bad.",
+  "ru": "Мурр. Неплохо.",
+  "de": "Mrr. Nicht schlecht.",
+  "ar": "مررر. لا بأس.",
+  "fr": "Mrr. Pas mal.",
+  "es": "Mrr. Nada mal."
+ },
+ "talk1_british": {
+  "tr": "Buradan manzara yeterince iyi.",
+  "en": "The view is quite good enough from here.",
+  "ru": "Отсюда вид вполне хорош.",
+  "de": "Die Aussicht ist von hier aus gut genug.",
+  "ar": "المنظر من هنا جيد بما يكفي.",
+  "fr": "La vue est bien assez belle d'ici.",
+  "es": "La vista desde aquí es más que suficiente."
+ },
+ "talk2_british": {
+  "tr": "Plan yapmak iyidir. Sonra oturup bakarız.",
+  "en": "A plan is a good thing. Then we can sit and look.",
+  "ru": "План это хорошо. А потом посидим и посмотрим.",
+  "de": "Ein Plan ist gut. Danach setzen wir uns und schauen.",
+  "ar": "التخطيط جيد. ثم نجلس وننظر.",
+  "fr": "Un plan, c'est bien. Ensuite, on s'assoit et on regarde.",
+  "es": "Un plan está bien. Luego nos sentamos y miramos."
+ },
+ "talk3_british": {
+  "tr": "Sakin bir sokak, sakin bir gün. Güzel.",
+  "en": "A quiet street, a quiet day. Lovely.",
+  "ru": "Тихая улица, тихий день. Хорошо.",
+  "de": "Eine ruhige Straße, ein ruhiger Tag. Schön.",
+  "ar": "شارع هادئ ويوم هادئ. جميل.",
+  "fr": "Une rue calme, une journée calme. C'est bien.",
+  "es": "Una calle tranquila, un día tranquilo. Qué bien."
  }
 }

@@ -481,6 +481,19 @@ await test('the cat: Gemini reads its answers; nothing is stored; the key is in 
     assert.doesNotMatch(calls[2].body.input[0].content[0].annotations[0].style, /right now|function/);
   });
 });
+await test('the cat: each breed has its own voice style; an unknown breed sounds as before', async () => {
+  const wav = () => new Response(JSON.stringify({ steps: [{ type: 'model_output', content: [{ type: 'audio', data: btoa('RIFFwav') }] }] }));
+  const e4 = { ...speechEnv(), GEMINI_API_KEY: 'g', GOOGLE_TTS_KEY: undefined };
+  await withFetch(wav, async (calls) => {
+    const ids = [undefined, 'sarman', 'smokin', 'van', 'siyam', 'iran', 'british', 'toString', 'yok', 7];
+    for (const breed of ids) assert.equal((await handle(req('/tts', { l: 'tr', t: 'Kediler', cat: true, breed }), e4, null)).status, 200);
+    const s = calls.map((c) => c.body.input[0].content[0].annotations[0].style);
+    assert.equal(new Set(s.slice(2, 7)).size, 5);
+    assert.match(s[4], /chatty/); assert.match(s[6], /dignified/);
+    for (const x of s) assert.match(x, /never loud/);
+    for (const i of [1, 7, 8, 9]) assert.equal(s[i], s[0], String(ids[i]));
+  });
+});
 await test('the cat: no key, too long, busy, and regions the free tier may not serve', async () => {
   const cat = (e, t, country) => { const q = req('/tts', { l: 'tr', t, cat: true }); if (country) Object.defineProperty(q, 'cf', { value: { country } }); return handle(q, e, null); };
   const e5 = { ...env, GEMINI_API_KEY: 'g' };
@@ -511,6 +524,14 @@ await test('the guide cat streams text and tool calls, and has the tools and the
   assert.match(c.calls[0].system[0].text, /NEVER say how to get somewhere yourself/);
   assert.match(c.calls[0].system[1].text, /ayasofya 300\./);
   assert.doesNotMatch(c.calls[0].system[1].text, /BAD/);
+});
+await test('the guide cat: the breed changes only the manner, outside the cached part', async () => {
+  const sys = async (body) => { const c = streamClient([{ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: {} }]); await (await handle(req('/chat', body), env, c)).text(); return c.calls[0].system; };
+  const plain = await sys(guideBody), british = await sys({ ...guideBody, breed: 'british' });
+  assert.equal(british[0].text, plain[0].text);
+  assert.match(british[1].text, /few words/); assert.match(british[1].text, /only the manner/i); assert.match(british[1].text, /hurt, lost or in danger/);
+  for (const breed of ['constructor', 'yok', 7]) assert.equal((await sys({ ...guideBody, breed }))[1].text, plain[1].text, String(breed));
+  assert.equal((await sys({ ...guideBody, guide: undefined, stream: undefined, breed: 'british' }))[1].text, plain[1].text);   // the plain assistant is no cat
 });
 await test('the guide cat: a failure, a refusal and a restart in the middle are told; the plain chat has no tools', async () => {
   assert.deepEqual(await lines(await handle(req('/chat', guideBody), env, streamClient([new Error('x')]))), [{ err: 'upstream' }]);
