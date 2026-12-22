@@ -54,13 +54,14 @@
       back: '<ellipse cx="60" cy="56" rx="42" ry="26" fill="#8794A6"/>' }
   };
   // How each cat spends its time. pace: smaller is livelier (shorter rests, quicker walk); acts: one is drawn at random, so a repeated one is likelier.
+  // tone: its voice (1 is the voice as recorded, higher is thinner and quicker). every: minutes between its own remarks.
   var TEMPER = {
-    sarman: { pace: 1, acts: 'walk walk walk hop hop roll roll lie nap lick look ear stretch'.split(' ') },
-    smokin: { pace: .85, acts: 'walk walk walk walk hop hop look look look ear ear roll lick stretch lie'.split(' ') },
-    van: { pace: .7, acts: 'hop hop hop walk walk walk walk roll look ear stretch lick'.split(' ') },
-    siyam: { pace: .85, acts: 'walk walk walk hop roll roll look look ear ear lick stretch lie'.split(' ') },
-    iran: { pace: 1.5, acts: 'nap nap nap nap lie lie lie lick lick look stretch walk'.split(' ') },
-    british: { pace: 1.6, acts: 'lie lie lie lie nap nap look look ear lick walk'.split(' ') }
+    sarman: { pace: 1, tone: 1, every: 8, acts: 'walk walk walk hop hop roll roll lie nap lick look ear stretch'.split(' ') },
+    smokin: { pace: .85, tone: 0.97, every: 9, acts: 'walk walk walk walk hop hop look look look ear ear roll lick stretch lie'.split(' ') },
+    van: { pace: .7, tone: 1.05, every: 7, acts: 'hop hop hop walk walk walk walk roll look ear stretch lick'.split(' ') },
+    siyam: { pace: .85, tone: 1.1, every: 5, acts: 'walk walk walk hop roll roll look look ear ear lick stretch lie'.split(' ') },
+    iran: { pace: 1.5, tone: 0.94, every: 14, acts: 'nap nap nap nap lie lie lie lick lick look stretch walk'.split(' ') },
+    british: { pace: 1.6, tone: 0.88, every: 20, acts: 'lie lie lie lie nap nap look look ear lick walk'.split(' ') }
   };
   function breed() { return typeof prefs.breed === 'string' && Object.prototype.hasOwnProperty.call(BREEDS, prefs.breed) ? prefs.breed : 'sarman'; }
   function draw(id) {
@@ -233,6 +234,14 @@
 
   // ---------- Sounds ----------
   var audio = null, actx = null, purrStop = null, talkTurn = 0;
+  function tone() { return TEMPER[breed()].tone; }
+  // Every voice plays here. The cat's tone is the speed, and the pitch goes with it, so a recorded line, the voice
+  // pack and the server's voice all sound like the same cat. A new src resets the speed to the default one.
+  function load(src) {
+    if (!audio) audio = new Audio();
+    audio.preservesPitch = audio.webkitPreservesPitch = false;
+    audio.defaultPlaybackRate = tone(); audio.src = src; audio.playbackRate = tone();
+  }
   function purr(on) {
     if (!on) { if (purrStop) { purrStop(); purrStop = null; } return; }
     if (purrStop || !prefs.sound) return;
@@ -241,7 +250,7 @@
       if (!live || !buf) { if (live) purrStop = null; return; }
       var src = actx.createBufferSource(), g = actx.createGain();
       // MP3 adds a little silence at both ends: loop only the middle, so the purr never stops for a moment.
-      src.buffer = buf; src.loop = true; src.loopStart = 0.06; src.loopEnd = buf.duration - 0.06;
+      src.buffer = buf; src.playbackRate.value = tone(); src.loop = true; src.loopStart = 0.06; src.loopEnd = buf.duration - 0.06;
       g.gain.value = 0.45; src.connect(g); g.connect(soft()); src.start(0, 0.06);
       purrStop = function () { g.gain.setTargetAtTime(0, actx.currentTime, .15); setTimeout(function () { try { src.stop(); } catch (e) {} }, 700); };
     });
@@ -275,9 +284,9 @@
     return sound('purr').then(function (buf) {
       if (!buf) return;
       var src = actx.createBufferSource(), g = actx.createGain(), t0 = actx.currentTime, len = 0.75;
-      src.buffer = buf; src.connect(g); g.connect(soft());
+      src.buffer = buf; src.playbackRate.value = tone(); src.connect(g); g.connect(soft());
       g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.7, t0 + 0.2); g.gain.linearRampToValueAtTime(0, t0 + len);
-      src.start(t0, 0.3, len);
+      src.start(t0, 0.3, len * tone());
       return new Promise(function (ok) { setTimeout(ok, len * 1000 + 100); });
     });
   }
@@ -285,7 +294,7 @@
   // the pitch rising then falling, a gentle start and a slow fade. Quiet on purpose; a little different each time.
   // ctx/out are given so a test can render it offline.
   function mew(ctx, out, t0) {
-    var k = 0.92 + Math.random() * 0.16, d = 0.52, o = ctx.createOscillator(), v = ctx.createOscillator(), vg = ctx.createGain(), env = ctx.createGain();
+    var k = (0.92 + Math.random() * 0.16) * tone(), d = 0.52, o = ctx.createOscillator(), v = ctx.createOscillator(), vg = ctx.createGain(), env = ctx.createGain();
     o.type = 'sawtooth';
     o.frequency.setValueAtTime(560 * k, t0); o.frequency.linearRampToValueAtTime(820 * k, t0 + 0.16); o.frequency.exponentialRampToValueAtTime(560 * k, t0 + d);
     v.frequency.value = 6; vg.gain.value = 9 * k; v.connect(vg); vg.connect(o.frequency);      // a slight living wobble
@@ -325,8 +334,7 @@
     filler = false;
     var turn = ++talkTurn, over = false, done = function () { if (over || turn !== talkTurn) return; over = true; if (mood === 'talk') set(''); if (then) then(); };
     if (!prefs.sound) { setTimeout(done, 1200); return; }
-    if (!audio) audio = new Audio();
-    audio.src = 'audio/cat/' + lang + '/' + audioName(text) + '.mp3';
+    load('audio/cat/' + lang + '/' + audioName(text) + '.mp3');
     audio.onended = done; audio.onerror = done;
     var p = audio.play();
     set('talk');
@@ -469,8 +477,7 @@
       // A slow phone: begin when two pieces are ready, so there is no long gap after the first.
       if (!j.played && !j.over && j.rt > 0.95 && j.q.length < 2) return;
       var url = playing = j.q.shift(), past = false, next = function () { if (past) return; past = true; URL.revokeObjectURL(url); playing = null; if (turn === talkTurn) { if (!j.q.length && !j.over && mood === 'talk') set('think'); j.pump(); } };
-      if (!audio) audio = new Audio();
-      audio.src = url; audio.onended = next; audio.onerror = next;
+      load(url); audio.onended = next; audio.onerror = next;
       set('talk'); status(''); j.played = true;
       var p = audio.play();
       // Sound refused (no tap yet): stop here instead of failing once per sentence.
@@ -486,9 +493,8 @@
   var filler = false;
   function fill(id) {
     var text = line(id); if (!text || !prefs.sound) return;
-    if (!audio) audio = new Audio();
     var over = function () { if (filler !== over) return; filler = false; if (mood === 'talk') set('think'); if (job) job.pump(); };
-    filler = over; audio.src = 'audio/cat/' + lang + '/' + audioName(text) + '.mp3'; audio.onended = over; audio.onerror = over;
+    filler = over; load('audio/cat/' + lang + '/' + audioName(text) + '.mp3'); audio.onended = over; audio.onerror = over;
     set('talk');
     var p = audio.play(); if (p && p.catch) p.catch(over);
     setTimeout(over, 4500);
@@ -519,12 +525,11 @@
     if (!ASSIST_URL || !navigator.onLine || Date.now() < serverOff || !licOk()) { speakPhone(text, then); return; }   // cat voice is paid
     var turn = ++talkTurn, plain = text.replace(/[*_#`]/g, '').slice(0, 690);
     set('think'); status('catThinking');
-    serverPost('/tts', { l: lang, t: plain, cat: true, f: feeling }, 25000).then(function (r) { return r.blob(); }).then(function (b) {
+    serverPost('/tts', { l: lang, t: plain, cat: true, f: feeling, breed: breed() }, 25000).then(function (r) { return r.blob(); }).then(function (b) {
       if (turn !== talkTurn) return;
       status('');
       var url = URL.createObjectURL(b), done = function () { URL.revokeObjectURL(url); if (turn !== talkTurn) return; if (mood === 'talk') set(''); if (then) then(); };
-      if (!audio) audio = new Audio();
-      audio.src = url; audio.onended = done; audio.onerror = function () { if (turn === talkTurn) speakPhone(text, then); };
+      load(url); audio.onended = done; audio.onerror = function () { if (turn === talkTurn) speakPhone(text, then); };
       set('talk');
       return audio.play().catch(function () { if (turn === talkTurn) speakPhone(text, then); });
     }).catch(function (e) {
@@ -552,8 +557,8 @@
       if (i >= parts.length) { done(); return; }
       var u = new SpeechSynthesisUtterance(parts[i++]);
       u.lang = v ? v.lang : (VOICE_TAGS[lang] || lang); if (v) u.voice = v;
-      var tone = { excited: [1.32, 1.05], love: [1.25, .9], hungry: [1.15, .85] }[feeling] || [1.2, .95];
-      u.pitch = tone[0]; u.rate = tone[1]; u.volume = .9; u.onend = next; u.onerror = next;
+      var how = { excited: [1.32, 1.05], love: [1.25, .9], hungry: [1.15, .85] }[feeling] || [1.2, .95];
+      u.pitch = how[0] * tone(); u.rate = how[1] * tone(); u.volume = .9; u.onend = next; u.onerror = next;
       speechSynthesis.speak(u);
     })();
   }
@@ -572,6 +577,24 @@
     if (!panel.hidden || (!force && (Date.now() - lastAuto < 15000 || mood === 'sleep' || mood === 'listen'))) return;
     lastAuto = Date.now(); busyTill = Date.now() + 8000;
     show(text); playLine(text);
+    return true;
+  }
+  // Now and then a remark of its own, never the same one twice in a row. Not while leading, in a talk or over a question.
+  var chatAt = Date.now(), chatNo = 0;
+  function chatter(now) {
+    if (now - chatAt < TEMPER[breed()].every * 60000 || trip.on || tour || mood || document.hidden || asking()) return false;
+    chatNo = (chatNo + 1 + Math.floor(Math.random() * 2)) % 3;
+    if (!tell('talk' + (chatNo + 1) + '_' + breed())) return false;
+    chatAt = now;
+    return true;
+  }
+  // Save this language's recordings for offline use, quietly: the shared lines and the chosen cat's own.
+  function keepLines() {
+    if (!LINES || !navigator.onLine || !prefs.on || !prefs.sound) return;
+    Object.keys(LINES).forEach(function (k) {
+      var own = k.split('_')[1];
+      if ((!own || own === breed()) && line(k)) fetch('audio/cat/' + lang + '/' + audioName(line(k)) + '.mp3').catch(function () {});
+    });
   }
   // A question with Yes / No under it (like "shall I make you a route?"). At most one every 4 minutes, never over a
   // conversation, and not while leading somewhere unless it belongs to the walk (force). No answer: it folds away.
@@ -824,7 +847,7 @@
       if (!voice) { voice = speakLocal(null, done); if (!voice) { live = false; return; } }
       voice.add(rest.slice(0, cut)); spoken += cut;
     }
-    askStream({ messages: history, context: asstContext(), stream: true, guide: true }, function (o) {
+    askStream({ messages: history, context: asstContext(), stream: true, guide: true, breed: breed() }, function (o) {
       if (o.act) { acts.push(o); return; }
       if (o.reset) { all = ''; spoken = 0; return; }
       all += o.t || '';
@@ -1096,7 +1119,7 @@
       clearTimeout(held); var d = down; down = null;
       // A touch only counts as a user gesture when the finger lifts: sound that was not allowed yet starts now.
       if (actx && actx.state !== 'running') actx.resume().catch(function () {});
-      if (d.stroke) { calmTimer = setTimeout(function () { purr(false); if (mood === 'purr') { set(''); if (panel.hidden && once('pet', 20000)) tell('pet', true); } }, 900); return; }
+      if (d.stroke) { calmTimer = setTimeout(function () { purr(false); if (mood === 'purr') { set(''); if (panel.hidden && once('pet', 20000)) tell('pet_' + breed(), true); } }, 900); return; }
       if (d.slept) { busyTill = Date.now() + 14000; sleepTimer = setTimeout(function () { if (mood === 'sleep') { set(''); tell('wake', true); } }, 9000); return; }
       if (e.type === 'pointerup') { if (panel.hidden) { sfx('mew'); open(); } else if (panel.classList.contains('mini')) grow(); else micTap(); }
     };
@@ -1328,11 +1351,10 @@
     // Leaving the app: the mic stops, but a sentence already spoken goes on to its end (the phone plays it like music).
     document.addEventListener('visibilitychange', function () { if (document.hidden) { stopMic(); purr(false); } });
     fetch('data/cat.json').then(function (r) { return r.json(); }).then(function (d) {
-      LINES = d; idle(); setInterval(nudge, 30000);
+      LINES = d; idle(); setInterval(function () { nudge(); chatter(Date.now()); }, 30000);
       var first = true; try { first = !localStorage.getItem('rota-cat-met'); localStorage.setItem('rota-cat-met', '1'); } catch (e) {}
       setTimeout(function () { if (first && !document.body.classList.contains('onb')) tell('hello', true); }, 1500);   // the tour greets instead
-      // Save this language's recordings for offline use, quietly.
-      setTimeout(function () { if (navigator.onLine && prefs.on && prefs.sound) Object.keys(d).forEach(function (k) { if (d[k][lang]) fetch('audio/cat/' + lang + '/' + audioName(d[k][lang]) + '.mp3').catch(function () {}); }); }, 9000);
+      setTimeout(keepLines, 9000);
     }).catch(function () {});
   }
   window.RotaCat = {
@@ -1341,9 +1363,10 @@
     talk: function (text) { if (!box || !prefs.on || !text) return; show(text, 8000); speakFree(text); },
     breeds: Object.keys(BREEDS), breed: breed, draw: draw, still: still,
     // Only what is inside .k-all changes: the touch listeners and its label stay.
-    pick: function (id) { prefs.breed = id; savePrefs(); if (!box) return; var d = document.createElement('div'); d.innerHTML = draw(breed()); box.querySelector('.k-all').innerHTML = d.querySelector('.k-all').innerHTML; },
+    pick: function (id) { prefs.breed = id; savePrefs(); if (!box) return; var d = document.createElement('div'); d.innerHTML = draw(breed()); box.querySelector('.k-all').innerHTML = d.querySelector('.k-all').innerHTML;
+      var hi = line('hello_' + breed()); if (hi && prefs.on) { show(hi); playLine(hi); keepLines(); } },
     prefs: prefs, relabel: relabel, place: function () { if (box) settle(); }, packRow: packRow, review: function (id) { return game.review(id); }, saveReview: function (id, r) { game.saveReview(id, r); }, basket: function () { game.basket(); },
     toggle: function (k, v) { prefs[k] = v; savePrefs(); if (k === 'sound' && !v) { hush(); purr(false); rest(); } if (k === 'on' && !v && !panel.hidden) close(); settle(); },
-    _: { act: act, temper: function (id) { return TEMPER[id]; }, hop: hop, mew: mew, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }
+    _: { ready: function () { return !!LINES; }, chatter: chatter, save: keepLines, voiceOnServer: speakServer, act: act, temper: function (id) { return TEMPER[id]; }, hop: hop, mew: mew, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }
   };
 })();

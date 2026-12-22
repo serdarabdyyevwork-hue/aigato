@@ -56,6 +56,14 @@ Dayanak: Salonen ve ark. 2019 (Finlandiya, 5.726 kedi) ile Takeuchi ve Mori 2009
 - **Hareketi azalt:** telefonda açıksa kedi kendiliğinden hareket etmez. Kilo görünümü sabit olduğu için kalır.
 - Hareket stilleri `CSS` dışında ayrı bir metinde durur, tanıtım sayfası değişmez.
 
+## 3. aşama
+
+- **Ses tonu:** Temel ses tek kalır, `TEMPER` içindeki `tone` çalma hızını belirler: Siyam ince ve çabuk (1.10), British tok ve ağır (0.88). Kayıt, ses paketi, sunucu sesi, telefon sesi, miyav ve mırlama aynı tonu kullanır; bir kedi her yolda aynı kedi gibi duyulur.
+- **Kendi cümleleri:** Her kedinin 5 cümlesi var (`hello`, `pet`, `talk1` ile `talk3`), 7 dilde, `data/cat.json` içinde. Hepsi önceden kaydedilir: internetsiz çalışır, ses kotası harcamaz. Telefon yalnızca seçili kedinin kayıtlarını indirir.
+- **Ne zaman konuşur:** Ayarlarda seçilince kendini tanıtır, okşanınca kendi cümlesini söyler, arada kendiliğinden konuşur (`every`, dakika: Siyam 5, British 20). Gezi modunda ve sohbet açıkken kendiliğinden konuşmaz.
+- **Sunucu:** `/tts` ve `/chat` isteğine `breed` eklenir. Bilinmeyen değer yok sayılır. Kişilik yalnızca üslubu değiştirir, bilgi ve güvenlik kuralları aynı kalır, zor durumda hiç kullanılmaz. Kişilik önbelleğe alınan kısmın dışındadır.
+- Uygulama eski sunucuyla, sunucu eski uygulamayla çalışır. Sahibi sunucuyu birleşmeden sonra deploy eder.
+
 ### Yapılmayacaklar
 
 Kilit açma, puanla kazanma, satın alma, kediye ad verme, birden çok kedi.

@@ -428,6 +428,78 @@ test('kedi kilosu: yedikçe tombullaşır, yürüdükçe incelir, kayıtta kalı
   assert.ok(L.length >= 2 && L.every((x) => ['tr', 'en', 'ru', 'de', 'ar', 'fr', 'es'].every((l) => x[l])));
 });
 
+// ---------- Cat voices ----------
+// Every sound the player starts: which file, how fast, and whether the pitch follows the speed.
+const listen = () => js(`window._played = []; HTMLMediaElement.prototype.play = function () { _played.push({ src: this.src, rate: this.playbackRate, keep: this.preservesPitch }); setTimeout(() => this.onended && this.onended(), 30); return Promise.resolve(); }`);
+const CATLINES = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/cat.json'), 'utf8'));
+const fileOf = (id, l = 'tr') => js(`return audioName(${JSON.stringify(CATLINES[id][l])})`);
+async function openTalker(breed, q) {
+  await openCat(breed, q); await js('const p = JSON.parse(localStorage.getItem("rota-cat")); p.sound = true; localStorage.setItem("rota-cat", JSON.stringify(p))');
+  await open(BASE + '?lang=tr&' + q + 'b'); await until('document.querySelector("#cat .k-all") && RotaCat._.ready()'); await listen();
+}
+test('kedi sesi: her türün kendi tonu, kayıtlı cümlede duyulur', async () => {
+  const tone = await js('return Object.fromEntries(RotaCat.breeds.map((b) => [b, RotaCat._.temper(b).tone]))');
+  assert.equal(new Set(Object.values(tone)).size, 6); assert.equal(tone.sarman, 1); assert.ok(tone.siyam > 1 && tone.british < tone.iran && tone.iran < 1);
+  for (const b of Object.values(tone)) assert.ok(b >= 0.85 && b <= 1.15);
+  for (const b of ['british', 'siyam']) {
+    await openTalker(b, 'v' + b); await js('RotaCat.on("start")');
+    const p = (await js('return _played'))[0];
+    assert.equal(p.rate, tone[b]); assert.equal(p.keep, false); assert.ok(p.src.includes(await fileOf('start')));
+  }
+});
+test('kedi sesi: seçilince kendini tanıtır, okşanınca kendi cümlesini söyler', async () => {
+  await openTalker('sarman', 'w1');
+  await js('location.hash = "#ayarlar"; show(); setSheet("full"); document.querySelector("[data-breed=van]").click()');
+  let p = await js('return _played'); assert.equal(p.length, 1); assert.ok(p[0].src.includes(await fileOf('hello_van')), p[0].src);
+  await js('RotaCat.toggle("sound", false); _played.length = 0; document.querySelector("[data-breed=iran]").click()'); assert.equal(await js('return _played.length'), 0, 'ses kapalıyken konuştu');
+  await openTalker('siyam', 'w2');
+  const c = await js('const r = document.querySelector("#cat .k-all").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }');
+  const mouse = (type, x) => page('Input.dispatchMouseEvent', { type, x, y: c.y, button: 'left', buttons: 1, clickCount: 1 });
+  await mouse('mousePressed', c.x); for (const d of [15, -15, 15, -15]) await mouse('mouseMoved', c.x + d); await mouse('mouseReleased', c.x);
+  const want = await fileOf('pet_siyam'); await until(`_played.some((x) => x.src.includes('${want}'))`, 4000);
+});
+test('kedi sesi: arada kendi cümlesini söyler, gezide ve sohbette susar', async () => {
+  await openTalker('siyam', 'w3');
+  const every = await js('return Object.fromEntries(RotaCat.breeds.map((b) => [b, RotaCat._.temper(b).every]))');
+  assert.ok(every.siyam >= 4 && Object.entries(every).every(([b, m]) => b === 'siyam' || m > every.siyam) && every.british === Math.max(...Object.values(every)));
+  assert.equal(await js('return RotaCat._.chatter(Date.now())'), false, 'süre dolmadan konuştu');
+  const later = 'Date.now() + 3600000';
+  await js('trip.on = true'); assert.equal(await js(`return RotaCat._.chatter(${later})`), false, 'gezide konuştu'); await js('trip.on = false');
+  await js('RotaCat._.set("")'); assert.equal(await js(`return RotaCat._.chatter(${later})`), true);
+  const said = (await js('return _played'))[0].src, own = await Promise.all([1, 2, 3].map((n) => fileOf(`talk${n}_siyam`)));
+  assert.ok(own.some((f) => said.includes(f)), said);
+  await js('RotaCat.ask(null)'); assert.equal(await js('return RotaCat._.chatter(Date.now() + 9e6)'), false, 'sohbet açıkken konuştu');
+});
+test('kedi sesi: her cümle 7 dilde yazılı ve kayıtlı', async () => {
+  const LANGS7 = ['tr', 'en', 'ru', 'de', 'ar', 'fr', 'es'], missing = [];
+  for (const b of BREEDS) for (const k of ['hello', 'pet', 'talk1', 'talk2', 'talk3']) assert.ok(CATLINES[k + '_' + b], k + '_' + b);
+  for (const [id, x] of Object.entries(CATLINES)) for (const l of LANGS7) {
+    assert.ok(x[l], id + ' ' + l);
+    const f = path.join(ROOT, 'audio/cat', l, (await fileOf(id, l)) + '.mp3');
+    if (!fs.existsSync(f) || fs.statSync(f).size < 3000) missing.push(l + ' ' + id);
+  }
+  assert.deepEqual(missing, []);
+});
+test('kedi sesi: tür sunucuya gider, yalnızca seçili kedinin kayıtları iner', async () => {
+  await openTalker('british', 'w4');
+  const r = await js(`const sent = [], f0 = window.fetch; window.fetch = function (u, o) { sent.push({ u: String(u && u.url || u), b: o && o.body }); return Promise.reject(new Error('Failed to fetch')); };
+    await RotaCat._.save(); try { RotaCat._.voiceOnServer('Merhaba'); } catch (e) {} RotaCat.ask(null); const i = document.querySelector('#cat-panel input'); i.value = 'Ne yapalım?'; document.querySelector('#cat-panel form').requestSubmit();
+    await new Promise((r) => setTimeout(r, 600)); window.fetch = f0; return sent`);
+  const files = r.filter((x) => x.u.includes('audio/cat/')).map((x) => x.u);
+  assert.ok(files.some((u) => u.includes('audio/cat/tr/')));
+  for (const [id, want] of [['hello_british', true], ['talk3_british', true], ['hello', true], ['hello_van', false], ['pet_siyam', false]]) { const n = await fileOf(id); assert.equal(files.some((u) => u.includes(n)), want, id); }
+  const post = (p) => r.filter((x) => x.u.endsWith(p)).map((x) => JSON.parse(x.b))[0];
+  assert.equal(post('/tts').breed, 'british'); assert.equal(post('/chat').breed, 'british');
+});
+
+// The network is off here, but the page rule (CSP) is checked before it: a blocked address raises the event.
+test('ses paketi: sayfanın güvenlik kuralı paketteki her adrese izin verir', async () => {
+  const urls = JSON.parse(fs.readFileSync(path.join(ROOT, 'voice/pack.json'), 'utf8')).files.map((f) => f[0]).filter((u) => /^https:/.test(u));
+  assert.ok(urls.length);
+  await open(BASE + '?csp');
+  assert.deepEqual(await js(`const v = []; document.addEventListener('securitypolicyviolation', (e) => v.push(e.blockedURI)); for (const u of ${JSON.stringify([...urls, 'https://example.com/x'])}) await fetch(u).catch(() => {}); await new Promise((r) => setTimeout(r, 200)); return v`), ['https://example.com/x']);
+});
+
 // ---------- Showcase page (tanitim/): step tabs, tappable cat, no-JS, layout ----------
 const SHOW = BASE + 'tanitim/index.en.html';
 const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/showcase/en.json'), 'utf8'));

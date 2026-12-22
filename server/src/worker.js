@@ -586,7 +586,7 @@ async function tts(body, request, env, cors) {
   const paid = env.PAYWALL !== 'on' || (await licValid(env, request));
   if (paid && env.PAYWALL === 'on') paidBy.set(request, licCode(request.headers.get('X-License')));
   if (body.cat === true && !paid) return json({ error: 'license' }, 402, cors);
-  if (body.cat === true) return catVoice(l, text, request, env, cors, (Object.hasOwn(CAT_FEEL, body.f) ? CAT_FEEL[body.f] : ''));
+  if (body.cat === true) return catVoice(l, text, request, env, cors, ((breedOf(body.breed) || [''])[0]) + (Object.hasOwn(CAT_FEEL, body.f) ? CAT_FEEL[body.f] : ''));
   if (!text || text.length > TTS_MAX) return json({ error: 'bad_text' }, 400, cors);
   if (!env.GOOGLE_TTS_KEY) return json({ error: 'no_key' }, 503, cors);
   return cachedCall('tts/' + l + '/' + (await sha(text)), body.keep === true, request, env, cors, async () => {
@@ -614,6 +614,16 @@ async function tts(body, request, env, cors) {
 const CAT_MAX = 700, CAT_MODEL = 'gemini-3.8-flash-lite-tts';
 // The feeling the app read in the words (f); anything else is the plain voice.
 const CAT_FEEL = { love: '; right now warm and tender, smiling, full of affection', excited: '; right now bright and delighted, a little quicker, happily excited', hungry: '; right now a little pleading and whiny, like a cat asking for food, slower' };
+// The six cats: [how it sounds, how it talks]. The app sends only the id; an unknown one changes nothing.
+const CAT_BREED = {
+  sarman: ['', 'an orange street cat: playful, friendly, a food lover who notices nice smells'],
+  smokin: ['; a curious explorer, alert and neat, interested in every word', 'a tuxedo cat: a curious explorer, neat and polite, who likes old doors, corners and little stories'],
+  van: ['; proud and lively, clear and energetic', 'a white Van cat: proud and lively, who loves the sea, the shore and ferries'],
+  siyam: ['; a chatty cat with a thin, high voice, quick and eager for attention', 'a Siamese cat: chatty and affectionate, who loves company and likes to ask one short question back'],
+  iran: ['; very calm and slow, soft and sleepy', 'a Persian cat: calm, gentle and unhurried, who likes shade, tea and a good rest'],
+  british: ['; a dignified cat with a deep, full voice, slow and composed', 'a British Shorthair: dignified and composed, who says things in few words with a dry little smile']
+};
+const breedOf = (id) => (Object.hasOwn(CAT_BREED, id) ? CAT_BREED[id] : null);
 const NO_FREE = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE IS LI NO GB CH'.split(' '));
 async function catVoice(l, text, request, env, cors, feel) {
   text = text.replace(/[<>|]/g, ' ').trim();                       // the model reads <tags> as acting directions
@@ -807,7 +817,7 @@ async function chat(body, env, client) {
   if (!data) return { status: 503, body: { error: 'no_data' } };
   const details = relevant(data, messages, ctx);
 
-  const guide = body.guide === true, stream = guide && body.stream === true;
+  const guide = body.guide === true, stream = guide && body.stream === true, breed = guide && breedOf(body.breed);
   const res = await callClaude(client, env.MODEL, {
     ...(guide ? { tools: GUIDE_TOOLS } : {}), ...(stream ? { stream: true } : {}),
     max_tokens: 1200,   // short travel answers only; also caps what one request can cost
@@ -816,7 +826,7 @@ async function chat(body, env, client) {
       // Stable part first and cached: rules + the app's own data (same bytes for every user in this language).
       { type: 'text', text: CHAT_RULES + (guide ? '\n\n' + GUIDE_RULES : '') + '\n\nAPP DATA (JSON):\n' + data.text, cache_control: { type: 'ephemeral' } },
       // Changing part after the cache breakpoint.
-      { type: 'text', text: contextText(ctx) + (details.length ? '\n\nDETAILS (JSON) of the places and markets that matter in this talk:\n' + JSON.stringify(details) : '') }
+      { type: 'text', text: contextText(ctx) + (breed ? '\n\nYour character: you are ' + breed[1] + '. This changes only the manner of speaking. Facts, safety, length and every rule above stay the same. If the traveller seems hurt, lost or in danger, drop the character and be plain and helpful.' : '') + (details.length ? '\n\nDETAILS (JSON) of the places and markets that matter in this talk:\n' + JSON.stringify(details) : '') }
     ],
     messages
   });
