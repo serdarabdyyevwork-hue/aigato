@@ -8,7 +8,7 @@
 // POST /push/sub  { endpoint } -> { ok }   POST /push/unsub { endpoint } -> { ok }   (daily tip, see pushDaily)
 // Errors: 403 wrong site, 400 bad input, 413 too big, 429 too many requests, 502/503 upstream problem.
 
-import { LLMError, geminiClient, workersAiClient, withFallback } from './llm.js';
+import { LLMError, geminiClient, hedged, workersAiClient, withFallback } from './llm.js';
 
 const MAX_BODY = 20000;        // bytes
 const MAX_TURNS = 10;          // messages kept from the chat history
@@ -36,7 +36,7 @@ export default {
 export function aiClient(request, env) {
   const free = env.GEMINI_PAID === '1' || !NO_FREE.has((request.cf && request.cf.country) || '');
   const backup = env.AI ? workersAiClient(env.AI, env.AI_MODEL || '@cf/meta/llama-4-scout-17b-16e-instruct') : null;
-  if (env.GEMINI_API_KEY && free) return withFallback(geminiClient(env.GEMINI_API_KEY), backup);
+  if (env.GEMINI_API_KEY && free) return withFallback(hedged(geminiClient(env.GEMINI_API_KEY), 4000), backup);
   return backup;
 }
 
@@ -97,7 +97,7 @@ export async function handle(request, env, client) {
   if (env.DEVICE_LIMITER && !(await env.DEVICE_LIMITER.limit({ key: path + ':' + device })).success) return json({ error: 'limit' }, 429, cors);
   if (env.GLOBAL_LIMITER && !(await env.GLOBAL_LIMITER.limit({ key: 'all' })).success) return json({ error: 'busy' }, 429, cors);
   // Gemini's free tier is ~1000 answers a day for the whole app: one address may use at most 100 of them.
-  if (!(await paidToday(env, request, 'ai', 100))) return json({ error: 'limit' }, 429, cors);
+  if (!(await paidToday(env, request, 'ai', 100))) return json({ error: 'day' }, 429, cors);
 
   try {
     const out = path === '/chat' ? await chat(body, env, client) : await translate(body, env, client);

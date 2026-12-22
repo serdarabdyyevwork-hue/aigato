@@ -121,6 +121,7 @@
   "asstWait": "Bitte kurz warten und dann erneut senden.",
   "asstError": "Keine Antwort erhalten. Prüfe dein Internet und versuche es erneut.",
   "asstLimit": "Zu viele hintereinander. Warte eine Minute und versuche es erneut.",
+  "asstDay": "Die Fragen für diese Internetverbindung sind für heute aufgebraucht. Morgen kannst du wieder fragen. Wegbeschreibung und Taxi funktionieren weiter.",
   "asstBusy": "Der Assistent ist gerade sehr ausgelastet. Versuche es gleich noch einmal.",
   "asstClear": "Chat leeren",
   "trToTr": "Ins Türkische",

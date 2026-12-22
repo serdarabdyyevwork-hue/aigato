@@ -208,6 +208,11 @@ test('bildirim: 1000 karakterden uzun yazı kesilmez, parça parça gider', asyn
   assert.equal(r.got.join(' '), text); assert.equal(r.left, 0); assert.equal(r.max, 4000);
 });
 
+test('asistan: günlük hak bitince "bir dakika bekle" demez', async () => {
+  const r = await js(`const f = window.fetch, out = {}; for (const e of ['limit', 'day', 'busy']) { window.fetch = () => Promise.resolve(new Response(JSON.stringify({ error: e }), { status: 429 })); out[e] = await askStream({ messages: [] }, () => {}).then(() => '', (x) => t(asstErrKey(x))); } window.fetch = f; return out;`);
+  assert.match(r.limit, /dakika/); assert.match(r.busy, /yoğun/); assert.match(r.day, /[Yy]arın/); assert.doesNotMatch(r.day, /dakika/);
+});
+
 test('yönetim: alanlar kaçışlı, sayfalama, backlog satırları geçerli tablo ve iletişimsiz', async () => {
   await page('Page.navigate', { url: BASE + 'yonetim.html' });
   await until('document.readyState === "complete" && document.getElementById("rows")');
@@ -510,6 +515,7 @@ async function openAsk(l = 'tr') {
   await open(BASE); await js('localStorage.setItem("rota-onb","1"); localStorage.setItem("rota-cat-met","1"); localStorage.setItem("rota-cat", JSON.stringify({ on: true, sound: false }))');
   await open(BASE + '?lang=' + l + '&ask'); await until('document.querySelector("#cat .k-all") && RotaCat._.ready() && RAIL');
   await js(`navigator.geolocation.getCurrentPosition = (ok) => setTimeout(() => ok({ coords: { latitude: 41.0086, longitude: 28.9780, accuracy: 20 } }), 5); myPos = { lat: 41.0086, lng: 28.9780, acc: 20 };
+    const real = istNow; window.istNow = () => { const d = real(); d.setHours(13, 0); return d; };   // after 20:00 the app picks other walks
     window._ai = []; window._opened = []; window.open = (u) => { _opened.push(u); return null; }; window.askStream = (b) => { _ai.push(b.messages[b.messages.length - 1].content); return Promise.reject(new Error('x')); }; await RotaNames.load()`);
 }
 const bare = (s) => s.replace(/[\u2066-\u2069]/g, '');
@@ -553,7 +559,7 @@ test('kedi anlar: taksi çağırma ve taksi ücreti', async () => {
 test('kedi anlar: yol ekrandayken araç değişir, "nereye" diye sormaz', async () => {
   await openAsk();
   for (const [q, mode] of [['taksiyle gitmek istiyorum', 'taxi'], ['taksi çağır', 'taxi'], ['taksi ne kadar tutar', 'taxi'], ['yürüyerek gidelim', 'walk'], ['metroyla gitmek istiyorum', 'rail'], ['metro ile gidelim', 'rail'], ['en kolay yol hangisi', 'rail']]) {
-    await sayTo("Eminönü'ne " + (mode === 'rail' ? 'yürüyerek' : 'metroyla') + ' götür'); const r = await sayTo(q, true);
+    await sayTo((q.startsWith('en kolay') ? "Taksim'e " : "Eminönü'ne ") + (mode === 'rail' ? 'yürüyerek' : 'metroyla') + ' götür'); const r = await sayTo(q, true);
     assert.equal(r.ai, '', q); assert.equal(r.mode, mode, q + ': ' + r.m); if (mode === 'taxi') assert.ok(r.c.some((x) => x.includes('Uber')), q);
   }
   await sayTo("Eminönü'ne götür"); const r = await sayTo('en yakın metro nerede', true); assert.match(r.m, /\d+ metre/); assert.equal(r.ai, '');

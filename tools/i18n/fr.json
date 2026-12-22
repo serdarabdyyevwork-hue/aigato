@@ -121,6 +121,7 @@
   "asstWait": "Patientez un instant, puis renvoyez.",
   "asstError": "Pas de réponse. Vérifiez votre connexion et réessayez.",
   "asstLimit": "Trop de demandes d'affilée. Attendez une minute et réessayez.",
+  "asstDay": "Les questions du jour pour cette connexion internet sont épuisées. Tu pourras en poser demain. Les itinéraires et les taxis fonctionnent toujours.",
   "asstBusy": "L'assistant est très sollicité. Réessayez dans un instant.",
   "asstClear": "Effacer la discussion",
   "trToTr": "Vers le turc",
