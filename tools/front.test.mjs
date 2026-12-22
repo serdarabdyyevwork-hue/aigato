@@ -428,6 +428,14 @@ test('kedi kilosu: yedikçe tombullaşır, yürüdükçe incelir, kayıtta kalı
   assert.ok(L.length >= 2 && L.every((x) => ['tr', 'en', 'ru', 'de', 'ar', 'fr', 'es'].every((l) => x[l])));
 });
 
+// The network is off here, but the page rule (CSP) is checked before it: a blocked address raises the event.
+test('ses paketi: sayfanın güvenlik kuralı paketteki her adrese izin verir', async () => {
+  const urls = JSON.parse(fs.readFileSync(path.join(ROOT, 'voice/pack.json'), 'utf8')).files.map((f) => f[0]).filter((u) => /^https:/.test(u));
+  assert.ok(urls.length);
+  await open(BASE + '?csp');
+  assert.deepEqual(await js(`const v = []; document.addEventListener('securitypolicyviolation', (e) => v.push(e.blockedURI)); for (const u of ${JSON.stringify([...urls, 'https://example.com/x'])}) await fetch(u).catch(() => {}); await new Promise((r) => setTimeout(r, 200)); return v`), ['https://example.com/x']);
+});
+
 // ---------- Showcase page (tanitim/): step tabs, tappable cat, no-JS, layout ----------
 const SHOW = BASE + 'tanitim/index.en.html';
 const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/showcase/en.json'), 'utf8'));
