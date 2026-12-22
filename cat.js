@@ -636,6 +636,7 @@
     if (!box || !LINES) return;
     if (ev === 'start') { seen = {}; tell('start', true); }
     else if (ev === 'stop') { tour = null; tell('done', true); }
+    else if (ev === 'unguide') tour = null;
     else if (ev === 'near') { var k = d.cat === 'cami' ? 'mosque' : d.cat === 'carsi' ? 'crowd' : d.cat === 'muze' || d.cat === 'tarihi' ? 'near' : 'photo'; if (k !== 'photo' || !offer(t('askPhoto'), function () { game.photo(d); }, { force: true })) tell(k, true); }
     else if (ev === 'visit') { tell('visited', true); game.visit(d); }
     else if (ev === 'arrive') game.arrive(d);

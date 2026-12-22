@@ -545,6 +545,55 @@ test('kedi sesi: tür sunucuya gider, yalnızca seçili kedinin kayıtları iner
   assert.equal(post('/tts'), undefined, 'cevap ses için sunucuya gitti'); assert.equal(post('/chat').breed, 'british');
 });
 
+// ---------- Going back ----------
+// Starts on the routes tab with the plan tab before it: a back too many shows up as the plan.
+// The history is emptied first: at 50 entries Chrome drops the oldest one nobody touched, and no test here touches the page, so the plan entry went.
+async function openBack() { await openAsk(); await page('Page.resetNavigationHistory'); await js('location.hash = "#plan"'); await lands('plan'); await js('location.hash = "#rotalar"'); await lands('rotalar'); }
+const seen = () => js(`return [[...document.querySelectorAll('[id^=view-]')].filter((x) => !x.hidden).map((x) => x.id.slice(5)).join(), document.getElementById('dir-back') && !document.getElementById('view-yer').hidden ? 'tarif' : '', document.getElementById('cat-panel').hidden ? '' : 'kedi', document.querySelector('.lightbox') ? 'foto' : ''].filter(Boolean).join('+')`);
+// A step back takes 5 ms, or over half a second on a busy machine: wait for the screen, not for a fixed time. Then it must stay.
+async function lands(want, msg = 'ekran') {
+  for (const end = Date.now() + 10000; Date.now() < end && !(await seen() === want && await js('return !backMoves')); ) await wait(50);
+  await wait(150); assert.equal(await seen(), want, msg);
+}
+const phoneBack = async (want, msg) => { await js('history.back()'); await lands(want, msg); };
+const press = async (sel, want, msg) => { await js(`document.querySelector(${JSON.stringify(sel)}).click()`); await lands(want, msg); };
+test('geri: telefonun geri tuşu yalnızca en üstteki şeyi kapatır', async () => {
+  await openBack();
+  for (const [open, want] of [['openPlace("ayasofya")', 'yer'], ['openDirections("ayasofya", "me")', 'yer+tarif'], ['RotaCat.ask(null)', 'yer+tarif+kedi'], ['lightbox("<img alt=x>", null)', 'yer+tarif+kedi+foto']]) { await js(open); await lands(want); }
+  for (const want of ['yer+tarif+kedi', 'yer+tarif', 'yer', 'rotalar', 'plan']) await phoneBack(want);
+});
+test('geri: ekrandaki butonla kapatınca geri tuşu boşa gitmez', async () => {
+  await openBack(); await js('RotaCat.ask(null)'); await lands('rotalar+kedi'); await press('#cat-panel .cp-x:not(.cp-share)', 'rotalar'); await phoneBack('plan', 'kedi kapandıktan sonra');
+  await openBack(); await js('openPlace("ayasofya")'); await lands('yer'); await js('openDirections("ayasofya", "me")'); await lands('yer+tarif');
+  await press('#dir-back', 'yer'); await press('#place-back', 'rotalar'); await phoneBack('plan', 'yer kapandıktan sonra');
+  await openBack(); await js('openPlace("ayasofya")'); await lands('yer'); await press('#tab-ulasim', 'ulasim'); await phoneBack('rotalar'); await phoneBack('plan', 'sekmeden sonra');
+  await openBack(); await js('RotaCat.ask(null)'); await lands('rotalar+kedi');      // one thing closes and the next opens a moment later
+  await js(`document.querySelector('#cat-panel .cp-x:not(.cp-share)').click(); for (let i = 0; i < 5; i++) await null; openPlace('ayasofya')`);
+  await lands('yer', 'yeni açılan sayfa kapandı'); await phoneBack('rotalar'); await phoneBack('plan');
+});
+test('geri: açık yer sayfasında aynı sekmeye basınca sekme açılır', async () => {
+  await openBack(); await js('openPlace("ayasofya")'); await lands('yer'); await press('#tab-rotalar', 'rotalar'); await phoneBack('plan');
+});
+test('geri: yardım ve asistanda geri butonu var, panel eski boyuna döner', async () => {
+  for (const [btn, view] of [['#help-btn', 'yardim'], ['#asst-btn', 'asistan']]) {
+    await openBack(); await js('setSheet("half")'); await press(btn, view);
+    await press(`#view-${view} [data-leave]`, 'rotalar'); assert.equal(await js('return document.getElementById("sheet").dataset.size'), 'half', view); await phoneBack('plan');
+  }
+  await open(BASE + '?lang=tr&g1#yardim'); await until('document.querySelector("#view-yardim [data-leave]") && history.state && document.querySelector("#cat .k-all")');   // opened straight from a link: nothing before it
+  await press('#view-yardim [data-leave]', 'rotalar'); assert.ok(await js('return location.href.includes("lang=tr")'));
+});
+test('geri: listede kaldığın yere döner', async () => {
+  await openBack(); await js('exploreMode = "kesfet"; renderExplore(); document.getElementById("sheet-body").scrollTop = 900'); const top = () => js('return Math.round(document.getElementById("sheet-body").scrollTop)');
+  assert.equal(await top(), 900); await js('openPlace("ayasofya")'); await lands('yer'); assert.equal(await top(), 0); await press('#place-back', 'rotalar'); assert.equal(await top(), 900, 'butonla');
+  await js('openPlace("ayasofya")'); await lands('yer'); await phoneBack('rotalar'); assert.equal(await top(), 900, 'geri tuşuyla');
+  await press('#help-btn', 'yardim'); await phoneBack('rotalar'); assert.equal(await top(), 900, 'yardımdan'); await press('#tab-ulasim', 'ulasim'); assert.equal(await top(), 0);
+});
+test('geri: haritadaki yol çarpıyla kaldırılır, gezi sürer', async () => {
+  await openBack(); await sayTo("Kadıköy'e taksiyle götür"); await until('guide && !document.getElementById("guide-bar").hidden'); await press('#cat-panel .cp-x:not(.cp-share)', 'rotalar');
+  await js('trip.on = true'); await press('#guide-bar [data-unguide]', 'rotalar');
+  assert.deepEqual(await js('return [guide, document.getElementById("guide-bar").hidden, trip.on, railDrawn]'), [null, true, true, false]); await js('trip.on = false');
+});
+
 // ---------- What the cat understands ----------
 // The real app, map data and route finder; only the position and the AI are stand-ins. ai: what was left to the AI.
 async function openAsk(l = 'tr') {

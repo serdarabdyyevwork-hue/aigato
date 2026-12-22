@@ -778,13 +778,18 @@ function cycleSheet() {
   setSheet(s === 'peek' ? 'half' : s === 'half' ? 'full' : 'peek');
 }
 
+// Screens that lie over a tab: leaving them brings the tab back where it was left.
+var OVER = { yer: 1, yardim: 1, asistan: 1 }, shown = '', under = '', underTop = 0, sizeBefore = '';
 function showView(id) {
+  var body = $('sheet-body'), was = shown;
+  if (OVER[id] && !OVER[was]) { under = was; underTop = body.scrollTop; }
+  shown = id;
   ['rotalar', 'plan', 'anilar', 'ulasim', 'pazarlar', 'yer', 'yardim', 'asistan', 'ayarlar'].forEach(function (k) { $('view-' + k).hidden = k !== id; });
   TABS.forEach(function (k) {
     var a = $('tab-' + k);
     if (k === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  $('sheet-body').scrollTop = 0;
+  body.scrollTop = OVER[was] && id === under ? underTop : 0;
 }
 function show() {
   var v = (location.hash || '#rotalar').slice(1);
@@ -793,8 +798,10 @@ function show() {
   currentTab = v;
   showView(v);
   syncTransit();
-  if (full) { setSheet('full'); return; }
-  if ($('sheet').dataset.size === 'peek') setSheet('half');
+  var size = $('sheet').dataset.size;
+  if (full) { if (size !== 'full') sizeBefore = size; setSheet('full'); return; }
+  if (sizeBefore) { setSheet(sizeBefore); size = sizeBefore; sizeBefore = ''; }
+  if (size === 'peek') setSheet('half');
   // The map shows what the open tab is about: your plan, or the chosen ready route.
   if (v === 'plan') drawPlan();
   else if (v === 'rotalar') {
@@ -802,6 +809,42 @@ function show() {
     if (r) drawRoute(r); else clearRoute();
   }
 }
+
+// ---------- Going back ----------
+// The phone's back key closes what lies on top, one thing at a time, before it changes the tab or leaves the app.
+// Each open thing has its own entry in the history; closing it with its button takes that entry away again.
+function layers() {      // the buttons that close them, from bottom to top
+  var one = function (s) { var b = document.querySelector(s); if (b) out.push(b); }, out = [];
+  if (!$('view-yer').hidden) { if ($('view-yer').querySelector('#dir-back[data-up]')) out.push(null); one('#view-yer > .back'); one('#view-yer [data-dirback]'); }
+  one('#cat-panel:not([hidden]) .cp-x:not(.cp-share)');
+  one('.lightbox > .btn');
+  return out;
+}
+var backMoves = false;
+function syncBack() {
+  if (backMoves) return;
+  if (!history.state) history.replaceState({ d: 0 }, '');     // a tab or link was followed: a new start
+  var n = layers().length, d = history.state.d;
+  for (; d < n; d++) history.pushState({ d: d + 1 }, '');
+  if (d > n) { backMoves = true; history.go(n - d); }
+}
+function startBack() {
+  if (!history.state) history.replaceState({ d: 0, first: true }, '');
+  window.addEventListener('popstate', function () {
+    var s = history.state, own = backMoves, top;      // own: syncBack went back, nobody pressed the key
+    backMoves = false;
+    for (var i = 0; s && !own && i < 6 && (top = layers()).length > s.d; i++) top.pop().click();
+    syncBack();
+  });
+  new MutationObserver(syncBack).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.tabs a, [data-leave]'); if (!a) return;
+    if (a.hasAttribute('data-leave')) { if (history.state && history.state.first) location.replace('#rotalar'); else history.back(); }
+    else if (a.getAttribute('href') === (location.hash || '#rotalar')) { e.preventDefault(); show(); }     // the open tab again: no new entry
+  });
+  syncBack();
+}
+function leaveBtn() { return '<button type="button" class="back" data-leave>' + esc(t('back')) + '</button>'; }
 
 // ---------- Routes ----------
 function renderRoutes() {
@@ -986,7 +1029,7 @@ function openDirections(id, from) {
     .sort(function (a, b) { return tx(a.name).localeCompare(tx(b.name), lang); })
     .filter(function (x) { return x.id !== id; })
     .map(function (x) { return '<option value="' + esc(x.id) + '"' + (dirFrom === x.id ? ' selected' : '') + '>' + esc(tx(x.name)) + '</option>'; }).join('');
-  $('view-yer').innerHTML = '<button type="button" class="back" id="dir-back">' + esc(t('back')) + '</button>' +
+  $('view-yer').innerHTML = '<button type="button" class="back" id="dir-back"' + (p.extra ? '' : ' data-up') + '>' + esc(t('back')) + '</button>' +
     '<div class="head"><h2>' + esc(t('dirTitle', { p: tx(p.name) })) + '</h2></div>' +
     '<div class="field"><label for="dir-from">' + esc(t('railFrom')) + '</label><select id="dir-from">' + opts + '</select></div>' +
     '<div id="dir-result" aria-live="polite"><p class="where">' + esc(t('railLocating')) + '</p></div>' +
@@ -1221,8 +1264,10 @@ function guideBar() {
     html = '<div class="gb-chips">' + wayChips(pl) + '</div><p>' + vehChip(z) + ' <b>' + esc(t(vehicle(z)[1])) + '</b> · ' +
       esc(t('gbRide', { s: z.from, d: dir || z.to, e: z.to, t: clock(z.dep) })) + '</p>';
   } else html = '<p><b>' + (WAY_ICONS[way.mode] || '') + ' ' + esc(t(WAY_NAMES[way.mode])) + '</b> · ' + esc(waySum(way)) + '</p>';
-  el.innerHTML = html; el.hidden = false;
+  el.innerHTML = html + '<button type="button" class="gb-x" data-unguide aria-label="' + esc(t('photoClose')) + '">✕</button>'; el.hidden = false;
+  el.querySelector('[data-unguide]').addEventListener('click', function () { endGuide(); cat('unguide'); });
 }
+function endGuide() { guide = null; guideBar(); clearRailRoute(); }
 // While walking: leave the drawn line behind by more than 50 m and the rest is worked out again.
 function guideMoved(p) {
   if (!guide) return;
@@ -3527,7 +3572,7 @@ function startTrip(resume) {
   renderTrip();
 }
 function stopTrip() {
-  trip.on = false; guide = null; guideBar();
+  trip.on = false; endGuide();
   if (trip.watchId !== null) navigator.geolocation.clearWatch(trip.watchId);
   trip.watchId = null; trip.metro = null; trip.metroForm = false;
   window.removeEventListener('devicemotion', onMotion);
@@ -3768,7 +3813,7 @@ function helpItem(it, noAction) {
 function renderHelp() {
   var H = DATA.help;
   if (!H) { $('view-yardim').innerHTML = ''; return; }
-  var html = '<div class="sos"><h2>' + esc(t('sosTitle')) + '</h2><p>' + esc(t('sosText')) + '</p><a href="tel:112">' + esc(t('sosCall')) + ' 112</a></div><div id="safety"></div>';
+  var html = leaveBtn() + '<div class="sos"><h2>' + esc(t('sosTitle')) + '</h2><p>' + esc(t('sosText')) + '</p><a href="tel:112">' + esc(t('sosCall')) + ' 112</a></div><div id="safety"></div>';
   H.sections.forEach(function (s, si) {
     html += '<details class="hsec"' + (si === 0 ? ' open' : '') + '><summary>' + esc(tx(s.title)) + '</summary>';
     s.items.forEach(function (it) { html += helpItem(it); });
@@ -4065,7 +4110,7 @@ function renderAssistant() {
   var st = asstState();
   var banner = st === 'ready' ? '' : '<div class="asst-banner"><p>' + esc(t(st === 'offline' ? 'asstOffline' : 'asstNoBackend')) + '</p>' +
     '<a class="btn ghost small" href="#yardim" data-goto="phrasebook">' + esc(t('asstToPhrasebook')) + '</a></div>';
-  var html = '<h2 class="asst-h">' + esc(t('asstTitle')) + '</h2>' +
+  var html = leaveBtn() + '<h2 class="asst-h">' + esc(t('asstTitle')) + '</h2>' +
     '<div class="seg two" role="group"><button type="button" data-amode="chat" aria-pressed="' + (asst.mode === 'chat') + '">' + esc(t('asstChat')) + '</button>' +
     '<button type="button" data-amode="translate" aria-pressed="' + (asst.mode === 'translate') + '">' + esc(t('asstTranslate')) + '</button></div>' + banner;
   if (asst.mode === 'chat') {
@@ -4885,7 +4930,7 @@ function startRest(firstOpen, deep, deepRoute, tour) {
   // Which channel sent this visit: ?src=tg-<chat> / qr-<hostel> / gsc, or a Google search. Only the fixed tag before '-' is
   // counted (the chat or hostel name never leaves the phone), then ?src= is dropped so a reload or home-screen copy is not counted again.
   var q = new URLSearchParams(location.search), src = (q.get('src') || '').split('-')[0].toLowerCase();
-  if (src) { countUse('src-' + (['tg', 'qr', 'gsc'].indexOf(src) >= 0 ? src : 'other')); q.delete('src'); history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : '') + location.hash); }
+  if (src) { countUse('src-' + (['tg', 'qr', 'gsc'].indexOf(src) >= 0 ? src : 'other')); q.delete('src'); history.replaceState(history.state, '', location.pathname + (String(q) ? '?' + q : '') + location.hash); }
   else if (/^https:\/\/(www\.)?google\.[a-z.]+\/$/.test(document.referrer)) countUse('src-gsc');
   // Opened from a place's web page (yer/<id>.html): show that place, then drop ?yer= so a reload starts normally.
   // ?rota=<id> (a route's web page or a QR card) does the same for a ready route.
@@ -4894,6 +4939,7 @@ function startRest(firstOpen, deep, deepRoute, tour) {
   if (!tour) { $('onb').addEventListener('click', onOnbClick); $('onb').addEventListener('change', function (e) { if (e.target.id === 'onb-lang') setLang(e.target.value); else onHotelChange(e); }); }
   offerResume();
   checkPush();
+  startBack();
 }
 
 fetch('data/istanbul.json')
