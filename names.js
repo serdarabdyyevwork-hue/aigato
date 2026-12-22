@@ -122,6 +122,30 @@
     if (left.some(function (t) { return MODE[t.k]; })) { r = go(left); if (r && r.best.q > 0.75) { r.mode = true; r.sure = false; r.rest = text; return r; } }
     return none;
   }
-  var api = { load: load, find: find, key: key, ready: function () { return !!rows; }, _set: function (n) { rows = n.filter(function (r) { return r[0] !== 'İstanbul'; }).map(function (r) { return prep({ name: r[0], kind: r[1], lng: r[2] / 1e4, lat: r[3] / 1e4 }, [r[0]].concat(r[4] || [])); }); }, fill: function (w) { return !!FILL[key(w)]; } };
+  // Names written out in an answer, in order: the app's own places and the quarters, exact spelling only.
+  // A button must not come from a common word, so a name starts with a capital letter and a short lone word that
+  // opens a sentence ("Bebek", "Emek") needs its apostrophe ending.
+  var VAGUE = set(key('doğu batı kuzey güney orta yeni eski büyük küçük'));
+  function mentions(text, o) {
+    var dict = {}, out = [], words = String(text).split(/\s+/).filter(Boolean);
+    function put(c) { c.keys.forEach(function (k) {
+      if (k.j.length < 4 || PLAIN[k.j] || VAGUE[k.j]) return;
+      var d = dict[k.j]; if (!d) dict[k.j] = { c: c }; else if (d.c.kind && c.kind && km(d.c, c) > 1.3) d.two = true;   // two quarters of one name: nobody knows which
+    }); }
+    ((o && o.own) || []).forEach(function (p) { put(prep({ id: p.id, name: p.name, kind: p.kind || 0, lng: p.lng, lat: p.lat }, [p.name].concat(p.also || []))); });
+    (rows || []).forEach(function (r) { if (r.kind === 1) put(r); });
+    for (var i = 0; i < words.length; i++) for (var w = Math.min(5, words.length - i); w > 0; w--) {
+      var part = words.slice(i, i + w), first = part[0].replace(/^[^\p{L}\p{N}]+/u, '');
+      if (!/^[\p{Lu}\p{Lo}\p{N}]/u.test(first) || part.slice(0, -1).some(function (x) { return /[.,;:!?؟،]$/.test(x); })) continue;
+      var last = part[w - 1].replace(/[^\p{L}\p{N}]+$/u, ''), bare = last.replace(/['’]\p{L}+$/u, '');
+      if (w === 1 && bare === last && key(bare).length < 7 && (!i || /[.!?؟:][^\p{L}\p{N}]*$/u.test(words[i - 1]))) continue;
+      var hit = dict[key(part.slice(0, -1).concat(bare).join(' ')).replace(/ /g, '')];
+      if (!hit || hit.two) continue;
+      if (out.every(function (x) { return km(x, hit.c) > 0.5; })) out.push({ id: hit.c.id, name: hit.c.name, kind: hit.c.kind, lng: hit.c.lng, lat: hit.c.lat });
+      i += w - 1; break;
+    }
+    return out;
+  }
+  var api = { load: load, find: find, mentions: mentions, key: key, ready: function () { return !!rows; }, _set: function (n) { rows = n.filter(function (r) { return r[0] !== 'İstanbul'; }).map(function (r) { return prep({ name: r[0], kind: r[1], lng: r[2] / 1e4, lat: r[3] / 1e4 }, [r[0]].concat(r[4] || [])); }); }, fill: function (w) { return !!FILL[key(w)]; } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RotaNames = api;
 })(typeof self !== 'undefined' ? self : this);

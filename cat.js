@@ -844,7 +844,7 @@
     history[history.length - 1] = { role: 'user', content: (q.slice(0, 440) + (named ? ' [' + named.name + (named.id ? ' = ' + named.id : '') + ']' : '') + ' (' + t('catShort') + ')').slice(0, 590) };
     var all = '', spoken = 0, bub = null, voice = null, acts = [], mine = talkTurn, live = pack.state === 'ready' && prefs.sound;
     var wait = setTimeout(function () { if (waiting && !all && mine === talkTurn && !panel.hidden) fill('hmm'); }, 350);
-    function done() { acts.forEach(run); if (!acts.length && named && !panel.hidden) chips([[t('cgTake', { p: named.id ? tx(place(named.id).name) : named.name }), function () { go(idOf(named)); }]]); if (!acts.some(function (a) { return a.act === 'guide_to'; })) again(); }
+    function done() { acts.forEach(run); if (!panel.hidden && !acts.some(function (a) { return a.act !== 'add_to_plan'; })) takeChips(all, named); if (!acts.some(function (a) { return a.act === 'guide_to'; })) again(); }
     // Complete sentences go to the voice while the rest is still being written.
     function flush(last) {
       if (!live || panel.hidden) return;
@@ -871,6 +871,12 @@
       status(''); if (!filler) set('');
       speakFree(a, done);
     }, function (err) { clearTimeout(wait); asst.msgs.pop(); waiting = false; hush(); set(''); status(''); if (!panel.hidden) note(t(asstErrKey(err))); });
+  }
+  // The AI seldom calls offer_places, so a button for every place its answer names (three at most) is made here.
+  function takeChips(text, asked) {
+    var list = asked ? [asked] : [];
+    if (window.RotaNames) RotaNames.mentions(text, { own: ownNames() }).forEach(function (h) { if (list.every(function (x) { return haversineKm(x, h) > 0.5; })) list.push(h); });
+    if (list.length) chips(list.slice(0, 3).map(function (h) { return [t('cgTake', { p: h.id ? tx(place(h.id).name) : h.name }), function () { go(idOf(h)); }]; }));
   }
   // What the answer asked the app to do.
   function run(a) {
@@ -900,6 +906,9 @@
     '(cual es )?(el |la )?(camino|ruta|forma) mas \\S+|(el |la )?mejor (camino|ruta|forma)|voy (a|al)|(quiero|tengo que|necesito) ir( a| al)?'].join('|') + ')(?= )', 'g');
   var SOFT_AR = /أريد الذهاب|اريد الذهاب|سأذهب|ذاهبة? إلى|(أسهل|أقصر|أقرب|أسرع|أرخص|أفضل) طريق/g;
   var OTHER_Q = / (ne|neler|nasil|kac\S*|hangi\S*|nere\S*|niye|neden|mi|mu|var|acik|kapali|bilet\S*|saat\S*|giy\S*|yasak|what|when|which|how|is|are|should|open|closed|tickets?|wear|что|когда|сколько|как|какои|какая|можно|ли|билет\S*|was|wann|wie|welche\S*|muss|kann|gibt|offen|quoi|que|quand|combien|quel\S*|faut|ouvert\S*|billets?|cuando|cuanto\S*|cual\S*|hay|debo|abierto\S*|entradas?) /;
+  // "Can I get to X without changing" is about the way; "can I go to X in shorts" is not: any other word leaves it to the AI.
+  var CAN_GO = / (gidebilir (miyi[mz]|mi)|can i (go|get)( to)?|можно (ли )?(доехать|добраться|проехать)|(kann|konnen) (ich|wir)|(puis je|peut on) aller|(puedo|se puede) (ir|llegar)) | هل يمكن\S*/;
+  var WAY_WORDS = / (aktarma\S*|yapmadan|direkt|dogrudan|tek|vasita\S*|buradan|simdi|ile|taksi\S*|metro\S*|tramvay\S*|otobus\S*|vapur\S*|yuruyerek|from|here|without|chang\S*|transfer\S*|direct\S*|by|to|taxi|tram|bus|ferry|on|foot|без|пересад\S*|отсюда|до|на|такси|автобус\S*|трамва\S*|ohne|umsteigen|von|hier|mit|dem|der|nach|zu\S*|fahren|kommen|gehen|sans|chang\S*|correspondance\S*|d|ici|en|a|au|aux|sin|transbordo\S*|desde|aqui|al|الذهاب|الوصول|ا|لى|الى|من|هنا|بدون|تغيير|تبديل)(?= )/g;
   // "The easiest / nearest way": draw it at once instead of asking how.
   var BEST_WAY = / en (kolay|kisa|yakin|hizli|rahat|iyi) yol|(easiest|shortest|fastest|quickest|best|nearest) (way|route)|(легкии|короткии|быстрыи|удобныи) (путь|маршрут)|(einfachste|kurzeste|schnellste|beste)\S* (weg|route)|(chemin|trajet|moyen) le plus (court|rapide|simple|facile)|meilleur (chemin|trajet|moyen)|(camino|ruta|forma) mas (corto|corta|rapid\S|facil|comod\S)|mejor (camino|ruta|forma)|(أسهل|أقصر|أقرب|أسرع|أفضل) طريق/;
   var PRICE_Q = / (ne kadar|kac (para|lira|tl)|kaca|ucret\S*|tutar|how much|cost|price|fare|сколько|цена|стоит|wie viel|kostet|preis|combien|prix|coute|cuanto|precio|cuesta) |كم|سعر|أجرة/;
@@ -929,6 +938,7 @@
     if (GO.test(text)) return true;
     // The ending after an apostrophe goes first: "Eminönü'ne" would leave a "ne" (what).
     var s = ' ' + plainText(text.replace(/(\p{L}{3,})['’]\p{L}{1,4}(?!\p{L})/gu, '$1')) + ' ', rest = s.replace(SOFT, ' ');
+    if (CAN_GO.test(s)) return !(' ' + plainText(heard(text).rest) + ' ').replace(CAN_GO, ' ').replace(WAY_WORDS, ' ').trim();
     if (rest !== s) return !OTHER_Q.test(rest);
     return text.search(SOFT_AR) >= 0 && !/ماذا|متى|كم|هل |تذكرة/.test(text);
   }
@@ -1276,7 +1286,7 @@
     // Standing for more than 5 minutes at a place: the cat gets hungry and begs.
     // Streets known for many cats (data/cat-game.json "spots"): once a day per spot, a happy face and "pet them for me".
     function catSpot(p) {
-      if (!p || p.acc > 150) return;
+      if (!p || p.acc > 150 || !panel.hidden) return;   // never into a conversation; told at the next position after it
       lines().then(function (L) {
         var d = new Date().toISOString().slice(0, 10), s = (L.spots || []).filter(function (x) { return haversineKm(p, x) * 1000 < x.r; })[0];
         S.spots = S.spots || {};
@@ -1305,7 +1315,7 @@
             hit = (L.spots || []).filter(function (x) { return haversineKm(q, x) * 1000 < x.r + 100 && haversineKm(chain[0], x) * 1000 > x.r; })[0] || null;
           }
         }
-        if (hit && once('catroute', 120000)) setTimeout(function () { mood0('wow', 4000); say('spot_route', { place: hit.name[lang] || hit.name.en }); }, 2500);
+        if (hit && once('catroute', 120000)) setTimeout(function () { if (!panel.hidden) return; mood0('wow', 4000); say('spot_route', { place: hit.name[lang] || hit.name.en }); }, 2500);
       });
     }
     function pos(p) {
@@ -1314,7 +1324,7 @@
       var at = near(p, 0.12);
       if (!at) { dwell = null; return; }
       if (!dwell || dwell.p.id !== at.id) dwell = { p: at, t: Date.now() };
-      if (Date.now() - dwell.t > 5 * 60000 && hungry() && once('beg', 20 * 60000)) {
+      if (Date.now() - dwell.t > 5 * 60000 && hungry() && panel.hidden && once('beg', 20 * 60000)) {
         hungryFor = at; mood0('hungry', 20000);
         say(at.cat === 'yemek' || at.cat === 'carsi' ? 'hungry_food_place' : 'hungry_place').then(function (s) { if (offer(s, basket, { force: true, speak: false })) set('hungry'); });
       }
@@ -1323,7 +1333,7 @@
     function visit(p) {
       var d = new Date().toISOString().slice(0, 10); if (S.day !== d) { S.day = d; S.visitsToday = 0; }
       S.visitsToday++; earn(3);
-      if ([3, 5, 8, 12].indexOf(S.visitsToday) >= 0) setTimeout(function () { mood0('joy', 2500); say('congrats_streak'); }, 6000);
+      if ([3, 5, 8, 12].indexOf(S.visitsToday) >= 0) setTimeout(function () { mood0('joy', 2500); if (panel.hidden) say('congrats_streak'); }, 6000);
       if (p) setTimeout(function () { askReview(p); }, 12000);
     }
     function arrive(p) {
@@ -1371,8 +1381,9 @@
     }
     // After a visit: a photo and 1 to 5 stars, kept on this phone only.
     function askReview(p) {
+      if (!panel.hidden) { setTimeout(function () { askReview(p); }, 60000); return; }   // a talk is going on: ask later
       if (!p || (S.reviews[p.id] && S.reviews[p.id].stars) || !once('review' + p.id, 3600000)) return;
-      if (panel.hidden) open();
+      open();
       say('ask_photo').then(function () { return say('ask_rating'); });
       var b = document.createElement('div'); b.className = 'cp-review';
       b.innerHTML = '<b>' + esc(tx(p.name)) + '</b><div class="cp-stars" role="group" aria-label="' + esc(t('rateStars')) + '">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-star="' + n + '" aria-label="' + n + ' / 5">★</button>'; }).join('') + '</div>' +
