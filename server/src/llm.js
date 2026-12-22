@@ -82,9 +82,9 @@ export async function* sseEvents(body, model) {
 
 export function geminiClient(key, fetchFn) {
   const go = fetchFn || ((...a) => fetch(...a));
-  return { messages: { async create(p) {
+  return { messages: { async create(p, signal) {
     const r = await go(GEMINI_URL, {
-      method: 'POST',
+      method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
       body: JSON.stringify({ model: p.model, ...toOpenAI(p), ...(p.stream ? { stream: true } : {}) })
     });
@@ -95,6 +95,22 @@ export function geminiClient(key, fetchFn) {
     if (p.stream) return sseEvents(r.body, p.model);
     const d = await r.json(), ch = (d.choices || [])[0] || {};
     return fromOpenAI(ch.message, ch.finish_reason, d.usage, d.model || p.model);
+  } } };
+}
+
+// Gemini mostly starts answering in 1 to 5 seconds, but one time in three it took 7 to 17 (measured 2026-12-22). After `ms`
+// the same question goes out once more; the first answer is used and the other request is dropped. Costs one more free answer.
+export function hedged(client, ms) {
+  return { messages: { async create(p) {
+    const t0 = Date.now(), stop = [], ask = (n) => { stop[n] = new AbortController(); return client.messages.create(p, stop[n].signal).then((r) => ({ r, n })); };
+    let timer; const first = ask(0), late = new Promise((ok) => { timer = setTimeout(ok, ms); });
+    try {
+      // A failure before the time is up is thrown at once: withFallback knows what to do with it.
+      const win = await Promise.race([first, late]) || await Promise.any([first, ask(1)]).catch((e) => { throw e.errors[0]; });
+      stop.forEach((c, n) => { if (n !== win.n) c.abort(); });
+      console.log(JSON.stringify({ ai_ms: Date.now() - t0, asked: stop.length, used: win.n + 1 }));
+      return win.r;
+    } finally { clearTimeout(timer); }
   } } };
 }
 

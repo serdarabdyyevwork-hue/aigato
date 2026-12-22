@@ -168,6 +168,7 @@
   "asstWait": "Please wait a moment, then send again.",
   "asstError": "Could not get an answer. Check your internet and try again.",
   "asstLimit": "Too many in a row. Wait a minute and try again.",
+  "asstDay": "Today's questions for this internet connection are used up. You can ask again tomorrow. Directions and taxis still work.",
   "asstBusy": "The assistant is very busy right now. Try again shortly.",
   "asstClear": "Clear chat",
   "trToTr": "Into Turkish",

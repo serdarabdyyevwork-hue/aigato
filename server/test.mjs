@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { handle, pick, aiClient, pushDaily, v6net, tidyReports } from './src/worker.js';
 import { DatabaseSync } from 'node:sqlite';
-import { LLMError, geminiClient, sseEvents, withFallback } from './src/llm.js';
+import { LLMError, geminiClient, hedged, sseEvents, withFallback } from './src/llm.js';
 
 const DATA = fs.readFileSync(new URL('../data/istanbul.json', import.meta.url), 'utf8');
 globalThis.fetch = async () => new Response(DATA, { headers: { 'Content-Type': 'application/json' } });
@@ -565,6 +565,18 @@ await test('stories: made once, then kept; bad ids and unknown places are refuse
   assert.equal(c.calls.length, 1); assert.equal([...kv.keys()].filter((k) => !k.startsWith('n:')).length, 1);
 });
 
+await test('a slow AI is asked a second time and the first answer wins', async () => {
+  // plan: per call [milliseconds, answer or status]; an aborted call is noted
+  const mk = (plan) => { const m = { calls: 0, aborted: [], messages: { create: (p, signal) => new Promise((ok, no) => { const n = m.calls++, [ms, out] = plan[n]; signal.addEventListener('abort', () => m.aborted.push(n)); setTimeout(() => (typeof out === 'number' ? no(new LLMError(out)) : ok(out)), ms); }) } }; return m; };
+  const ask = async (plan) => { const m = mk(plan); let r; try { r = await hedged(m, 40).messages.create({}); } catch (e) { r = e.status; } return [r, m.calls, m.aborted.join()]; };
+  assert.deepEqual(await ask([[5, 'a']]), ['a', 1, '']);                       // quick: one question only
+  assert.deepEqual(await ask([[300, 'a'], [5, 'b']]), ['b', 2, '0']);          // the late first one is dropped
+  assert.deepEqual(await ask([[70, 'a'], [300, 'b']]), ['a', 2, '1']);
+  assert.deepEqual(await ask([[5, 503]]), [503, 1, '']);                       // a failure does not wait for the second question
+  assert.deepEqual((await ask([[90, 'a'], [5, 429]])).slice(0, 2), ['a', 2]);  // one failed: the other still counts
+  assert.deepEqual((await ask([[60, 503], [5, 429]])).slice(0, 2), [503, 2]);
+  let got; await geminiClient('k', async (u, o) => { got = o.signal; return new Response('{"choices":[{"message":{"content":"x"}}]}'); }).messages.create({ messages: [] }, AbortSignal.timeout(5000)); assert.ok(got instanceof AbortSignal);
+});
 await test('Gemini 5xx is retried once, then the backup answers; 429 goes straight to the backup', async () => {
   const mk = (errs) => { let calls = 0; return { get calls() { return calls; }, messages: { async create() { calls++; const e = errs.shift(); if (e) throw new LLMError(e); return { from: 'main' }; } } }; };
   const backup = { messages: { async create() { return { from: 'backup' }; } } };
@@ -740,7 +752,7 @@ await test('daily caps: IPv6 counts per /64; 100 AI answers a day per address; 2
   Math.random = () => 0;     // every call writes +10: the cap of 100 is reached after 10
   try {
     for (let i = 0; i < 10; i++) assert.equal((await handle(req('/chat', chatBody), e11, c)).status, 200);
-    assert.equal((await handle(req('/chat', chatBody), e11, c)).status, 429);
+    const no = await handle(req('/chat', chatBody), e11, c); assert.equal(no.status, 429); assert.equal((await no.json()).error, 'day');   // the app says "tomorrow", not "in a minute"
   } finally { Math.random = rnd; }
   assert.equal(c.calls.length, 30);   // the refused one never reached Gemini
   const stats = (auth) => handle(new Request('https://w.test/stats', { headers: { Origin: ORIGIN, Authorization: auth } }), e11, null);

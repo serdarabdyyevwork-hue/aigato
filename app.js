@@ -249,6 +249,7 @@ var UI = {
   asstWait: { tr: 'Biraz bekle, sonra tekrar gönder.', en: 'Please wait a moment, then send again.' },
   asstError: { tr: 'Cevap alınamadı. İnternetini kontrol edip tekrar dene.', en: 'Could not get an answer. Check your internet and try again.' },
   asstLimit: { tr: 'Çok sık gönderdin. Bir dakika bekleyip tekrar dene.', en: 'Too many in a row. Wait a minute and try again.' },
+  asstDay: { tr: 'Bu internet bağlantısının bugünkü soru hakkı bitti. Yarın yeniden sorabilirsin. Yol tarifi ve taksi çalışmaya devam ediyor.', en: 'Today\'s questions for this internet connection are used up. You can ask again tomorrow. Directions and taxis still work.' },
   asstBusy: { tr: 'Asistan şu an çok yoğun. Biraz sonra tekrar dene.', en: 'The assistant is very busy right now. Try again shortly.' },
   asstClear: { tr: 'Sohbeti temizle', en: 'Clear chat' },
   trToTr: { tr: 'Türkçeye çevir', en: 'Into Turkish' },
@@ -3993,7 +3994,7 @@ function askServer(path, body) {
   }).then(function (r) {
     clearTimeout(timer);
     if (r.status === 402) licLost();
-    if (r.status === 429) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error === 'busy' ? 'busy' : 'limit'); });
+    if (r.status === 429) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(/^(busy|day)$/.test(b.error) ? b.error : 'limit'); });
     if (!r.ok) throw new Error('error');
     return r.json();
   }, function () { clearTimeout(timer); throw new Error('error'); });
@@ -4007,7 +4008,7 @@ function askStream(body, on) {
   var lc = licGet(); if (lc) headers['X-License'] = lc.code;   // paid server features
   return fetch(ASSIST_URL.replace(/\/$/, '') + '/chat', { method: 'POST', headers: headers, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
     if (r.status === 402) licLost();
-    if (r.status === 429) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(b.error === 'busy' ? 'busy' : 'limit'); });
+    if (r.status === 429) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(/^(busy|day)$/.test(b.error) ? b.error : 'limit'); });
     if (!r.ok) throw new Error('error');
     // An older server answers in one piece.
     if (!/ndjson/.test(r.headers.get('Content-Type') || '') || !r.body) return r.json().then(function (d) { on({ t: String(d.reply || '') }); });
@@ -4022,9 +4023,9 @@ function askStream(body, on) {
         rest += td.decode(x.value, { stream: true }); lines(false); return pump();
       });
     })();
-  }).then(function () { clearTimeout(timer); }, function (e) { clearTimeout(timer); throw /^(busy|limit)$/.test(e.message) ? e : new Error('error'); });
+  }).then(function () { clearTimeout(timer); }, function (e) { clearTimeout(timer); throw /^(busy|limit|day)$/.test(e.message) ? e : new Error('error'); });
 }
-function asstErrKey(err) { return err.message === 'limit' ? 'asstLimit' : err.message === 'busy' ? 'asstBusy' : 'asstError'; }
+function asstErrKey(err) { return err.message === 'day' ? 'asstDay' : err.message === 'limit' ? 'asstLimit' : err.message === 'busy' ? 'asstBusy' : 'asstError'; }
 function cooledDown() {
   if (Date.now() - asst.last < ASSIST_COOLDOWN_MS) return false;
   asst.last = Date.now(); return true;

@@ -121,6 +121,7 @@
   "asstWait": "Espera un momento y vuelve a enviar.",
   "asstError": "No se obtuvo respuesta. Revisa tu conexión e inténtalo de nuevo.",
   "asstLimit": "Demasiadas seguidas. Espera un minuto e inténtalo de nuevo.",
+  "asstDay": "Se han agotado las preguntas de hoy para esta conexión a internet. Mañana podrás preguntar de nuevo. Las rutas y los taxis siguen funcionando.",
   "asstBusy": "El asistente está muy ocupado ahora. Inténtalo en un momento.",
   "asstClear": "Borrar chat",
   "trToTr": "Al turco",
