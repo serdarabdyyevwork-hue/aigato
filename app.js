@@ -4567,6 +4567,13 @@ function renderMarkets() {
 }
 
 // ---------- Settings ----------
+// On its own: the browser may offer the install at any moment, and drawing all settings again would drop the keyboard focus.
+function renderInstall() {
+  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  $('install').hidden = !installEvent || standalone;
+  $('install-hint').textContent = standalone ? t('installed') : (installEvent ? '' : (isIos ? t('installIos') : t('installOther')));
+}
 function renderSettings() {
   $('swatches').innerHTML = Object.keys(PALETTES).map(function (k) {
     var p = PALETTES[k], c = isDark() ? p.dark : p.light;
@@ -4582,10 +4589,7 @@ function renderSettings() {
     el.textContent = labels[k];
     el.setAttribute('aria-pressed', prefs.theme === k ? 'true' : 'false');
   });
-  var standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  $('install').hidden = !installEvent || standalone;
-  $('install-hint').textContent = standalone ? t('installed') : (installEvent ? '' : (isIos ? t('installIos') : t('installOther')));
+  renderInstall();
   if (window.RotaCat) {
     $('cat-set').innerHTML = '<p class="label">' + esc(t('catSetH')) + '</p>' + [['on', 'catShow'], ['sound', 'catSound']].map(function (x) {
       return '<label class="catopt"><input type="checkbox" data-cat="' + x[0] + '"' + (window.RotaCat.prefs[x[0]] ? ' checked' : '') + '> ' + esc(t(x[1])) + '</label>';
@@ -4825,11 +4829,11 @@ function bind() {
     if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { $('report-text').select(); });
     else $('report-text').select();
   });
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvent = e; renderSettings(); });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvent = e; renderInstall(); });
   $('install').addEventListener('click', function () {
     if (!installEvent) return;
     installEvent.prompt();
-    installEvent.userChoice.then(function () { installEvent = null; renderSettings(); });
+    installEvent.userChoice.then(function () { installEvent = null; renderInstall(); });
   });
 }
 

@@ -202,6 +202,26 @@
    "es": "Rrr, rrr. Era justo lo que quería. ¿Seguimos?"
   }
  ],
+ "chubby": [
+  {
+   "tr": "Çok lezzetliydi! Göbeğim biraz büyüdü, birlikte yürüyelim mi?",
+   "en": "That was delicious! My belly has grown a little. Shall we go for a walk together?",
+   "ru": "Было очень вкусно! Животик немного подрос. Прогуляемся вместе?",
+   "de": "Das war köstlich! Mein Bäuchlein ist etwas gewachsen. Gehen wir zusammen spazieren?",
+   "ar": "كان ذلك لذيذًا جدًا! كبر بطني قليلًا، هل نمشي معًا؟",
+   "fr": "C'était délicieux ! Mon ventre s'est un peu arrondi. On va marcher ensemble ?",
+   "es": "¡Estaba riquísimo! Me ha crecido un poco la barriga. ¿Damos un paseo juntos?"
+  },
+  {
+   "tr": "Mırr, tombul bir kedi oldum. Biraz gezersek yine incelirim.",
+   "en": "Purr, I have become a chubby cat. If we walk a bit, I will slim down again.",
+   "ru": "Мурр, я стал пухлым котиком. Если немного погуляем, я снова похудею.",
+   "de": "Mrr, ich bin eine mollige Katze geworden. Wenn wir ein bisschen laufen, werde ich wieder schlank.",
+   "ar": "مررر، أصبحت قطًا ممتلئًا. إذا مشينا قليلًا فسأعود رشيقًا.",
+   "fr": "Mrr, je suis devenu un chat bien rond. Si on marche un peu, je retrouverai la ligne.",
+   "es": "Mrr, me he vuelto un gato rechoncho. Si paseamos un poco, volveré a estar en forma."
+  }
+ ],
  "full": [
   {
    "tr": "Şu an çok tokum, teşekkür ederim. Biraz sonra yine bakarız.",

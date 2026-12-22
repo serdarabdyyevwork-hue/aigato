@@ -53,6 +53,15 @@
     british: { coat: '#8794A6', tip: '#8794A6', paw: '#9DA9B9', belly: '#A9B4C2', face: '#A9B4C2', lid: '#22313F', hair: '#5E6A7A', eye: ['#E8A03A', '#E8A03A'], ear: [4, 11], body: 37, tail: 13,
       back: '<ellipse cx="60" cy="56" rx="42" ry="26" fill="#8794A6"/>' }
   };
+  // How each cat spends its time. pace: smaller is livelier (shorter rests, quicker walk); acts: one is drawn at random, so a repeated one is likelier.
+  var TEMPER = {
+    sarman: { pace: 1, acts: 'walk walk walk hop hop roll roll lie nap lick look ear stretch'.split(' ') },
+    smokin: { pace: .85, acts: 'walk walk walk walk hop hop look look look ear ear roll lick stretch lie'.split(' ') },
+    van: { pace: .7, acts: 'hop hop hop walk walk walk walk roll look ear stretch lick'.split(' ') },
+    siyam: { pace: .85, acts: 'walk walk walk hop roll roll look look ear ear lick stretch lie'.split(' ') },
+    iran: { pace: 1.5, acts: 'nap nap nap nap lie lie lie lick lick look stretch walk'.split(' ') },
+    british: { pace: 1.6, acts: 'lie lie lie lie nap nap look look ear lick walk'.split(' ') }
+  };
   function breed() { return typeof prefs.breed === 'string' && Object.prototype.hasOwnProperty.call(BREEDS, prefs.breed) ? prefs.breed : 'sarman'; }
   function draw(id) {
     var b = BREEDS[id], s = SVG; if (!b) return s;
@@ -60,7 +69,7 @@
     [[/stroke="#E39A4F" stroke-width="10"/, 'stroke="' + b.tip + '" stroke-width="' + b.tail + '"'], [/22Z" fill="#E39A4F"/g, '22Z" fill="' + b.tip + '"'], [/ry="7" fill="#E39A4F"/g, 'ry="7" fill="' + b.paw + '"'],
       [/L25 4 /, ear(25 + dx, top)], [/L95 4 /, ear(95 - dx, top)], [/L30 13 /, ear(30 + dx, 13 + (top - 4) * .7)], [/L90 13 /, ear(90 - dx, 13 + (top - 4) * .7)],
       [/rx="31" ry="29"/, 'rx="' + b.body + '" ry="29"'], [/ry="22" fill="#FFF3E0"/, 'ry="22" fill="' + b.belly + '"'], [/ry="15" fill="#FFF3E0"/, 'ry="15" fill="' + b.face + '"'],
-      [/#E39A4F|#B86F2A/g, b.coat], [/#F0B06C/g, b.paw], [/#22313F/g, b.lid], [/#B9CF4A/, b.eye[0]], [/#B9CF4A/, b.eye[1]],
+      [/<path d="M60 20 V32[^>]*>/, ''], [/#E39A4F/g, b.coat], [/#F0B06C/g, b.paw], [/#22313F/g, b.lid], [/#B9CF4A/, b.eye[0]], [/#B9CF4A/, b.eye[1]],
       [/#8E2F2B/, b.say || '#8E2F2B'], [/stroke="#7A4A20" stroke-width="1.6"/, 'stroke="' + b.hair + '" stroke-width="1.6"'], [/#7A4A20/g, b.mouth || '#6B4A35'],
       [/<g class="k-head">/, '$&' + (b.back || '')], [/<g class="k-pawl">/, (b.chest || '') + '$&'], [/<g class="k-eo">/, (b.mask || '') + '$&']
     ].concat(b.flat ? [[/M55\.5 56 H64\.5 L60 61Z/, 'M55.5 52 H64.5 L60 57Z'], [/M60 61/g, 'M60 57']] : []).forEach(function (r) { s = s.replace(r[0], r[1]); });
@@ -105,6 +114,15 @@
     '#cat-panel{position:fixed;left:50%;transform:translateX(-50%);z-index:30;width:min(440px,calc(100% - 20px));background:var(--surface);color:var(--ink);border:2px solid var(--primary);border-radius:20px;padding:12px 14px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;gap:10px}' +
     '#cat-panel .cp-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px;padding-left:' + (SIZE + 4) + 'px}#cat-panel .cp-log{max-height:34vh;overflow:auto;display:grid;gap:8px;font-size:15px}#cat-panel .cp-log p{margin:0;padding:8px 11px;border-radius:13px;background:var(--bg);white-space:pre-wrap}#cat-panel .cp-log p.me{justify-self:end;background:var(--primary);color:var(--on-primary)}' +
     '#cat-panel form{display:flex;flex-wrap:wrap;gap:8px}#cat-panel input{flex:1 1 100%;min-width:0}#cat-panel form .btn{flex:1}#cat-panel .cp-chips{display:flex;flex-wrap:wrap;gap:6px}#cat-panel .cp-chips:empty{display:none}#cat-panel .cp-chips button{border:1.5px solid var(--primary);background:var(--surface);color:var(--primary);border-radius:999px;padding:8px 13px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;min-height:40px}#cat-panel .cp-chips button.hot{background:var(--primary);color:var(--on-primary)}#cat-panel.mini .cp-log{max-height:24vh;font-size:14px}#cat-panel .cp-log ol{margin:0;padding:0;padding-inline-start:4px;list-style:none;font-size:14px}#cat-panel .cp-log li{padding:7px 8px;border-inline-start:4px solid var(--primary);margin:0 0 5px;background:var(--bg);border-radius:10px;border-start-start-radius:0;border-end-start-radius:0;cursor:pointer}#cat-panel.mini .cp-pack,#cat-panel.mini form,#cat-panel.mini .cp-log .me,#cat-panel.mini .cp-top b{display:none}#cat-panel.mini .cp-x{margin-inline-start:auto}#cat-panel .cp-share{margin-inline-start:auto}#cat-panel .cp-share+.cp-x{margin-inline-start:0}#cat-panel.mini{gap:7px;padding:6px 10px 10px}#cat-panel.mini .cp-chips button{padding:6px 11px;font-size:13.5px}#cat-panel .cp-food{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}#cat-panel .cp-food button{border:1.5px solid var(--primary);background:var(--surface);color:var(--ink);border-radius:12px;padding:6px 4px;font:inherit;font-size:13px;cursor:pointer;display:grid;gap:2px;justify-items:center}#cat-panel .cp-food button b{display:block;width:34px;height:34px}#cat-panel .cp-food button b svg{width:100%;height:100%}#cat-panel .cp-coins{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13.5px}#cat-panel .cp-stars button{border:0;background:transparent;font-size:30px;color:#C9CED6;cursor:pointer;padding:0 2px;min-width:44px;min-height:44px}#cat-panel .cp-stars button.on{color:#E0A100}#cat-panel .cp-pack{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:8px 11px;border-radius:13px;background:var(--bg)}#cat-panel .cp-pack[hidden]{display:none}#cat-panel .cp-pack span{flex:1}#cat-panel .cp-x{border:0;background:transparent;color:inherit;font-size:22px;width:40px;height:40px;cursor:pointer}#cat-panel .cp-mic.on{background:#E5484D;color:#fff;border-color:#E5484D}#cat-panel small{color:var(--muted)}';
+
+  // Moves the cat makes on its own, and its weight (--fat, 0 to 5). Apart from CSS, which the showcase page copies.
+  var MOVES = '#cat .k-body>ellipse{transform:scaleX(calc(1 + var(--fat,0)*.06));transform-origin:50% 50%;transition:transform 1.2s}#cat .k-head>ellipse{transform:scaleX(calc(1 + var(--fat,0)*.018));transform-origin:50% 50%;transition:transform 1.2s}' +
+    '#cat.walk .k-all{animation:kSway .5s ease-in-out infinite alternate}#cat.walk .k-head{transform:translateX(calc(var(--dir,1)*4px)) rotate(calc(var(--dir,1)*4deg))}#cat.walk .k-pup{transform:translateX(calc(var(--dir,1)*2.5px))}' +
+    '#cat.walk .k-pawl,#cat.walk .k-pawr,#cat.roll .k-pawl,#cat.roll .k-pawr{animation:kStep .25s ease-in-out infinite alternate}#cat.walk .k-pawr,#cat.roll .k-pawr{animation-delay:-.25s}#cat.walk .k-tail{animation-duration:1s}' +
+    '#cat.roll .k-all{transform-origin:50% 60%;animation:kRoll 2.4s ease-in-out}#cat.roll .k-eo{opacity:0;animation:none}#cat.roll .k-eh{opacity:1}' +
+    '#cat.lie .k-all,#cat.nap .k-all{transform:scale(1.16,.74)}#cat.lie .k-head,#cat.nap .k-head{transform:translateY(17px) scale(.95,1.2)}#cat.lie .k-all>rect,#cat.lie .k-all>circle,#cat.nap .k-all>rect,#cat.nap .k-all>circle{transform:translateY(17px)}#cat.lie .k-tail,#cat.nap .k-tail{animation-duration:5s}' +
+    '#cat.nap .k-eo{opacity:0;animation:none}#cat.nap .k-ec{opacity:1}#cat.nap .k-zzz{opacity:1;animation:kFloat 2.2s ease-in-out infinite}' +
+    '@keyframes kSway{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(-2px)}}@keyframes kStep{to{transform:translateY(-7px)}}@keyframes kRoll{0%{transform:none}35%,60%{transform:rotate(calc(var(--dir,1)*180deg))}100%{transform:rotate(calc(var(--dir,1)*360deg))}}';
 
   function el(tag, id, html) { var e = document.createElement(tag); e.id = id; e.innerHTML = html || ''; document.body.appendChild(e); return e; }
   var bubble, bubbleTimer = null, askBox = null, askTimer = null, askAt = 0;
@@ -160,9 +178,26 @@
     an.onfinish = function () { if (mood === 'hop') set(''); };
   }
 
+  // A stroll along the bottom of the map. A touch or a word stops it on the spot (set); the next move on its own brings it home.
+  var stroll = null;
+  function halt() {
+    if (!stroll) return;
+    var r = box.getBoundingClientRect(), an = stroll; stroll = null; an.onfinish = null; an.cancel(); put(r.left, r.top);
+  }
+  function walk(to) {
+    if (box.hidden || !panel.hidden || !box.animate) return;
+    slot = to;
+    var a = { x: x, y: y }, b = spot(to);
+    box.style.setProperty('--dir', b.x < a.x ? -1 : 1);
+    set('walk'); bubble.hidden = true;
+    stroll = box.animate([{ transform: 'translate(' + a.x + 'px,' + a.y + 'px)' }, { transform: 'translate(' + b.x + 'px,' + b.y + 'px)' }], { duration: Math.max(600, Math.hypot(b.x - a.x, b.y - a.y) * 14 * TEMPER[breed()].pace), easing: 'linear' });
+    put(b.x, b.y);
+    stroll.onfinish = function () { stroll = null; if (mood === 'walk') set(''); };
+  }
+
   // ---------- Moods ----------
-  var MOODS = ['sleep', 'purr', 'talk', 'listen', 'think', 'lick', 'look', 'ear', 'stretch', 'joy', 'hop', 'hungry', 'eat', 'curious', 'wow', 'sad'];
-  function set(m) { mood = m; MOODS.forEach(function (k) { box.classList.toggle(k, k === m); }); }
+  var MOODS = ['sleep', 'purr', 'talk', 'listen', 'think', 'lick', 'look', 'ear', 'stretch', 'joy', 'hop', 'hungry', 'eat', 'curious', 'wow', 'sad', 'walk', 'lie', 'roll', 'nap'];
+  function set(m) { if (m !== 'walk') halt(); mood = m; MOODS.forEach(function (k) { box.classList.toggle(k, k === m); }); }
   // The face follows what is said. First match wins: hunger, then love, then excitement.
   // Latin words are matched whole ("eat" not inside "great", "tea" not inside "team"); Turkish stems may take endings.
   var FEEL = [['hungry', /aç(ım|ıktım|lık)|yemek|simit|çay|kahve|balık|lokum|kebap|dondurma|\b(hungry|food|eat|snack|tea|coffee|hunger|hungrig|essen|faim|manger|hambre|comida|comer)\b|голод|еда|ча[йю]|جائع|طعام|شاي/i],
@@ -177,18 +212,23 @@
     clearTimeout(feelTimer); if (f) feelTimer = setTimeout(function () { box.classList.remove('f-hungry', 'f-love', 'f-excited'); }, 9000);
   }
   function brief(m, ms) { set(m); setTimeout(function () { if (mood === m) set(''); }, ms); }
+  // One thing the cat does by itself. Nothing when the phone asks for less motion.
+  var LASTS = { lick: 2600, look: 1900, ear: 1200, stretch: 1400, roll: 2400, lie: 9000, nap: 13000 };
+  function act(name) {
+    if (calm) return;
+    var home = spot(slot);
+    if (Math.abs(home.x - x) + Math.abs(home.y - y) > 4) return walk(slot);   // stopped halfway earlier: first back to its corner
+    if (LASTS[name]) { if (name === 'roll') box.style.setProperty('--dir', slot === 'br' ? -1 : 1); return brief(name, LASTS[name]); }
+    (name === 'hop' ? hop : walk)(slot === 'br' ? 'bl' : 'br');
+  }
   function idle() {
     clearTimeout(idleTimer);
+    var me = TEMPER[breed()];
     idleTimer = setTimeout(function () {
       idle();
       if (document.hidden || !box || box.hidden || mood || !panel.hidden || Date.now() < busyTill) return;
-      var r = Math.random();
-      if (r < .3) { var all = ['bl', 'br'].filter(function (s) { return s !== slot && Math.abs(spot(s).y - spot(slot).y) + Math.abs(spot(s).x - spot(slot).x) > 60; }); if (all.length) hop(all[Math.floor(Math.random() * all.length)]); }
-      else if (r < .5) brief('lick', 2600);
-      else if (r < .68) brief('look', 1900);
-      else if (r < .84) brief('ear', 1200);
-      else brief('stretch', 1400);
-    }, 7000 + Math.random() * 9000);
+      act(me.acts[Math.floor(Math.random() * me.acts.length)]);
+    }, (3500 + Math.random() * 5500) * me.pace);
   }
 
   // ---------- Sounds ----------
@@ -582,6 +622,7 @@
   function once(key, ms) { var n = Date.now(); if (seen[key] && n - seen[key] < ms) return false; seen[key] = n; return true; }
   var WAY = { walk: 'walk', rail: 'rail', bus: 'bus', mini: null, taxi: 'taxi', ferry: 'ferry', car: 'far', moto: 'helmet' };
   function on(ev, d) {
+    if (box && ev === 'tick') game.burn(d.meters);
     if (!box || !LINES) return;
     if (ev === 'start') { seen = {}; tell('start', true); }
     else if (ev === 'stop') { tour = null; tell('done', true); }
@@ -1106,7 +1147,7 @@
     // Which sound goes before each kind of line: a soft "mrr" (no loud meows), eating, a longer purr when full.
     var SOUND_OF = { hungry_place: 'mrr', hungry_food_place: 'mrr', want_fish: 'mrr', ask_food: 'mrr',
       refuse_wet: 'mrr', refuse_fish: 'mrr', no_tokens: 'mrr', full: 'purr1',
-      thanks_food: 'eat', earned_token: 'mrr', goal_reached: 'mrr', congrats_streak: 'mrr', thanks_rating: 'mrr', basket_added: 'mrr', spot_here: 'mrr', spot_route: 'mrr' };
+      thanks_food: 'eat', chubby: 'eat', earned_token: 'mrr', goal_reached: 'mrr', congrats_streak: 'mrr', thanks_rating: 'mrr', basket_added: 'mrr', spot_here: 'mrr', spot_route: 'mrr' };
     function say(key, vars) {
       return lines().then(function (L) {
         var s = pick(L, key); if (!s) return '';
@@ -1119,6 +1160,11 @@
       });
     }
     function foodName(L, k) { var f = L.foods && L.foods[k]; return f ? f[lang] || f.en : k; }
+    // Weight: a meal adds 1, every 2 km walked on a trip takes 1 off (0 to 5).
+    var FULL = 5, walked = null;
+    function weigh(d) { S.fat = Math.max(0, Math.min(FULL, (Number(S.fat) || 0) + d)); if (box) box.style.setProperty('--fat', S.fat); }
+    // meters: the trip's own running total. The first number, or a smaller one (a new trip), is only where counting starts.
+    function burn(meters) { if (walked !== null && meters > walked && S.fat > 0) { weigh((walked - meters) / 2000); save(); } walked = meters; }
     function hungry() { return Date.now() - S.fedAt > 45 * 60000; }
     function mood0(m, ms) { set(m); setTimeout(function () { if (mood === m) set(''); }, ms); }
     // Standing for more than 5 minutes at a place: the cat gets hungry and begs.
@@ -1185,9 +1231,9 @@
       var want = wants(here()), fish = FISH.indexOf(k) >= 0;
       if (want !== 'wet' && !fish && k !== 'treat') { lines().then(function (L) { say('refuse_wet', { fish: foodName(L, want) }); }); return; }
       if (want === 'wet' && fish && k !== 'salmon') { say('refuse_fish'); return; }    // salmon is always a treat
-      S.coins--; S.fedAt = Date.now(); save();
+      S.coins--; S.fedAt = Date.now(); weigh(1); save();
       hungryFor = null; mood0('eat', 3500);
-      say('thanks_food'); drawBasket();
+      say(S.fat >= 4 ? 'chubby' : 'thanks_food'); drawBasket();
     }
     function drawBasket() {
       var b = panel.querySelector('.cp-basket'); if (!b) return;
@@ -1263,19 +1309,19 @@
       if (first) { S.coins += 1; drawBasket(); say('thanks_rating'); mood0('joy', 2500); }
       save(); if (typeof renderMemories === 'function') renderMemories();
     }
-    return { hungry: hungry, photo: photo, saveReview: saveReview, pos: pos, spot: catSpot, route: catRoute, visit: visit, arrive: arrive, basket: basket, feed: feed, wants: wants, askReview: askReview, review: function (id) { return S.reviews[id] || null; }, state: S };
+    return { weigh: weigh, burn: burn, hungry: hungry, photo: photo, saveReview: saveReview, pos: pos, spot: catSpot, route: catRoute, visit: visit, arrive: arrive, basket: basket, feed: feed, wants: wants, askReview: askReview, review: function (id) { return S.reviews[id] || null; }, state: S };
   })();
 
   function relabel() { if (box) box.querySelector('.k-all').setAttribute('aria-label', t('catAsk')); }
   function start() {
-    var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
+    var st = document.createElement('style'); st.textContent = CSS + MOVES; document.head.appendChild(st);
     box = el('div', 'cat', draw(breed()).replace(' aria-hidden="true"', '')); bubble = el('div', 'cat-bubble'); panel = el('div', 'cat-panel'); askBox = el('div', 'cat-ask');
     askBox.hidden = true; askBox.setAttribute('role', 'alertdialog');
     bubble.hidden = true; panel.hidden = true; panel.setAttribute('role', 'dialog');
     // First tap opens the whole text and keeps it; next tap closes it.
     bubble.addEventListener('click', function () { clearTimeout(bubbleTimer); if (bubble.classList.contains('full')) bubble.hidden = true; else bubble.classList.add('full'); });
     panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } });
-    bindTouch(); relabel(); settle(); packCheck();
+    bindTouch(); relabel(); game.weigh(0); settle(); packCheck();
     window.addEventListener('resize', settle);
     new MutationObserver(function () { settle(); setTimeout(settle, 420); }).observe($('sheet'), { attributes: true });
     if (window.ResizeObserver) new ResizeObserver(settle).observe($('sheet'));
@@ -1298,6 +1344,6 @@
     pick: function (id) { prefs.breed = id; savePrefs(); if (!box) return; var d = document.createElement('div'); d.innerHTML = draw(breed()); box.querySelector('.k-all').innerHTML = d.querySelector('.k-all').innerHTML; },
     prefs: prefs, relabel: relabel, place: function () { if (box) settle(); }, packRow: packRow, review: function (id) { return game.review(id); }, saveReview: function (id, r) { game.saveReview(id, r); }, basket: function () { game.basket(); },
     toggle: function (k, v) { prefs[k] = v; savePrefs(); if (k === 'sound' && !v) { hush(); purr(false); rest(); } if (k === 'on' && !v && !panel.hidden) close(); settle(); },
-    _: { hop: hop, mew: mew, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }
+    _: { act: act, temper: function (id) { return TEMPER[id]; }, hop: hop, mew: mew, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }
   };
 })();
