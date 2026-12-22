@@ -8,7 +8,7 @@ Bu klasör GitHub'a da gider ve herkese açıktır. Bu sorun değil: içinde giz
 
 ### 1. Yapay zekâ anahtarı (sen yaparsın)
 
-Sunucu Anthropic'i kullanmaz. Asistan Gemini'nin ücretsiz katmanıyla çalışır (AEA, Birleşik Krallık ve İsviçre'deki kullanıcılar için Cloudflare Workers AI). Anahtarı aşağıdaki **Kedinin sesi: Gemini** bölümündeki gibi al; kimseye gönderme, sohbete de yazma.
+Sunucu Anthropic'i kullanmaz. Asistan Gemini'nin ücretsiz katmanıyla çalışır (AEA, Birleşik Krallık ve İsviçre'deki kullanıcılar için Cloudflare Workers AI). Anahtarı aşağıdaki **Yapay zekâ anahtarı: Gemini** bölümündeki gibi al; kimseye gönderme, sohbete de yazma.
 
 ### 2. Cloudflare hesabı (sen yaparsın)
 
@@ -46,7 +46,7 @@ npx wrangler secret put GEMINI_API_KEY --config wrangler.toml
 
 Sunucunun okuduğu gizli anahtarlar (yalnızca adları; değerleri hiçbir dosyaya yazma), her biri `npx wrangler secret put <AD> --config wrangler.toml` ile:
 
-- `GEMINI_API_KEY`: asistan, çeviri ve kedinin sesi.
+- `GEMINI_API_KEY`: asistan ve çeviri.
 - `IP_HASH_SECRET`: uzun, rastgele bir değer. Günlük sınırlar ziyaretçi adresini bu anahtarla karıştırarak (HMAC) saklar. Yoksa bildirimler, yorumlar, bildirim (push) kaydı ve yönetim sayfası reddedilir. Yayından önce koy.
 - `ADMIN_TOKEN`: `yonetim.html` sayfasının şifresi (bildirimleri ve kullanım sayılarını okumak için).
 - `CF_ANALYTICS_TOKEN`: `/stats` için, "Account Analytics: Read" izinli Cloudflare jetonu.
@@ -81,7 +81,7 @@ npx wrangler secret put ORS_KEY --config wrangler.toml
 npx wrangler secret put GOOGLE_TTS_KEY --config wrangler.toml
 ```
 
-### Kedinin sesi: Gemini (serbest cevaplar için)
+### Yapay zekâ anahtarı: Gemini
 
 1. https://aistudio.google.com/apikey adresinde Google hesabınla anahtar oluştur. Kart isterse dur.
 2. Bu klasörde çalıştır ve anahtarı sorulan yere yapıştır (sohbete yazma):
@@ -90,7 +90,9 @@ npx wrangler secret put GOOGLE_TTS_KEY --config wrangler.toml
 npx.cmd wrangler secret put GEMINI_API_KEY --config wrangler.toml
 ```
 
-Ücretsiz katmanın kuralları (29.11.2026): günde yalnızca 10 seslendirme (asıl ses, uygulamadaki ses paketidir); AEA, Birleşik Krallık ve İsviçre'deki kullanıcılara sunulamaz (sunucu bunu engeller, orada telefonun sesi kullanılır); Google gönderilen metni ürünlerini geliştirmek için kullanabilir; uygulama 18 yaş altına yönelik olmamalı. Ücretli katmana geçersen `wrangler.toml` içine `GEMINI_PAID = "1"` ekle.
+Ücretsiz katmanın kuralları (29.11.2026): AEA, Birleşik Krallık ve İsviçre'deki kullanıcılara sunulamaz (sunucu bunu engeller, orada Cloudflare Workers AI cevap verir); Google gönderilen metni ürünlerini geliştirmek için kullanabilir; uygulama 18 yaş altına yönelik olmamalı. Ücretli katmana geçersen `wrangler.toml` içine `GEMINI_PAID = "1"` ekle.
+
+Kedi sunucudan konuşmaz: ses paketi indirilmişse kendi sesiyle, yoksa telefonun sesiyle konuşur.
 
 ### C. Yeni sunucu kodunu yükle
 

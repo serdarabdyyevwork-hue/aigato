@@ -2,7 +2,7 @@
 // It uses functions of app.js (t, esc, askServer, pickVoice ...). app.js tells it what happens through cat(event, data).
 // Its own lines (data/cat.json) are recorded in audio/cat/<lang>/ by tools/build-cat-audio.mjs, so they need no
 // internet. Free answers come from the assistant server; they are spoken by the voice pack (voice-worker.js, made on
-// this device, no limit) when it is saved, else by our server's voice, else by the phone's own.
+// this device, no limit) when it is saved, else by the phone's own voice.
 (function () {
   'use strict';
   var prefs = { on: true, sound: true };
@@ -203,13 +203,12 @@
   // Latin words are matched whole ("eat" not inside "great", "tea" not inside "team"); Turkish stems may take endings.
   var FEEL = [['hungry', /aç(ım|ıktım|lık)|yemek|simit|çay|kahve|balık|lokum|kebap|dondurma|\b(hungry|food|eat|snack|tea|coffee|hunger|hungrig|essen|faim|manger|hambre|comida|comer)\b|голод|еда|ча[йю]|جائع|طعام|شاي/i],
     ['love', /kedi|sev(gi|iyor|dim|me|in)|tatlı|❤|🐾|\b(cats?|love|cute|aww|katzen?|lieb|chats?|aime|amour|gatos?|amor)\b|кот|люб|мил|قط|حب/i],
-    ['excited', /harika|muhteşem|vay|aaa|çok güzel|sevindim|heyecan|\b(wow|ooh|great|amazing|lovely|wonderful|glad|toll|schön|génial|ravie|genial|bonito)\b|здорово|рада|радост|رائع|سعيد/i]], feelTimer = null, feeling = '';
+    ['excited', /harika|muhteşem|vay|aaa|çok güzel|sevindim|heyecan|\b(wow|ooh|great|amazing|lovely|wonderful|glad|toll|schön|génial|ravie|genial|bonito)\b|здорово|рада|радост|رائع|سعيد/i]], feelTimer = null;
   function feel(text) {
     if (!box) return;
     var f = FEEL.filter(function (x) { return x[1].test(text); })[0];
-    feeling = f ? f[0] : '';
     ['hungry', 'love', 'excited'].forEach(function (k) { box.classList.toggle('f-' + k, !!f && f[0] === k); });
-    // The face relaxes after a while; the voice keeps the feeling to the end of a long answer.
+    // The face relaxes after a while.
     clearTimeout(feelTimer); if (f) feelTimer = setTimeout(function () { box.classList.remove('f-hungry', 'f-love', 'f-excited'); }, 9000);
   }
   function brief(m, ms) { set(m); setTimeout(function () { if (mood === m) set(''); }, ms); }
@@ -235,8 +234,8 @@
   // ---------- Sounds ----------
   var audio = null, actx = null, purrStop = null, talkTurn = 0;
   function tone() { return TEMPER[breed()].tone; }
-  // Every voice plays here. The cat's tone is the speed, and the pitch goes with it, so a recorded line, the voice
-  // pack and the server's voice all sound like the same cat. A new src resets the speed to the default one.
+  // Every voice plays here. The cat's tone is the speed, and the pitch goes with it, so a recorded line and
+  // the voice pack sound like the same cat. A new src resets the speed to the default one.
   function load(src) {
     if (!audio) audio = new Audio();
     audio.preservesPitch = audio.webkitPreservesPitch = false;
@@ -329,8 +328,16 @@
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     if (mood === 'talk') set('');
   }
-  // A recorded line. then() runs when it is over (or could not play).
+  // The cat has one voice. With the voice pack it is its own: the recordings are the same voice. Without the pack the
+  // phone says everything, the ready lines too, so the voice never changes in the middle of a talk.
+  function phoneCan() {
+    if (!('speechSynthesis' in window)) return false;
+    if (!VOICES.length) loadVoices();
+    return !VOICES.length || !!pickVoice(lang);      // an empty list: not known yet, the phone picks by language
+  }
+  // A ready line. then() runs when it is over (or could not play).
   function playLine(text, then) {
+    if (pack.state !== 'ready' && prefs.sound && phoneCan()) { speakPhone(text, then); return; }
     filler = false;
     var turn = ++talkTurn, over = false, done = function () { if (over || turn !== talkTurn) return; over = true; if (mood === 'talk') set(''); if (then) then(); };
     if (!prefs.sound) { setTimeout(done, 1200); return; }
@@ -420,7 +427,8 @@
   function packDraw() {
     rows.forEach(function (r) {
       var s = pack.state, btn = s === 'none' ? ['get', 'catPackGet'] : s === 'fail' || s === 'broken' ? ['get', 'catPackRetry'] : s === 'ready' && r.all ? ['del', 'catPackDel'] : null;
-      r.node.hidden = s === 'na' || (!r.all && s === 'ready') || (!r.all && !prefs.sound);
+      // In the talk panel the offer leaves with the first question: the room is for the talk.
+      r.node.hidden = s === 'na' || (!r.all && (s === 'ready' || !prefs.sound || (s === 'none' && !!log().querySelector('.me'))));
       r.node.innerHTML = '<span>' + esc(packText()) + '</span>' + (btn ? ' <button type="button" class="btn ghost small" data-pack="' + btn[0] + '">' + esc(t(btn[1])) + '</button>' : '');
       var b = r.node.querySelector('button'); if (b) b.addEventListener('click', function () { if (b.getAttribute('data-pack') === 'del') packDel(); else packGet(); });
     });
@@ -444,11 +452,10 @@
     w.onerror = function (e) { if (w === vw) { console.warn('voice', e.message); failed(); } };
     function failed() { w.terminate(); vw = null; packTry(2); packSet('broken'); var j = job; job = null; if (j) j.fallback(); }
   }
-  // 16-bit wav; the rate is written 1.5 semitones higher, which gives the soft, childlike tone. The feeling moves it:
-  // excited a little higher and quicker, loving a touch higher, hungry lower and slower.
-  var LIFT = { excited: 3, love: 2.2, hungry: 0.8 };
+  // 16-bit wav; the rate is written 1.5 semitones higher, which gives the soft, childlike tone: the same as in the recordings
+  // (tools/build-cat-audio.mjs), whatever the cat feels.
   function wavUrl(a, rate) {
-    var n = a.length, b = new DataView(new ArrayBuffer(44 + n * 2)), sr = Math.round(rate * Math.pow(2, (LIFT[feeling] || 1.5) / 12)), peak = 0.05, i, y = 0;
+    var n = a.length, b = new DataView(new ArrayBuffer(44 + n * 2)), sr = Math.round(rate * Math.pow(2, 1.5 / 12)), peak = 0.05, i, y = 0;
     for (i = 0; i < n; i++) { y += 0.45 * (a[i] - y); a[i] = a[i] * 0.45 + y * 0.55; }        // takes the edge off the highest tones
     for (i = 0; i < n; i++) peak = Math.max(peak, Math.abs(a[i]));
     // Every piece gets the same average loudness (not the same peak), the loudest peaks are rounded off, the ends faded.
@@ -465,11 +472,11 @@
   // text null: pieces follow with add(text) and end().
   function speakLocal(text, then) {
     warm();
-    if (!vw) { if (text !== null) speakServer(text, then); return; }
+    if (!vw) { if (text !== null) speakPhone(text, then); return; }
     var all = text || '', turn = ++talkTurn, playing = null, j = job = { id: turn, q: [], over: false, played: false };
     if (!filler) { set('think'); status('catThinking'); }
     function finish() { if (turn !== talkTurn) return; if (mood === 'talk' || mood === 'think') set(''); status(''); if (job === j) job = null; if (then) then(); }
-    j.fallback = function () { if (turn !== talkTurn) return; set(''); status(''); speakServer(all, then); };
+    j.fallback = function () { if (turn !== talkTurn) return; set(''); status(''); speakPhone(all, then); };
     j.pump = function () {
       if (turn !== talkTurn) { j.q.forEach(function (u) { URL.revokeObjectURL(u); }); j.q = []; return; }
       if (playing || filler) return;
@@ -492,15 +499,15 @@
   // A short recorded word at once, so nobody waits in silence while the answer is being made.
   var filler = false;
   function fill(id) {
-    var text = line(id); if (!text || !prefs.sound) return;
+    var text = line(id); if (!text || !prefs.sound || pack.state !== 'ready') return;
     var over = function () { if (filler !== over) return; filler = false; if (mood === 'talk') set('think'); if (job) job.pump(); };
     filler = over; load('audio/cat/' + lang + '/' + audioName(text) + '.mp3'); audio.onended = over; audio.onerror = over;
     set('talk');
     var p = audio.play(); if (p && p.catch) p.catch(over);
     setTimeout(over, 4500);
   }
-  // Free text: the voice pack, else our server's voice (the same on every device), else the phone's own.
-  var serverOff = 0, SILENT1 = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+  // Free text: the voice pack, else the phone's own voice.
+  var SILENT1 = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
   // Phones allow sound only after it was started inside a tap: do that once, silently, when the talk opens.
   function unlock() {
     if (!prefs.sound) return;
@@ -514,32 +521,13 @@
     text = text.replace(/[⁦-⁩]/g, '');
     feel(text);
     if (!prefs.sound || !tapped()) { if (then) then(); return; }   // before the first tap no voice can play: do not fetch one
-    var say = function () { if (pack.state === 'ready') speakLocal(text, then); else speakServer(text, then); };
+    var say = function () { if (pack.state === 'ready') speakLocal(text, then); else speakPhone(text, then); };
     if (Date.now() - chirpAt < 20000) { say(); return; }
     chirpAt = Date.now();
     var turn = talkTurn;
     sfx('mrr').then(function () { if (turn === talkTurn) say(); });
   }
-  function speakServer(text, then) {
-    filler = false;
-    if (!ASSIST_URL || !navigator.onLine || Date.now() < serverOff || !licOk()) { speakPhone(text, then); return; }   // cat voice is paid
-    var turn = ++talkTurn, plain = text.replace(/[*_#`]/g, '').slice(0, 690);
-    set('think'); status('catThinking');
-    serverPost('/tts', { l: lang, t: plain, cat: true, f: feeling, breed: breed() }, 25000).then(function (r) { return r.blob(); }).then(function (b) {
-      if (turn !== talkTurn) return;
-      status('');
-      var url = URL.createObjectURL(b), done = function () { URL.revokeObjectURL(url); if (turn !== talkTurn) return; if (mood === 'talk') set(''); if (then) then(); };
-      load(url); audio.onended = done; audio.onerror = function () { if (turn === talkTurn) speakPhone(text, then); };
-      set('talk');
-      return audio.play().catch(function () { if (turn === talkTurn) speakPhone(text, then); });
-    }).catch(function (e) {
-      // Not set up, not allowed here, or too many requests: use the phone's voice for a while.
-      serverOff = Date.now() + (e.status === 503 || e.status === 451 ? 1800000 : 60000);
-      if (turn !== talkTurn) return;
-      set(''); status(''); speakPhone(text, then);
-    });
-  }
-  // The phone's own voice in this language, a little higher, softer and slower. Not much higher: at 1.55 the
+  // The phone's own voice in this language, always a little higher, softer and slower. Not much higher: at 1.55 the
   // phone voices sounded like a robot, not a cat.
   function speakPhone(text, then) {
     filler = false;
@@ -557,8 +545,7 @@
       if (i >= parts.length) { done(); return; }
       var u = new SpeechSynthesisUtterance(parts[i++]);
       u.lang = v ? v.lang : (VOICE_TAGS[lang] || lang); if (v) u.voice = v;
-      var how = { excited: [1.32, 1.05], love: [1.25, .9], hungry: [1.15, .85] }[feeling] || [1.2, .95];
-      u.pitch = how[0] * tone(); u.rate = how[1] * tone(); u.volume = .9; u.onend = next; u.onerror = next;
+      u.pitch = 1.2 * tone(); u.rate = .95 * tone(); u.volume = .9; u.onend = next; u.onerror = next;
       speechSynthesis.speak(u);
     })();
   }
@@ -672,7 +659,7 @@
   // The same note is never there twice.
   function note(text) { Array.prototype.forEach.call(log().querySelectorAll('small'), function (s) { if (s.textContent === text) s.remove(); }); var p = document.createElement('small'); p.textContent = text; log().appendChild(p); log().scrollTop = 1e6; placePanel(); }
   function log() { return panel.querySelector('.cp-log'); }
-  function add(cls, text) { var p = document.createElement('p'); p.className = cls; p.dir = 'auto'; p.textContent = text; log().appendChild(p); log().scrollTop = 1e6; placePanel(); return p; }
+  function add(cls, text) { var p = document.createElement('p'); p.className = cls; p.dir = 'auto'; p.textContent = text; log().appendChild(p); if (cls === 'me') packDraw(); log().scrollTop = 1e6; placePanel(); return p; }
   function status(k) { var s = panel.querySelector('.cp-st'); if (s) s.textContent = k ? t(k) : ''; }
   function open(place0, quiet) {
     if (!panel.contains(document.activeElement)) opener = document.activeElement;
@@ -1454,6 +1441,6 @@
       var hi = line('hello_' + breed()); if (hi && prefs.on) { show(hi); playLine(hi); keepLines(); } },
     prefs: prefs, relabel: relabel, place: function () { if (box) settle(); }, packRow: packRow, review: function (id) { return game.review(id); }, saveReview: function (id, r) { game.saveReview(id, r); }, basket: function () { game.basket(); },
     toggle: function (k, v) { prefs[k] = v; savePrefs(); if (k === 'sound' && !v) { hush(); purr(false); rest(); } if (k === 'on' && !v && !panel.hidden) close(); settle(); },
-    _: { ready: function () { return !!LINES; }, chatter: chatter, save: keepLines, voiceOnServer: speakServer, act: act, temper: function (id) { return TEMPER[id]; }, hop: hop, mew: mew, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }
+    _: { ready: function () { return !!LINES; }, pack: pack, chatter: chatter, save: keepLines, act: act, temper: function (id) { return TEMPER[id]; }, hop: hop, mew: mew, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }
   };
 })();
