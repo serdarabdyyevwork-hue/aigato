@@ -47,6 +47,15 @@ Dayanak: Salonen ve ark. 2019 (Finlandiya, 5.726 kedi) ile Takeuchi ve Mori 2009
 3. `app.js`: ayarlar ve metinler; `tools/i18n` ile beş dil.
 4. Bütün testler, tanıtım sayfası tazeliği, ekran görüntüsü.
 
+## 2. aşama
+
+- **Yeni hareketler:** yürüme (`walk`, iki alt köşe arasında), yatma (`lie`), yuvarlanma (`roll`), kestirme (`nap`). Kestirme, basılı tutunca gelen uykudan ayrıdır: ipuçlarını susturmaz.
+- **Türe göre mizaç:** `BREEDS` içinde `pace` (küçükse daha sık ve hızlı) ve `acts` (hareket listesi; çok geçen daha sık seçilir). Van en hareketli, British ve İran en sakin.
+- **Yarıda kesme:** yürürken dokunulur ya da konuşursa kedi olduğu yerde durur, sonraki harekette köşesine döner. Haritanın ortasında kalmaz.
+- **Kilo:** `rota-cat-game` kaydında `fat`, 0 ile 5 arası. Her öğün 1 artırır, gezi modunda yürünen her 2 km 1 azaltır. Mesafe var olan `tick` olayından gelir, yeni izin yoktur. Eski kullanıcı 0 ile başlar. 4 ve üstünde kedi yürümeyi önerir.
+- **Hareketi azalt:** telefonda açıksa kedi kendiliğinden hareket etmez. Kilo görünümü sabit olduğu için kalır.
+- Hareket stilleri `CSS` dışında ayrı bir metinde durur, tanıtım sayfası değişmez.
+
 ### Yapılmayacaklar
 
 Kilit açma, puanla kazanma, satın alma, kediye ad verme, birden çok kedi.

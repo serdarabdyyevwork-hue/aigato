@@ -358,6 +358,76 @@ test('kediler: ad ve tanıtım 7 dilde', async () => {
   }
 });
 
+// ---------- Cat moves and weight ----------
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const catAt = () => js('const r = document.getElementById("cat").getBoundingClientRect(); return { x: Math.round(r.left), mood: RotaCat._.state().mood, want: Math.round(RotaCat._.state().x) }');
+async function openCat(breed, q) {
+  await js(`localStorage.setItem('rota-onb', '1'); localStorage.setItem('rota-cat-met', '1'); localStorage.removeItem('rota-cat-game'); localStorage.setItem('rota-cat', JSON.stringify({ on: true, sound: false, breed: '${breed}' }))`);
+  await open(BASE + '?lang=tr&' + q); await until('document.querySelector("#cat .k-all") && !document.getElementById("cat").hidden');
+}
+test('kedi hareketi: öbür köşeye yürür, yarı yolda ortadadır', async () => {
+  await openCat('van', 'y1');
+  const a = await catAt(); await js('RotaCat._.act("walk")'); await wait(900); const b = await catAt();
+  assert.equal(b.mood, 'walk'); assert.ok(b.x < a.x - 20 && b.x > 28, `yarı yol: ${a.x} -> ${b.x}`);
+  await until('RotaCat._.state().mood === ""'); const c = await catAt();
+  assert.equal(c.x, 8); assert.equal(c.want, 8);
+});
+test('kedi hareketi: yürürken sohbet açılınca olduğu yerde kalmaz, konuşunca durur ve sonra köşesine döner', async () => {
+  await openCat('sarman', 'y2');
+  await js('RotaCat._.act("walk")'); await wait(900); await js('RotaCat._.set("talk")');
+  const a = await catAt(); await wait(300); const b = await catAt();
+  assert.equal(b.x, a.x, 'konuşurken yürümeye devam etti'); assert.equal(b.want, b.x); assert.ok(a.x > 20 && a.x < 270, 'x ' + a.x);
+  await js('RotaCat._.set(""); RotaCat._.act("lick")'); assert.equal((await catAt()).mood, 'walk', 'köşesine dönmedi');
+  await wait(300); await js('RotaCat.ask(null)'); await wait(200); const c = await catAt();
+  assert.equal(c.x, c.want); assert.equal(await js('return document.getElementById("cat").getAnimations().length'), 0);
+});
+test('kedi hareketi: yatar, yuvarlanır, kestirir; kestirme ipucunu susturmaz', async () => {
+  await openCat('iran', 'y3');
+  for (const m of ['lie', 'roll', 'nap']) {
+    const before = await js('RotaCat._.set(""); return getComputedStyle(document.querySelector("#cat .k-all")).transform');
+    await js(`RotaCat._.act("${m}")`); await wait(500);
+    assert.equal((await catAt()).mood, m); assert.notEqual(await js('return getComputedStyle(document.querySelector("#cat .k-all")).transform'), before, m);
+  }
+  await until('RotaCat._.state().mood === "nap"'); await js('RotaCat.on("closed")');
+  await until('RotaCat._.state().bubble');
+});
+test('kedi hareketi: türe göre mizaç, kendiliğinden hareket', async () => {
+  const T = await js('return Object.fromEntries(RotaCat.breeds.map((b) => [b, RotaCat._.temper(b)]))');
+  const share = (b, m) => T[b].acts.filter((x) => m.includes(x)).length / T[b].acts.length;
+  const known = ['walk', 'hop', 'lie', 'roll', 'nap', 'lick', 'look', 'ear', 'stretch'];
+  for (const b of BREEDS) assert.ok(T[b].acts.length > 5 && T[b].acts.every((x) => known.includes(x)) && T[b].pace > 0, b);
+  for (const b of ['iran', 'british']) for (const c of ['sarman', 'smokin', 'van', 'siyam']) { assert.ok(share(b, ['lie', 'nap']) > share(c, ['lie', 'nap']), b + ' ' + c); assert.ok(T[b].pace > T[c].pace, b + ' ' + c); }
+  await openCat('van', 'y4'); await until('RotaCat._.state().mood !== ""', 9000);
+});
+test('kedi hareketi: hareketi azalt açıkken kıpırdamaz', async () => {
+  await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  try {
+    await openCat('van', 'y5'); const a = await catAt();
+    for (const m of ['walk', 'hop', 'roll', 'nap']) { await js(`RotaCat._.act("${m}")`); assert.deepEqual(await catAt(), a, m); }
+  } finally { await page('Emulation.setEmulatedMedia', { features: [] }); }
+});
+test('kedi kilosu: yedikçe tombullaşır, yürüdükçe incelir, kayıtta kalır', async () => {
+  await openCat('sarman', 'y6');
+  const width = () => js('const e = document.querySelector("#cat .k-body>ellipse"); e.style.transition = "none"; return e.getBoundingClientRect().width');
+  const meal = () => js('const g = RotaCat._.game; g.state.fedAt = 0; g.state.coins = 5; g.feed("wet"); return g.state.fat');
+  const thin = await width();
+  assert.equal(await meal(), 1); assert.ok(await width() > thin);
+  for (let i = 0; i < 7; i++) await meal();
+  assert.equal(await js('return RotaCat._.game.state.fat'), 5); const fat = await width(); assert.ok(fat > thin * 1.15 && fat < 92, 'en ' + fat);
+  const tick = (m) => js(`RotaCat.on('tick', { ms: 0, meters: ${m} }); return RotaCat._.game.state.fat`);
+  assert.equal(await tick(3000), 5, 'ilk tik yalnızca başlangıç noktasıdır');
+  assert.equal(await tick(5000), 4); assert.equal(await tick(0), 4, 'yeni gezi'); assert.equal(await tick(1000), 3.5);
+  await open(BASE + '?lang=tr&y7'); await until('document.querySelector("#cat .k-all")');
+  assert.equal(await js('return document.getElementById("cat").style.getPropertyValue("--fat")'), '3.5');
+  await tick(0); assert.equal(await tick(90000), 0);
+  for (const bad of ['"x"', '-3', '99', 'null']) {
+    await js(`localStorage.setItem('rota-cat-game', '{"coins":3,"fat":${bad}}')`); await open(BASE + '?lang=tr&z=' + encodeURIComponent(bad)); await until('document.querySelector("#cat .k-all")');
+    const v = Number(await js('return document.getElementById("cat").style.getPropertyValue("--fat")')); assert.ok(v >= 0 && v <= 5, bad + ' ' + v);
+  }
+  const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/cat-game.json'), 'utf8')).chubby;
+  assert.ok(L.length >= 2 && L.every((x) => ['tr', 'en', 'ru', 'de', 'ar', 'fr', 'es'].every((l) => x[l])));
+});
+
 // ---------- Showcase page (tanitim/): step tabs, tappable cat, no-JS, layout ----------
 const SHOW = BASE + 'tanitim/index.en.html';
 const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/showcase/en.json'), 'utf8'));
