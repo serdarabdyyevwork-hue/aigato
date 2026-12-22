@@ -545,6 +545,49 @@ test('kedi sesi: tür sunucuya gider, yalnızca seçili kedinin kayıtları iner
   assert.equal(post('/tts'), undefined, 'cevap ses için sunucuya gitti'); assert.equal(post('/chat').breed, 'british');
 });
 
+// ---------- Going back ----------
+// Starts on the routes tab with the plan tab before it: a back too many shows up as the plan.
+async function openBack() { await openAsk(); await js('location.hash = "#plan"'); await wait(150); await js('location.hash = "#rotalar"'); await wait(150); }
+const seen = () => js(`return [[...document.querySelectorAll('[id^=view-]')].filter((x) => !x.hidden).map((x) => x.id.slice(5)).join(), document.getElementById('dir-back') && !document.getElementById('view-yer').hidden ? 'tarif' : '', document.getElementById('cat-panel').hidden ? '' : 'kedi', document.querySelector('.lightbox') ? 'foto' : ''].filter(Boolean).join('+')`);
+const phoneBack = async () => { await js('history.back()'); await wait(250); return seen(); };
+const press = async (sel) => { await js(`document.querySelector(${JSON.stringify(sel)}).click()`); await wait(250); return seen(); };
+test('geri: telefonun geri tuşu yalnızca en üstteki şeyi kapatır', async () => {
+  await openBack();
+  for (const [open, want] of [['openPlace("ayasofya")', 'yer'], ['openDirections("ayasofya", "me")', 'yer+tarif'], ['RotaCat.ask(null)', 'yer+tarif+kedi'], ['lightbox("<img alt=x>", null)', 'yer+tarif+kedi+foto']]) { await js(open); await wait(150); assert.equal(await seen(), want); }
+  for (const want of ['yer+tarif+kedi', 'yer+tarif', 'yer', 'rotalar', 'plan']) assert.equal(await phoneBack(), want);
+});
+test('geri: ekrandaki butonla kapatınca geri tuşu boşa gitmez', async () => {
+  await openBack(); await js('RotaCat.ask(null)'); await wait(150); assert.equal(await press('#cat-panel .cp-x:not(.cp-share)'), 'rotalar'); assert.equal(await phoneBack(), 'plan', 'kedi kapandıktan sonra');
+  await openBack(); await js('openPlace("ayasofya")'); await wait(150); await js('openDirections("ayasofya", "me")'); await wait(150);
+  assert.equal(await press('#dir-back'), 'yer'); assert.equal(await press('#place-back'), 'rotalar'); assert.equal(await phoneBack(), 'plan', 'yer kapandıktan sonra');
+  await openBack(); await js('openPlace("ayasofya")'); await wait(150); assert.equal(await press('#tab-ulasim'), 'ulasim'); assert.equal(await phoneBack(), 'rotalar'); assert.equal(await phoneBack(), 'plan', 'sekmeden sonra');
+  await openBack(); await js('RotaCat.ask(null)'); await wait(150);      // one thing closes and the next opens a moment later
+  await js(`document.querySelector('#cat-panel .cp-x:not(.cp-share)').click(); for (let i = 0; i < 5; i++) await null; openPlace('ayasofya')`); await wait(300);
+  assert.equal(await seen(), 'yer', 'yeni açılan sayfa kapandı'); assert.equal(await phoneBack(), 'rotalar'); assert.equal(await phoneBack(), 'plan');
+});
+test('geri: açık yer sayfasında aynı sekmeye basınca sekme açılır', async () => {
+  await openBack(); await js('openPlace("ayasofya")'); await wait(150); assert.equal(await press('#tab-rotalar'), 'rotalar'); assert.equal(await phoneBack(), 'plan');
+});
+test('geri: yardım ve asistanda geri butonu var, panel eski boyuna döner', async () => {
+  for (const [btn, view] of [['#help-btn', 'yardim'], ['#asst-btn', 'asistan']]) {
+    await openBack(); await js('setSheet("half")'); assert.equal(await press(btn), view);
+    assert.equal(await press(`#view-${view} [data-leave]`), 'rotalar'); assert.equal(await js('return document.getElementById("sheet").dataset.size'), 'half', view); assert.equal(await phoneBack(), 'plan');
+  }
+  await open(BASE + '?lang=tr&g1#yardim'); await until('document.querySelector("#view-yardim [data-leave]") && document.querySelector("#cat .k-all")'); await wait(200);   // opened straight from a link: nothing before it
+  assert.equal(await press('#view-yardim [data-leave]'), 'rotalar'); assert.ok(await js('return location.href.includes("lang=tr")'));
+});
+test('geri: listede kaldığın yere döner', async () => {
+  await openBack(); await js('exploreMode = "kesfet"; renderExplore(); document.getElementById("sheet-body").scrollTop = 900'); const top = () => js('return Math.round(document.getElementById("sheet-body").scrollTop)');
+  assert.equal(await top(), 900); await js('openPlace("ayasofya")'); await wait(150); assert.equal(await top(), 0); await press('#place-back'); assert.equal(await top(), 900, 'butonla');
+  await js('openPlace("ayasofya")'); await wait(150); await phoneBack(); assert.equal(await top(), 900, 'geri tuşuyla');
+  await press('#help-btn'); await phoneBack(); assert.equal(await top(), 900, 'yardımdan'); await press('#tab-ulasim'); assert.equal(await top(), 0);
+});
+test('geri: haritadaki yol çarpıyla kaldırılır, gezi sürer', async () => {
+  await openBack(); await sayTo("Kadıköy'e taksiyle götür"); await until('guide && !document.getElementById("guide-bar").hidden'); await press('#cat-panel .cp-x:not(.cp-share)');
+  await js('trip.on = true'); await press('#guide-bar [data-unguide]');
+  assert.deepEqual(await js('return [guide, document.getElementById("guide-bar").hidden, trip.on, railDrawn]'), [null, true, true, false]); await js('trip.on = false');
+});
+
 // ---------- What the cat understands ----------
 // The real app, map data and route finder; only the position and the AI are stand-ins. ai: what was left to the AI.
 async function openAsk(l = 'tr') {
