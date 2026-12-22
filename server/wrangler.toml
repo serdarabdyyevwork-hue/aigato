@@ -34,6 +34,12 @@ VAPID_PUBLIC = "BBxyLjEVHCrk4My7kJ6v923HMhHNiYT7GCBtR4FFncaJUAm8AL1XZp3a60A6h6I7
 # "Account Analytics: Read": npx wrangler secret put CF_ANALYTICS_TOKEN
 CF_ACCOUNT_ID = "5b8b4a6ec0fb1d394070881375e29406"
 
+# Logs in the Cloudflare panel (Workers > aigato > Logs), kept for at most 7 days. Only the lines the code writes itself:
+# error kinds and token counts. Request logs stay off: they would hold the visitor's IP address, and gizlilik.html says it is not kept.
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 [[analytics_engine_datasets]]
 binding = "STATS"
 dataset = "aigato_stats"
