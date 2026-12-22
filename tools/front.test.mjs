@@ -353,14 +353,14 @@ test('kediler: bozuk kayıt sarman olur', async () => {
 });
 
 test('kediler: 6 çizim farklı, her hareketin parçası hepsinde var, resimde yok', async () => {
-  const MOVES = ['k-tail', 'k-body', 'k-pawl', 'k-pawr', 'k-head', 'k-earl', 'k-earr', 'k-eo', 'k-pup', 'k-ec', 'k-eh', 'k-m0', 'k-m1', 'k-m2', 'k-arm', 'k-zzz', 'k-love', 'k-bowl'];
+  const MOVES = ['k-tail', 'k-body', 'k-pawl', 'k-pawr', 'k-head', 'k-earl', 'k-earr', 'k-eo', 'k-pup', 'k-ec', 'k-eh', 'k-m0', 'k-m1', 'k-m2', 'k-arm', 'k-wrap', 'k-zzz', 'k-love', 'k-bowl'];
   const d = await js(`return RotaCat.breeds.map((id) => ({ id, full: RotaCat.draw(id), still: RotaCat.still(id),
     bad: new DOMParser().parseFromString(RotaCat.still(id), 'image/svg+xml').querySelector('parsererror') !== null }))`);
   assert.deepEqual(d.map((x) => x.id), BREEDS);
   assert.equal(new Set(d.map((x) => x.full)).size, 6);
   for (const x of d) {
     for (const m of MOVES) assert.equal(x.full.split('class="' + m + '"').length, 2, x.id + ' ' + m);
-    for (const m of ['k-ec', 'k-eh', 'k-m1', 'k-m2', 'k-arm', 'k-zzz', 'k-love', 'k-bowl']) assert.ok(!x.still.includes('"' + m + '"'), x.id + ' resimde ' + m);
+    for (const m of ['k-ec', 'k-eh', 'k-m1', 'k-m2', 'k-arm', 'k-wrap', 'k-zzz', 'k-love', 'k-bowl']) assert.ok(!x.still.includes('"' + m + '"'), x.id + ' resimde ' + m);
     if (x.id !== 'sarman') assert.ok(!/#E39A4F|#F0B06C|#B86F2A|#B9CF4A/.test(x.full), x.id + ': sarman rengi kalmış');
     assert.equal(x.bad, false, x.id + ': geçersiz SVG'); assert.ok(!x.full.includes('undefined'), x.id);
   }
@@ -398,15 +398,59 @@ test('kedi hareketi: yürürken sohbet açılınca olduğu yerde kalmaz, konuşu
   await wait(300); await js('RotaCat.ask(null)'); await wait(200); const c = await catAt();
   assert.equal(c.x, c.want); assert.equal(await js('return document.getElementById("cat").getAnimations().length'), 0);
 });
+// Where a part of the cat is on the screen.
+// (Chrome does not paint translate, scale or rotate on an SVG part whose transform is animated, though it reports the new place: the poses must not use them.)
+const PART = `for (const e of document.querySelectorAll('#cat svg *')) { const c = getComputedStyle(e); if (c.translate + c.scale + c.rotate !== 'nonenonenone') throw new Error('çizilmeyen poz: ' + e.getAttribute('class')); }
+  const at = (s) => { const r = document.querySelector('#cat ' + s).getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2, w: r.width, h: r.height }; };`;
 test('kedi hareketi: yatar, yuvarlanır, kestirir; kestirme ipucunu susturmaz', async () => {
   await openCat('iran', 'y3');
   for (const m of ['lie', 'roll', 'nap']) {
-    const before = await js('RotaCat._.set(""); return getComputedStyle(document.querySelector("#cat .k-all")).transform');
-    await js(`RotaCat._.act("${m}")`); await wait(500);
-    assert.equal((await catAt()).mood, m); assert.notEqual(await js('return getComputedStyle(document.querySelector("#cat .k-all")).transform'), before, m);
+    await js('RotaCat._.set("")'); await wait(700); const top = () => js(`${PART} return at('.k-head').t`), before = await top();
+    await js(`RotaCat._.act("${m}")`); await wait(900);
+    assert.equal((await catAt()).mood, m); assert.ok(await top() > before + 8, m + ': baş alçalmadı');
   }
   await until('RotaCat._.state().mood === "nap"'); await js('RotaCat.on("closed")');
   await until('RotaCat._.state().bubble');
+});
+// A cat that only does what the test asks: no moves or words of its own (document.hidden), no greeting when the breed changes.
+async function calmCat(breed, q) { await openCat(breed, q); await js("Object.defineProperty(document, 'hidden', { value: true, configurable: true }); RotaCat._.set('')"); }
+const beBreed = async (b) => { await js(`RotaCat.prefs.on = false; RotaCat.pick('${b}'); RotaCat.prefs.on = true; RotaCat._.set('')`); await wait(700); };
+test('kedi hareketi: her duygunun kendi çizimi var', async () => {
+  await calmCat('sarman', 'yc');
+  assert.deepEqual(await js(`const rules = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch (e) { return []; } }).map((r) => r.selectorText || '');
+    return RotaCat._.moods.filter((m) => m !== 'hop' && !rules.some((r) => new RegExp('#cat\\\\.' + m + '(?![a-z])').test(r)))`), []);   // the hop moves the whole cat, from code
+});
+test('kedi hareketi: uyurken kuyruğunu gözlerinin üstüne sarar, 6 türde', async () => {
+  // Every point of both closed lids lies under the tail.
+  const under = `(() => { const tail = document.querySelector('#cat .k-wrap path:last-child'), lid = document.querySelector('#cat .k-ec path'), up = tail.getScreenCTM().inverse().multiply(lid.getScreenCTM()), n = lid.getTotalLength();
+    return getComputedStyle(tail.parentNode).opacity === '1' && getComputedStyle(tail).strokeDashoffset === '0px' && [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1].every((u) => tail.isPointInStroke(lid.getPointAtLength(n * u).matrixTransform(up))); })()`;
+  await calmCat('sarman', 'y7');
+  for (const b of BREEDS) for (const m of ['nap', 'sleep']) {
+    await beBreed(b); assert.equal(await js('return getComputedStyle(document.querySelector("#cat .k-wrap")).opacity'), '0', b + ' ayakta');
+    await js(`RotaCat._.set('${m}')`); await until(under, 5000).catch(() => { throw new Error(b + ' ' + m + ': göz açıkta'); });
+    assert.equal(await js('return getComputedStyle(document.querySelector("#cat .k-tail")).opacity'), '0', b + ': iki kuyruk');
+  }
+});
+test('kedi hareketi: esnerken patilerini öne uzatır, başını indirir, arkasını kaldırır', async () => {
+  await calmCat('sarman', 'y8');
+  for (const b of BREEDS) {
+    await beBreed(b); const s = await js(`${PART} return [at('.k-head>ellipse'), at('.k-pawl'), at('.k-pawr')]`);
+    await js('RotaCat._.act("stretch")'); await until('RotaCat._.state().mood === "stretch"'); await wait(1100);
+    const [head, l, r, rump, tail] = await js(`${PART} return [at('.k-head>ellipse'), at('.k-pawl'), at('.k-pawr'), at('.k-body>ellipse'), at('.k-tail')]`);
+    assert.ok(head.y > s[0].y + s[0].h * .4, b + ': baş inmedi'); assert.ok(l.b > head.b && r.b > head.b, b + ': pati başın önünde değil'); assert.ok(l.x < s[1].x - 3 && r.x > s[2].x + 3, b + ': patiler açılmadı');
+    assert.ok(rump.t < head.t && tail.t < rump.t, b + ': arka ve kuyruk yukarıda değil'); await js('RotaCat._.set("")');
+  }
+});
+test('kedi hareketi: yatarken bir patisini uzatır, sonra çeker', async () => {
+  await calmCat('smokin', 'y9'); await js('RotaCat._.act("lie")'); await until('RotaCat._.state().mood === "lie"');
+  await js(`${PART} window._reach = () => { const p = at('.k-pawr'), b = at('.k-body>ellipse'); return p.r - b.r; }`);
+  await until('_reach() > 3', 5000); await until('_reach() < 0', 8000); assert.equal((await catAt()).mood, 'lie');
+});
+test('kedi hareketi: patisini yalar, sonra yüzünü siler', async () => {
+  await calmCat('van', 'yb'); await js('RotaCat._.act("lick")'); await until('RotaCat._.state().mood === "lick"');
+  const way = await js(`${PART} const out = []; for (const end = performance.now() + 2400; performance.now() < end; await new Promise((r) => requestAnimationFrame(r))) { const p = at('.k-arm ellipse'), m = at('.k-m0'), e = at('.k-eo'), h = at('.k-head>ellipse'); out.push([Math.hypot(p.x - m.x, p.y - m.y) / h.w, (e.y - p.y) / h.w]); } return out`);
+  const mouth = way.findIndex((x) => x[0] < .16), face = way.findIndex((x, i) => i > mouth && x[1] > .08);
+  assert.ok(mouth >= 0, 'pati ağza değmedi: ' + Math.min(...way.map((x) => x[0]))); assert.ok(face > mouth, 'pati yüze çıkmadı: ' + Math.max(...way.map((x) => x[1])));
 });
 test('kedi hareketi: türe göre mizaç, kendiliğinden hareket', async () => {
   const T = await js('return Object.fromEntries(RotaCat.breeds.map((b) => [b, RotaCat._.temper(b)]))');
