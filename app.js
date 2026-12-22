@@ -429,8 +429,9 @@ var UI = {
   wt_right: { tr: 'Sağa dön', en: 'Turn right' },
   wt_straight: { tr: 'Düz devam et', en: 'Go straight on' },
   wtNote: { tr: 'Yürüyüş telefonunda, OpenStreetMap sokaklarından hesaplandı; konumun gönderilmedi. Merdiven ve kapalı geçitleri yerinde kontrol et.', en: 'Worked out on your phone from OpenStreetMap streets; your position was not sent. Check stairs and closed passages on the spot.' },
-  cgBest: { tr: 'Bence en rahatı: {w}.', en: 'The easiest, I think: {w}.' },
-  cgHow: { tr: 'Nasıl gitmek istersin? Başka seçenekler: {l}.', en: 'How would you like to go? Other ways: {l}.' },
+  cgAskHow: { tr: '{p} için nasıl gitmek istersin? Bence en rahatı: {w}.', en: 'How would you like to get to {p}? The easiest, I think: {w}.' },
+  cgNear: { tr: 'En yakını yaklaşık {d} uzakta: {p}. Götüreyim mi?', en: 'The nearest is about {d} away: {p}. Shall I take you there?' },
+  cgTaxi0: { tr: 'Nereye gidiyoruz? Yeri söylersen yolu ve tahmini ücreti gösteririm. Hemen çağırmak istersen aşağıdan Uber ya da BiTaksi seç.', en: 'Where are we going? Name the place and I will show the way and an estimated fare. To call one now, choose Uber or BiTaksi below.' },
   cgOpt: { tr: '{w} {m} dakika', en: '{w} {m} minutes' },
   cgOk: { tr: 'Tamam: {w}', en: 'OK: {w}' },
   cgFlat: { tr: 'Yol neredeyse düz.', en: 'The way is almost flat.' },
@@ -2561,9 +2562,13 @@ function planBy(kind) {
 }
 var WAY_NAMES = { walk: 'wWalk', rail: 'wRail', mix: 'wMix', bus: 'wBusM', mini: 'wMini', taxi: 'wTaxi', car: 'wCar', moto: 'wMoto', ferry: 'wFerry', air: 'wAir' };
 // Only the place (public) goes to the taxi app; the pickup is "my location", filled in by the app itself.
+var BITAKSI = 'https://www.bitaksi.com/';
+function uberUrl(p) {
+  return 'https://m.uber.com/ul/?action=setPickup&pickup=my_location' + (p ? '&dropoff%5Blatitude%5D=' + p.lat + '&dropoff%5Blongitude%5D=' + p.lng + '&dropoff%5Bnickname%5D=' + encodeURIComponent(tx(p.name)) : '');
+}
 function taxiApps(p) {
-  var f = DATA.fares.taxi, u = 'https://m.uber.com/ul/?action=setPickup&pickup=my_location&dropoff%5Blatitude%5D=' + p.lat + '&dropoff%5Blongitude%5D=' + p.lng + '&dropoff%5Bnickname%5D=' + encodeURIComponent(tx(p.name));
-  return '<div class="row"><a class="btn small" href="' + esc(u) + '" target="_blank" rel="noopener">🚕 Uber</a><a class="btn ghost small" href="https://www.bitaksi.com/" target="_blank" rel="noopener">🚕 BiTaksi</a></div>' +
+  var f = DATA.fares.taxi;
+  return '<div class="row"><a class="btn small" href="' + esc(uberUrl(p)) + '" target="_blank" rel="noopener">🚕 Uber</a><a class="btn ghost small" href="' + BITAKSI + '" target="_blank" rel="noopener">🚕 BiTaksi</a></div>' +
     '<p class="where">' + esc(t('taxiNote', { s: num(f.start, 2), k: num(f.perKm, 2), w: num(f.perHourWait, 0) })) + '</p>';
 }
 // How much slower than usual the roads are at this time (0 = empty, 0.8 = rush hour), from İstanbul's known rhythm:
@@ -3665,17 +3670,19 @@ function loadSafety() {
   if (SAFETY) return Promise.resolve(SAFETY);
   return fetch('data/safety.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { SAFETY = d; return d; }, function () { return null; });
 }
+// The nearest place of a kind; anything over 5 km away is no real help on foot, so it is left out.
+function nearestSafety(k, at) {
+  var best = null;
+  SAFETY.points.forEach(function (x) { if (x[0] !== k) return; var km = haversineKm(at, { lng: x[2], lat: x[3] }); if (!best || km < best.km) best = { k: k, n: x[1], lng: x[2], lat: x[3], km: km }; });
+  return best && best.km <= 5 ? best : null;
+}
 function safetyPoint() { return safetyAt ? place(safetyAt) : myPos || place(plan.stops[0]) || place('sultanahmet'); }
 function renderSafety() {
   var box = $('safety'); if (!box) return;
   if (!SAFETY) { loadSafety().then(function (d) { if (d) renderSafety(); }); return; }
   var at = safetyPoint(); if (!at) return;
-  // One place per kind, the nearest; anything over 5 km away is no real help on foot, so it is left out.
-  var list = SF_KINDS.map(function (k) {
-    var best = null;
-    SAFETY.points.forEach(function (x) { if (x[0] !== k) return; var km = haversineKm(at, { lng: x[2], lat: x[3] }); if (!best || km < best.km) best = { k: k, n: x[1], lng: x[2], lat: x[3], km: km }; });
-    return best;
-  }).filter(function (x) { return x && x.km <= 5; });
+  // One place per kind, the nearest.
+  var list = SF_KINDS.map(function (k) { return nearestSafety(k, at); }).filter(Boolean);
   var opts = '<option value="">' + esc(myPos ? t('myLocation') : t('sfFrom')) + '</option>' + DATA.places.slice().sort(function (a, b) { return tx(a.name).localeCompare(tx(b.name), lang); })
     .map(function (p) { return '<option value="' + esc(p.id) + '"' + (safetyAt === p.id || (!safetyAt && !myPos && at.id === p.id) ? ' selected' : '') + '>' + esc(tx(p.name)) + '</option>'; }).join('');
   var cries = ['Yardım edin!', 'Polis çağırın!', 'Ambulans çağırın!', 'Kayboldum'];
@@ -4652,15 +4659,17 @@ function sendReports() {
   function next() {
     var cur = readReports();
     if (!cur.length) return Promise.resolve(0);
-    var r = cur[0], ctl = window.AbortController ? new AbortController() : null, timer = ctl && setTimeout(function () { ctl.abort(); }, 20000);
+    var r = cur[0], all = String(r.text), at = all.lastIndexOf(' ', 1000), part = all.length > 1000 ? all.slice(0, at > 0 ? at : 1000) : all, ctl = window.AbortController ? new AbortController() : null, timer = ctl && setTimeout(function () { ctl.abort(); }, 20000);
     // A bad mobile connection must not leave the queue stuck at "Sending…" until the app is closed.
     return fetch(ASSIST_URL.replace(/\/$/, '') + '/report', { method: 'POST', headers: headers, signal: ctl ? ctl.signal : undefined,
-      body: JSON.stringify({ text: String(r.text).slice(0, 1000), lang: lang, place: r.place || undefined, at: r.at || r.date, v: r.v || appV || undefined, contact: r.contact ? String(r.contact).slice(0, 120) : undefined }) })
+      body: JSON.stringify({ text: part, lang: lang, place: r.place || undefined, at: r.at || r.date, v: r.v || appV || undefined, contact: r.contact ? String(r.contact).slice(0, 120) : undefined }) })
       .then(function (res) {
         clearTimeout(timer);
         // 400/413: the server will never take this one; keeping it would block every report after it.
         if (!res.ok && res.status !== 400 && res.status !== 413) throw new Error(res.status);
-        cur = readReports(); cur.shift();
+        // The server takes at most 1000 characters at a time: the rest of a long text goes next, nothing is cut off.
+        cur = readReports(); var rest = all.slice(part.length).trim();
+        if (rest) cur[0].text = rest; else cur.shift();
         try { localStorage.setItem('rota-reports', JSON.stringify(cur)); } catch (e) {}
         return next();
       });

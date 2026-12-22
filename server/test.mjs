@@ -526,6 +526,7 @@ await test('the guide cat streams text and tool calls, and has the tools and the
   assert.equal(c.calls[0].stream, true);
   assert.deepEqual(c.calls[0].tools.map((x) => x.name), ['guide_to', 'offer_places', 'add_to_plan']);
   assert.match(c.calls[0].system[0].text, /NEVER say how to get somewhere yourself/);
+  assert.match(c.calls[0].system[0].text, /No animal sounds/); assert.match(c.calls[0].system[0].text, /unless you call the tool in the same answer/);
   assert.match(c.calls[0].system[1].text, /ayasofya 300\./);
   assert.doesNotMatch(c.calls[0].system[1].text, /BAD/);
 });
