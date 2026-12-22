@@ -578,7 +578,20 @@
   "onbNext": "Suivant",
   "onbBack": "Retour",
   "onbSkip": "Passer",
-  "onbGo": "Vers la carte"
+  "onbGo": "Vers la carte",
+  "catPick": "Choisis ton chat",
+  "catN_sarman": "Tigré roux",
+  "catD_sarman": "La joie des rues d’Istanbul. Joueur, affectueux et très gourmand.",
+  "catN_smokin": "Smoking",
+  "catD_smokin": "Un gentleman en noir et blanc. Curieux, il veut regarder à chaque coin de rue.",
+  "catN_van": "Chat de Van",
+  "catD_van": "Un œil bleu, un œil ambré. Fier, plein d’énergie et ami de la mer.",
+  "catN_siyam": "Siamois",
+  "catD_siyam": "Bavard et tendre. Il veut toujours ton attention.",
+  "catN_iran": "Persan",
+  "catD_iran": "Poils longs, calme et doux. Jamais pressé, il adore dormir.",
+  "catN_british": "British Shorthair",
+  "catD_british": "Visage rond et air digne. Il bouge peu, être près de toi lui suffit."
  },
  "content": [
   "Musée",

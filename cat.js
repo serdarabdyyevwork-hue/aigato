@@ -35,6 +35,44 @@
     '<g class="k-zzz" fill="#1F48A8" font-family="sans-serif" font-weight="700"><text x="92" y="30" font-size="13">z</text><text x="101" y="19" font-size="16">z</text><text x="110" y="8" font-size="11">z</text></g>' +
     '<g class="k-love" fill="#E5484D"><path d="M16 34c-6-6 1-14 6-8 5-6 12 2 6 8l-6 6z"/><path d="M92 18c-5-5 1-11 5-6 4-5 10 1 5 6l-5 5z"/></g></svg>';
 
+  // ---------- The six cats ----------
+  // The drawing above is the Sarman. Every other cat is the same skeleton with other colours and a few extra shapes, so
+  // each move works for all of them. tip: ears and tail; paw: paws and feet; lid: closed eyes; ear: [closer in, tip height];
+  // body: half width; back, chest, mask: extra shapes behind the head, on the body and on the face.
+  function fluff(cx, cy, rx, ry, w, c) { return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round" stroke-dasharray="0 ' + (w * .8).toFixed(1) + '"/>'; }
+  var BREEDS = {
+    sarman: null,
+    smokin: { coat: '#474C58', tip: '#474C58', paw: '#FFFFFF', belly: '#FFFFFF', face: '#FFFFFF', lid: '#F1F1F1', hair: '#8D929C', eye: ['#E3BE3C', '#E3BE3C'], ear: [0, 4], body: 30, tail: 10,
+      mask: '<path d="M60 30 Q54 44 51 54 H69 Q66 44 60 30Z" fill="#FFFFFF"/>' },
+    van: { coat: '#F4EEE3', tip: '#F4EEE3', paw: '#FFFFFF', belly: '#FFFFFF', face: '#FFFFFF', lid: '#22313F', hair: '#A79C8C', eye: ['#63B4EC', '#E8A33A'], ear: [0, 2], body: 30, tail: 14,
+      chest: fluff(60, 82, 17, 6, 8, '#FFFFFF') },
+    siyam: { coat: '#EFDFC6', tip: '#5B4538', paw: '#5B4538', belly: '#F9F0E0', face: '#5B4538', lid: '#F6E9D6', say: '#E9857C', hair: '#8C7663', eye: ['#66B5F0', '#66B5F0'], ear: [-4, 0], body: 27, tail: 8,
+      mask: '<ellipse cx="60" cy="54" rx="29" ry="21" fill="#5B4538" opacity=".82"/>', mouth: '#F0DCC6' },
+    iran: { coat: '#CDB79F', tip: '#CDB79F', paw: '#DECDB9', belly: '#EFE4D6', face: '#EFE4D6', lid: '#22313F', hair: '#8F7B66', eye: ['#E08A2E', '#E08A2E'], ear: [5, 12], body: 34, tail: 19, flat: true,
+      back: fluff(60, 52, 37, 30, 13, '#CDB79F'), chest: fluff(60, 97, 32, 26, 12, '#CDB79F') + fluff(60, 84, 21, 7, 10, '#EFE4D6') },
+    british: { coat: '#8794A6', tip: '#8794A6', paw: '#9DA9B9', belly: '#A9B4C2', face: '#A9B4C2', lid: '#22313F', hair: '#5E6A7A', eye: ['#E8A03A', '#E8A03A'], ear: [4, 11], body: 37, tail: 13,
+      back: '<ellipse cx="60" cy="56" rx="42" ry="26" fill="#8794A6"/>' }
+  };
+  function breed() { return typeof prefs.breed === 'string' && Object.prototype.hasOwnProperty.call(BREEDS, prefs.breed) ? prefs.breed : 'sarman'; }
+  function draw(id) {
+    var b = BREEDS[id], s = SVG; if (!b) return s;
+    var ear = function (x, y) { return 'L' + x + ' ' + y + ' '; }, dx = b.ear[0], top = b.ear[1];
+    [[/stroke="#E39A4F" stroke-width="10"/, 'stroke="' + b.tip + '" stroke-width="' + b.tail + '"'], [/22Z" fill="#E39A4F"/g, '22Z" fill="' + b.tip + '"'], [/ry="7" fill="#E39A4F"/g, 'ry="7" fill="' + b.paw + '"'],
+      [/L25 4 /, ear(25 + dx, top)], [/L95 4 /, ear(95 - dx, top)], [/L30 13 /, ear(30 + dx, 13 + (top - 4) * .7)], [/L90 13 /, ear(90 - dx, 13 + (top - 4) * .7)],
+      [/rx="31" ry="29"/, 'rx="' + b.body + '" ry="29"'], [/ry="22" fill="#FFF3E0"/, 'ry="22" fill="' + b.belly + '"'], [/ry="15" fill="#FFF3E0"/, 'ry="15" fill="' + b.face + '"'],
+      [/#E39A4F|#B86F2A/g, b.coat], [/#F0B06C/g, b.paw], [/#22313F/g, b.lid], [/#B9CF4A/, b.eye[0]], [/#B9CF4A/, b.eye[1]],
+      [/#8E2F2B/, b.say || '#8E2F2B'], [/stroke="#7A4A20" stroke-width="1.6"/, 'stroke="' + b.hair + '" stroke-width="1.6"'], [/#7A4A20/g, b.mouth || '#6B4A35'],
+      [/<g class="k-head">/, '$&' + (b.back || '')], [/<g class="k-pawl">/, (b.chest || '') + '$&'], [/<g class="k-eo">/, (b.mask || '') + '$&']
+    ].concat(b.flat ? [[/M55\.5 56 H64\.5 L60 61Z/, 'M55.5 52 H64.5 L60 57Z'], [/M60 61/g, 'M60 57']] : []).forEach(function (r) { s = s.replace(r[0], r[1]); });
+    return s;
+  }
+  // The cat as a picture (settings, share card): without the parts that only show while it moves or feels something.
+  function still(id) {
+    var d = document.createElement('div'); d.innerHTML = draw(id);
+    d.querySelectorAll('.k-ec,.k-eh,.k-m1,.k-m2,.k-arm,.k-zzz,.k-love,.k-bowl').forEach(function (n) { n.remove(); });
+    return d.innerHTML;
+  }
+
   var CSS = '#cat{position:fixed;left:0;top:0;width:' + SIZE + 'px;height:' + SIZE + 'px;z-index:16;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
     '#cat svg{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.28))}#cat .k-all{pointer-events:auto;cursor:pointer;touch-action:none;outline-offset:2px}' +
     '#cat[hidden],#cat-panel[hidden]{display:none}#cat g,#cat path,#cat ellipse{transform-box:fill-box}' +
@@ -616,7 +654,7 @@
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
       }, 'image/png');
     };
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(SVG.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(still(breed()).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   }
   function close() {
     var had = panel.contains(document.activeElement);
@@ -1231,7 +1269,7 @@
   function relabel() { if (box) box.querySelector('.k-all').setAttribute('aria-label', t('catAsk')); }
   function start() {
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
-    box = el('div', 'cat', SVG.replace(' aria-hidden="true"', '')); bubble = el('div', 'cat-bubble'); panel = el('div', 'cat-panel'); askBox = el('div', 'cat-ask');
+    box = el('div', 'cat', draw(breed()).replace(' aria-hidden="true"', '')); bubble = el('div', 'cat-bubble'); panel = el('div', 'cat-panel'); askBox = el('div', 'cat-ask');
     askBox.hidden = true; askBox.setAttribute('role', 'alertdialog');
     bubble.hidden = true; panel.hidden = true; panel.setAttribute('role', 'dialog');
     // First tap opens the whole text and keeps it; next tap closes it.
@@ -1255,6 +1293,9 @@
     start: start, on: function (e, d) { try { on(e, d); } catch (err) { console.warn('cat', err); } }, ask: function (p) { if (!box) return false; open(p); return true; },
     way: function (id, onTrip) { if (!box) return false; askWay(id, onTrip); return true; },
     talk: function (text) { if (!box || !prefs.on || !text) return; show(text, 8000); speakFree(text); },
+    breeds: Object.keys(BREEDS), breed: breed, draw: draw, still: still,
+    // Only what is inside .k-all changes: the touch listeners and its label stay.
+    pick: function (id) { prefs.breed = id; savePrefs(); if (!box) return; var d = document.createElement('div'); d.innerHTML = draw(breed()); box.querySelector('.k-all').innerHTML = d.querySelector('.k-all').innerHTML; },
     prefs: prefs, relabel: relabel, place: function () { if (box) settle(); }, packRow: packRow, review: function (id) { return game.review(id); }, saveReview: function (id, r) { game.saveReview(id, r); }, basket: function () { game.basket(); },
     toggle: function (k, v) { prefs[k] = v; savePrefs(); if (k === 'sound' && !v) { hush(); purr(false); rest(); } if (k === 'on' && !v && !panel.hidden) close(); settle(); },
     _: { hop: hop, mew: mew, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }
