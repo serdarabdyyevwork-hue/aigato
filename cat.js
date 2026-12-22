@@ -113,7 +113,7 @@
     '#cat-ask{position:fixed;z-index:17;max-width:min(260px,70vw);background:var(--surface);color:var(--ink);border:2px solid var(--primary);border-radius:16px;padding:8px 12px 10px;font-size:14px;line-height:1.35;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.22)}#cat-ask[hidden]{display:none}#cat-ask p{margin:0 0 8px}#cat-ask div{display:flex;gap:8px}#cat-ask .btn{flex:1}' +
     '#cat-bubble{position:fixed;z-index:17;max-width:min(240px,62vw);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow:clip;overflow-clip-margin:content-box;cursor:pointer;background:var(--surface);color:var(--ink);border:2px solid var(--primary);border-radius:16px;padding:8px 12px;font-size:14px;line-height:1.35;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.22)}#cat-bubble.full{-webkit-line-clamp:unset;max-height:45vh;overflow:hidden auto}#cat-bubble[hidden]{display:none}' +
     '#cat-panel{position:fixed;left:50%;transform:translateX(-50%);z-index:30;width:min(440px,calc(100% - 20px));background:var(--surface);color:var(--ink);border:2px solid var(--primary);border-radius:20px;padding:12px 14px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;gap:10px}' +
-    '#cat-panel .cp-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px;padding-left:' + (SIZE + 4) + 'px}#cat-panel .cp-log{max-height:34vh;overflow:auto;display:grid;gap:8px;font-size:15px}#cat-panel .cp-log p{margin:0;padding:8px 11px;border-radius:13px;background:var(--bg);white-space:pre-wrap}#cat-panel .cp-log p.me{justify-self:end;background:var(--primary);color:var(--on-primary)}' +
+    '#cat-panel .cp-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px;padding-left:' + (SIZE + 4) + 'px}#cat-panel .cp-log{max-height:26vh;overflow:auto;display:grid;gap:8px;font-size:15px}#cat-panel .cp-log p{margin:0;padding:8px 11px;border-radius:13px;background:var(--bg);white-space:pre-wrap}#cat-panel .cp-log p.me{justify-self:end;background:var(--primary);color:var(--on-primary)}' +
     '#cat-panel form{display:flex;flex-wrap:wrap;gap:8px}#cat-panel input{flex:1 1 100%;min-width:0}#cat-panel form .btn{flex:1}#cat-panel .cp-chips{display:flex;flex-wrap:wrap;gap:6px}#cat-panel .cp-chips:empty{display:none}#cat-panel .cp-chips button{border:1.5px solid var(--primary);background:var(--surface);color:var(--primary);border-radius:999px;padding:8px 13px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;min-height:40px}#cat-panel .cp-chips button.hot{background:var(--primary);color:var(--on-primary)}#cat-panel.mini .cp-log{max-height:24vh;font-size:14px}#cat-panel .cp-log ol{margin:0;padding:0;padding-inline-start:4px;list-style:none;font-size:14px}#cat-panel .cp-log li{padding:7px 8px;border-inline-start:4px solid var(--primary);margin:0 0 5px;background:var(--bg);border-radius:10px;border-start-start-radius:0;border-end-start-radius:0;cursor:pointer}#cat-panel.mini .cp-pack,#cat-panel.mini form,#cat-panel.mini .cp-log .me,#cat-panel.mini .cp-top b{display:none}#cat-panel.mini .cp-x{margin-inline-start:auto}#cat-panel .cp-share{margin-inline-start:auto}#cat-panel .cp-share+.cp-x{margin-inline-start:0}#cat-panel.mini{gap:7px;padding:6px 10px 10px}#cat-panel.mini .cp-chips button{padding:6px 11px;font-size:13.5px}#cat-panel .cp-food{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}#cat-panel .cp-food button{border:1.5px solid var(--primary);background:var(--surface);color:var(--ink);border-radius:12px;padding:6px 4px;font:inherit;font-size:13px;cursor:pointer;display:grid;gap:2px;justify-items:center}#cat-panel .cp-food button b{display:block;width:34px;height:34px}#cat-panel .cp-food button b svg{width:100%;height:100%}#cat-panel .cp-coins{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13.5px}#cat-panel .cp-stars button{border:0;background:transparent;font-size:30px;color:#C9CED6;cursor:pointer;padding:0 2px;min-width:44px;min-height:44px}#cat-panel .cp-stars button.on{color:#E0A100}#cat-panel .cp-pack{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:8px 11px;border-radius:13px;background:var(--bg)}#cat-panel .cp-pack[hidden]{display:none}#cat-panel .cp-pack span{flex:1}#cat-panel .cp-x{border:0;background:transparent;color:inherit;font-size:22px;width:40px;height:40px;cursor:pointer}#cat-panel .cp-mic.on{background:#E5484D;color:#fff;border-color:#E5484D}#cat-panel small{color:var(--muted)}';
 
   // Moves the cat makes on its own, and its weight (--fat, 0 to 5). Apart from CSS, which the showcase page copies.
@@ -669,7 +669,8 @@
 
   // ---------- Conversation, on top of the map ----------
   var rec = null, about = null, aboutSaid = false, waiting = false, opener = null;   // opener: what had focus before the panel, to get it back on close
-  function note(text) { var p = document.createElement('small'); p.textContent = text; log().appendChild(p); log().scrollTop = 1e6; placePanel(); }
+  // The same note is never there twice.
+  function note(text) { Array.prototype.forEach.call(log().querySelectorAll('small'), function (s) { if (s.textContent === text) s.remove(); }); var p = document.createElement('small'); p.textContent = text; log().appendChild(p); log().scrollTop = 1e6; placePanel(); }
   function log() { return panel.querySelector('.cp-log'); }
   function add(cls, text) { var p = document.createElement('p'); p.className = cls; p.dir = 'auto'; p.textContent = text; log().appendChild(p); log().scrollTop = 1e6; placePanel(); return p; }
   function status(k) { var s = panel.querySelector('.cp-st'); if (s) s.textContent = k ? t(k) : ''; }
@@ -746,9 +747,11 @@
     }
     return res.rota;
   }
+  var micOff = false;   // no permission, or no speech recognition: said once, and tried again only when the visitor taps or opens the cat
   function listen() {
     if (rec || waiting || panel.hidden) return;
-    if (typeof SpeechRec === 'undefined' || !SpeechRec) { note(t('catNoMic')); panel.querySelector('input').focus(); return; }
+    micOff = false;
+    if (typeof SpeechRec === 'undefined' || !SpeechRec) { micOff = true; note(t('catNoMic')); panel.querySelector('input').focus(); return; }
     var b = panel.querySelector('.cp-mic'), input = panel.querySelector('input'), heardAt = Date.now(), quick = 0;
     (function cycle() {
       var r = new SpeechRec(), base = input.value.trim(), began = Date.now(), stop = false, mine = {};
@@ -771,22 +774,23 @@
       };
       r.onerror = function (e) {
         if (rec !== r || e.error === 'no-speech' || e.error === 'aborted') return;
-        stop = true; note(t(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'micDenied' : 'micFail'));
+        stop = micOff = true; note(t(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'micDenied' : 'micFail'));
       };
       r.onend = function () {
         if (rec !== r) return;
         if (Date.now() - began < 700) quick++;
         if (!stop && quick < 4 && !panel.hidden && Date.now() - heardAt < QUIET) { setTimeout(function () { if (rec === r) cycle(); }, 150); return; }
-        stopMic(); status(input.value.trim() ? 'catSend' : 'catHint');
+        stopMic(); status(input.value.trim() ? 'catSend' : micOff ? '' : 'catHint');
       };
       rec = r; b.classList.add('on'); set('listen'); status(base ? 'catSend' : 'catListening');
       try { r.start(); } catch (e) { stopMic(); }
     })();
   }
+  // [label, what a tap does, true when the buttons stay after the tap]
   function chips(list) {
     var box0 = panel.querySelector('.cp-chips'); if (!box0) return;
     box0.innerHTML = '';
-    (list || []).forEach(function (c, i) { var b = document.createElement('button'); b.type = 'button'; b.textContent = c[0]; if (!i) b.className = 'hot'; b.addEventListener('click', function () { stopMic(); hush(); unlock(); chips(); c[1](); }); box0.appendChild(b); });
+    (list || []).forEach(function (c, i) { var b = document.createElement('button'); b.type = 'button'; b.textContent = c[0]; if (!i) b.className = 'hot'; b.addEventListener('click', function () { stopMic(); hush(); unlock(); if (!c[2]) chips(); c[1](); }); box0.appendChild(b); });
     placePanel();
   }
   // Strong words only ("help" alone is not one: "help me find a café" is no emergency). 7 app languages.
@@ -829,7 +833,7 @@
     setTimeout(function () { send(text); }, Math.max(0, ASSIST_COOLDOWN_MS - (Date.now() - asst.last)));
   }
   function lastSaid() { var s = (asst.msgs.filter(function (m) { return m.role === 'user'; }).slice(-1)[0] || {}).text || ''; return heard(s).rest; }
-  function again() { if (!panel.hidden && !rec && !panel.classList.contains('mini')) listen(); }
+  function again() { if (!micOff && !panel.hidden && !rec && !panel.classList.contains('mini')) listen(); }
   // While the route is shown the panel is small; talking makes it big again.
   function grow() { panel.classList.remove('mini'); chips(); hush(); listen(); placePanel(); }
   function send(text) {
@@ -965,7 +969,7 @@
       var label = t(kind === 'rail' ? 'wRail' : 'sf_' + kind), name = label + (b.n && b.n !== label ? ', ' + b.n : ''), a = t('cgNear', { p: name, d: dist(b.km) }), foot = b.km < 1.5;
       add('', a); asst.msgs.push({ role: 'user', text: text }, { role: 'assistant', text: a });
       chips([[t('cgTake', { p: b.n || label }), function () { go(extraPlace({ name: b.n || label, lng: b.lng, lat: b.lat }), foot ? 'walk' : undefined, undefined, foot); }]]
-        .concat(kind === 'pharmacy' ? [[t('sfDuty'), function () { window.open('https://istanbuleczaciodasi.org.tr/nobetci-eczane', '_blank', 'noopener'); }]] : []));
+        .concat(kind === 'pharmacy' ? [[t('sfDuty'), function () { window.open('https://istanbuleczaciodasi.org.tr/nobetci-eczane', '_blank', 'noopener'); }, true]] : []));
       speakFree(a, again);
     }, function () {
       if (mine !== goTurn || panel.hidden) return;
@@ -973,7 +977,7 @@
     });
   }
   function taxiChips(p) {
-    return [['🚕 Uber', function () { window.open(uberUrl(p), '_blank', 'noopener'); }], ['🚕 BiTaksi', function () { window.open(BITAKSI, '_blank', 'noopener'); }]];
+    return [['🚕 Uber', function () { window.open(uberUrl(p), '_blank', 'noopener'); }, true], ['🚕 BiTaksi', function () { window.open(BITAKSI, '_blank', 'noopener'); }, true]];
   }
   // What the app can do or knows for certain is not left to the AI. True: it was handled here.
   var toTaxi = false;   // the cat just asked "where to?" for a taxi
@@ -1021,28 +1025,15 @@
   function walkText(w) {
     return t('cgWalk', { m: w.min, k: dist(w.km) }) + ' ' + t(w.up === undefined || !ELEV ? 'cgHillNo' : w.up < 8 ? 'cgFlat' : w.up < 25 ? 'cgHill1' : 'cgHill2', { u: w.up }) + (w.stairs > 10 ? ' ' + t('cgStairs') : '');
   }
+  // The way in a few words. The details are behind the "Step by step" button, and the trip tells them one by one.
   function wayText(r) {
-    var w = r.way, out = [];
-    if (w.mode === 'walk') {
-      out.push(r.walk ? walkText(r.walk) : t('cgWalk', { m: w.min, k: dist(w.km) }));
-      r.steps.filter(function (x) { return x.kind === 'walk'; }).slice(0, 2).forEach(function (x) { out.push(x.txt + '.'); });
-    } else if (w.mode === 'rail') {
-      out.push(t('cgFoot', { a: w.rail.startWalk.to, m: w.rail.startWalk.min }) + (w.rail.startWalk.up > 8 ? ' ' + t('cgHill1', { u: w.rail.startWalk.up }) : ELEV ? ' ' + t('cgFlat') : ''));
-      w.rail.steps.forEach(function (x) {
-        if (!x.ride) return; var l = railLine(x.line), d = rideDirection(l, x.from, x.to);
-        out.push(t(d ? 'cgRide' : 'cgRide0', { l: lineLabel(l), a: l.stations[x.from].n, b: l.stations[x.to].n, d: d }));
-      });
-      out.push(t('cgTotal', { m: w.min }));
-    } else if (w.mode === 'mix') {
-      r.steps.filter(function (x) { return x.kind === 'ride'; }).forEach(function (x) { out.push(x.txt); });
-      out.push(t('cgTotal', { m: w.min }));
-    } else if (w.legs) {
-      w.legs.forEach(function (g) { out.push(t('cgRide0', { l: g.l.no || t(WAY_NAMES[w.mode]), a: stopName(g.l.st[g.k1]), b: stopName(g.l.st[g.k2]) })); });
-      out.push(t('cgTotal', { m: w.min }));
-    } else if (w.mode === 'air') {
-      out.push(t(w.toAir ? 'aiSay' : 'aiSayBack', { l: w.line.op + ' ' + w.line.code, s: w.stop[0], a: AIR.airports[w.line.air].name, m: w.min, n: w.line.peron || '' }) + ' ' + t('aiNext', { t: airNext(w).join(', ') }) + '.' + (w.price ? ' ' + t('cgPrice', { p: money(w.price) }) : ''));
-    } else out.push(t('cgOther', { w: t(WAY_NAMES[w.mode]), m: w.min, k: dist(w.km) }) + (w.mode === 'taxi' ? ' ' + t('cgPrice', { p: money(w.price) }) : ''));
-    return out.join(' ');
+    var w = r.way, lines = [];
+    if (w.mode === 'walk') return r.walk ? walkText(r.walk) : t('cgWalk', { m: w.min, k: dist(w.km) });
+    if (w.mode === 'air') return t(w.toAir ? 'aiSay' : 'aiSayBack', { l: w.line.op + ' ' + w.line.code, s: w.stop[0], a: AIR.airports[w.line.air].name, m: w.min, n: w.line.peron || '' }) + ' ' + t('aiNext', { t: airNext(w).join(', ') }) + '.' + (w.price ? ' ' + t('cgPrice', { p: money(w.price) }) : '');
+    if (w.mode === 'rail') lines = w.rail.steps.filter(function (x) { return x.ride; }).map(function (x) { return lineLabel(railLine(x.line)); });
+    else if (w.legs) lines = w.legs.map(function (g) { return g.l.no; }).filter(Boolean);
+    else if (w.mode !== 'mix') return t('cgOther', { w: t(WAY_NAMES[w.mode]), m: w.min, k: dist(w.km) }) + (w.mode === 'taxi' ? ' ' + t('cgPrice', { p: money(w.price) }) : '');
+    return t(WAY_NAMES[w.mode]) + (lines.length ? ' (' + lines.join(', ') + ')' : '') + '. ' + t('cgTotal', { m: w.min });
   }
   // What was said about the way: "by taxi", "without hills", "the shortest".
   function wantsMode(text) {
@@ -1050,7 +1041,7 @@
     // Whole words: "taksi" must not be found inside "Taksim".
     if (/havaist|havabus|хаваист|shuttle|servis/.test(s)) return 'air';
     return / (taksi(yle|ye|den|de|ci|nin|yi)?|taxis?|cab|такси|تاكسي) /.test(s) ? 'taxi' : / (araba(yla|m|mla|ile)?|otomobil\S*|car|drive|driving|машин\S*|auto|voiture|coche|سيارة|بالسيارة) /.test(s) ? 'car' : / (motor(la|um|umla|siklet\S*)?|scooter|motorbike|мото\S*) /.test(s) ? 'moto'
-      : / (metro(yla|ya|dan|su)?|tramvay\S*|tram|marmaray\S*|tren(le)?|subway|train|метро|трамва\S*|bahn|zug|مترو|بالمترو) /.test(s) ? 'rail' : / (otobus\S*|minibus\S*|dolmus\S*|bus|автобус\S*|autobus|حافلة|بالحافلة) /.test(s) ? 'bus' : / (yuru\S*|yaya|walk(ing)?|on foot|пешком|zu fuss|zu fuß|a pied|a pie|سيرا|مشيا) /.test(s) ? 'walk' : undefined;
+      : / (metro(yla|ya|dan|su)?|tramvay\S*|tram|marmaray\S*|tren(le)?|subway|train|метро|трамва\S*|bahn|zug|مترو|بالمترو) /.test(s) ? 'rail' : / (vapur\S*|feribot\S*|ferry|паром\S*|fahre|bateau|ferri|عبارة|بالعبارة) /.test(s) ? 'ferry' : / (otobus\S*|minibus\S*|dolmus\S*|bus|автобус\S*|autobus|حافلة|بالحافلة) /.test(s) ? 'bus' : / (yuru\S*|yaya|walk(ing)?|on foot|пешком|zu fuss|zu fuß|a pied|a pie|سيرا|مشيا) /.test(s) ? 'walk' : undefined;
   }
   function wantsPref(text) {
     var s = plainText(text);
@@ -1068,8 +1059,10 @@
     });
     return out;
   }
+  // The button opens the list and closes it again.
   function showSteps(steps) {
-    var d = document.createElement('div'); d.innerHTML = tripStepsHtml(steps); log().appendChild(d); bindSteps(d, steps);
+    var old = log().querySelector('.cp-steps'); if (old) { old.remove(); placePanel(); return; }
+    var d = document.createElement('div'); d.className = 'cp-steps'; d.innerHTML = tripStepsHtml(steps); log().appendChild(d); bindSteps(d, steps);
     log().scrollTop = d.offsetTop - log().offsetTop - 4; placePanel();
   }
   var goTurn = 0;
@@ -1092,9 +1085,9 @@
         add('', text);
         chips([[t('cgOk', { w: t(WAY_NAMES[r.way.mode]) }), function () { go(id, r.way.mode, undefined, true); }]].concat(wayChips(id, r, r.way.mode)));
       } else {
-        text = (lead ? lead + ' ' : '') + t(p.extra ? 'cgGoX' : 'cgGo', { p: tx(p.name) }) + ' ' + wayText(r) + ' ' + t(near ? 'cgAsk2' : 'cgAsk', { p: near ? tx(near.name) : '' });
-        add('', text); showSteps(r.steps); log().scrollTop = 0;
-        chips([[t('cgStart'), function () { begin(id); }]].concat(r.way.mode === 'taxi' ? taxiChips(p) : []).concat([['🥫 ' + t('gmBasket'), function () { game.basket(); }], [t('cgSteps'), function () { close(); openDirections(id, 'me'); }]])
+        text = (lead ? lead + ' ' : '') + t(p.extra ? 'cgGoX' : 'cgGo', { p: tx(p.name) }) + ' ' + wayText(r) + ' ' + t('cgAsk');
+        add('', text);
+        chips([[t('cgStart'), function () { begin(id); }]].concat(r.way.mode === 'taxi' ? taxiChips(p) : []).concat(r.steps.length ? [[t('cgSteps'), function () { showSteps(r.steps); }, true]] : [])
           .concat(near ? [['+ ' + tx(near.name), function () { plan.stops.splice(p.extra ? 0 : 1, 0, near.id); planChanged(); note(t('cgAdded', { p: tx(near.name) })); chips([[t('cgStart'), function () { begin(id); }]]); }]] : [])
           .concat(r.opts.length > 1 ? [[t('cgWays'), function () { chips(wayChips(id, r)); }]] : []).concat([[t('catMic'), grow]]));
       }

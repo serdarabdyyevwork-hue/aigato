@@ -602,6 +602,27 @@ test('kedi anlar: sohbet açıkken kendi lafını araya sokmaz, kapanınca söyl
     g.spot(${at}); await new Promise((k) => setTimeout(k, 600)); return { before, after, closed: panel.hidden, quiet, said: bubble.hidden ? '' : bubble.innerText }`);
   assert.equal(r.after, r.before); assert.equal(r.closed, true); assert.notEqual(r.said, r.quiet); assert.ok(r.said.trim().length > 5, 'uyarı hiç söylenmedi');
 });
+test('kedi kısa konuşur: yol cevabı bir kez ve kısa anlatılır, adımlar düğmeyle açılıp kapanır', async () => {
+  await openAsk(); const log = () => js(`const l = document.querySelector('#cat-panel .cp-log'); return { n: l.innerText.length, steps: l.querySelectorAll('li').length, lists: l.querySelectorAll('ol').length }`);
+  const tap = () => js(`[...document.querySelectorAll('#cat-panel button')].find((b) => b.textContent === 'Adım adım').click()`);
+  for (const q of ["Kadıköy'e en kolay yol hangisi", "Beşiktaş'a en kolay yol hangisi", "Ayasofya'ya yürüyerek götür", "Kadıköy'e vapurla götür"]) {
+    const r = await sayTo(q), l = await log(); assert.ok(r.id, q); assert.ok(l.n < 260, q + ' ' + l.n + ': ' + r.m); assert.equal(l.steps, 0, q);
+    assert.match(r.m, /\d+ dakika/, q); assert.ok(!r.c.some((x) => x.includes('Mama')), q);
+  }
+  assert.equal(await js('return guide.way.mode'), 'ferry', 'vapurla');
+  await tap(); let l = await log(); assert.equal(l.lists, 1); assert.ok(await js(`return [...document.querySelectorAll('#cat-panel button')].some((b) => b.textContent === 'Yolculuğu başlat')`), 'adımlar açılınca düğmeler kayboldu'); assert.ok(l.steps > 1); await tap(); l = await log(); assert.equal(l.lists, 0);
+});
+test('kedi kısa konuşur: mikrofon izni yoksa bir kez söyler, sohbet ekranın yarısını geçmez', async () => {
+  await openAsk();
+  const r = await js(`let starts = 0; window.SpeechRec = function () { this.start = () => { starts++; setTimeout(() => { if (this.onerror) this.onerror({ error: 'not-allowed' }); if (this.onend) this.onend(); }, 10); }; this.stop = this.abort = () => {}; };
+    window.askStream = (b, on) => { on({ t: "Güzel bir balık ekmek için Eminönü'ne gidebiliriz ya da Karaköy'de sıcak bir mısırcı bulabiliriz. İstersen hemen yanına nefis bir kebap da ekleyebiliriz." }); return Promise.resolve(); };
+    RotaCat.ask(null); const p = document.getElementById('cat-panel'), i = p.querySelector('input'); await new Promise((k) => setTimeout(k, 200));
+    for (const q of ['acıktım', 'başka ne var', 'peki akşam']) { asst.last = 0; const n = asst.msgs.length; i.value = q; p.querySelector('form').requestSubmit(); for (let k = 0; k < 60 && asst.msgs.length < n + 2; k++) await new Promise((z) => setTimeout(z, 50)); await new Promise((z) => setTimeout(z, 250)); }
+    const text = p.innerText, before = starts; p.querySelector('.cp-mic').click(); await new Promise((k) => setTimeout(k, 100)); const again = starts - before;
+    p.querySelector('.cp-x:not(.cp-share)').click(); await new Promise((k) => setTimeout(k, 100)); const shut = starts; RotaCat.ask(null); await new Promise((k) => setTimeout(k, 200));
+    return { denied: text.split('Mikrofon izni yok').length - 1, unheard: text.includes('Duyamadım'), again, reopened: starts - shut, twice: p.innerText.split('Mikrofon izni yok').length - 1, high: p.offsetHeight / innerHeight };`);
+  assert.equal(r.denied, 1); assert.equal(r.unheard, false); assert.equal(r.again, 1, 'Konuş düğmesi yeniden denemeli'); assert.equal(r.reopened, 1, 'kedi yeniden açılınca mikrofon denenmeli'); assert.equal(r.twice, 1); assert.ok(r.high <= 0.56, 'yükseklik ' + r.high);
+});
 test('kedi anlar: aynı istekler öteki dillerde', async () => {
   const Q = { en: [['I want to go to Taksim', 'go'], ['can I get to Taksim without changing', 'go'], ['can I go to Hagia Sophia in shorts', 'ai'], ['what is the easiest way to Taksim', 'go'], ['how much is a taxi to Taksim', 'taxi'], ['I need a taxi', 'call'], ['I want to go by taxi', 'call'], ['where is the nearest toilet', 'near'], ['I want to go to Hagia Sophia, what should I wear', 'ai']],
     ru: [['я еду на Таксим', 'go'], ['хочу поехать на такси', 'call'], ['мне нужно такси', 'call'], ['где ближайшая аптека', 'near']], de: [['der schnellste Weg nach Taksim', 'go'], ['ich brauche ein Taxi', 'call'], ['wo ist die nächste Toilette', 'near']],
