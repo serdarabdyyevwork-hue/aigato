@@ -573,10 +573,33 @@ test('kedi anlar: yer sayfasından açılınca yer adı yalnızca ilk soruya ekl
     return out;`);
   assert.ok(ai[0].startsWith('Ayasofya: burası'), ai[0]); assert.ok(ai[1].startsWith('bugün hava'), ai[1]);
 });
+test('kedi anlar: "gidebilir miyim" yol bulucuya gider, kıyafet sorusu gitmez', async () => {
+  await openAsk();
+  for (const q of ["aktarma yapmadan Taksim'e gidebilir miyim", "Taksim'e metroyla gidebilir miyim", "buradan Galata Kulesi'ne gidebilir miyiz"]) { const r = await sayTo(q); assert.equal(r.ai, '', q); assert.ok(r.id, q + ': ' + r.m); }
+  for (const q of ["Ayasofya'ya şortla gidebilir miyim", "Topkapı Sarayı'na çocukla gidebilir miyim"]) { const r = await sayTo(q); assert.ok(r.ai, q); assert.equal(r.id, null, q); }
+});
+test('kedi anlar: cevapta adı geçen yerlere "Götür" düğmesi, sıradan sözcüğe yok', async () => {
+  await openAsk();
+  const answer = (text) => js(`window.askStream = (b, on) => { _ai.push('x'); on({ t: ${JSON.stringify(text)} }); return Promise.resolve(); }; guide = null; asst.last = 0; asst.msgs.length = 0; RotaCat.ask(null); const i = document.querySelector('#cat-panel input'); i.value = 'acıktım ne yiyebilirim'; document.querySelector('#cat-panel form').requestSubmit();
+    for (let n = 0; n < 60 && !asst.msgs.some((m) => m.role === 'assistant'); n++) await new Promise((k) => setTimeout(k, 50)); await new Promise((k) => setTimeout(k, 200)); return [...document.querySelectorAll('#cat-panel button')].map((b) => b.textContent.trim())`).then((c) => c.map(bare).filter((x) => x.startsWith('Götür')));
+  assert.deepEqual(await answer("Güzel bir balık ekmek için Eminönü'ne gidebiliriz ya da Karaköy'de sıcak bir mısırcı bulabiliriz."), ['Götür: Eminönü', 'Götür: Karaköy']);
+  assert.deepEqual(await answer('Bence Galata Kulesi çok güzel. Galata Kulesi akşam daha sakin olur.'), ['Götür: Galata Kulesi']);
+  assert.equal((await answer("Sırayla Beşiktaş'a, Karaköy'e, Eminönü'ne ve Balat'a uğrayabiliriz.")).length, 3);
+  assert.deepEqual(await answer('Kumkapı ve Beşiktaş çarşısı güzeldir.').then((c) => c.length), 2);
+  for (const x of ['Emek verilmiş bir çorba iyi gider. Yeni bir tat dene, Doğu mutfağı da güzeldir.', 'Bebek arabasıyla rahat gezersin. Merkez kalabalık olabilir.', 'Sıcak bir çorba içini ısıtır.']) assert.deepEqual(await answer(x), [], x);
+});
+test('kedi anlar: sohbet açıkken kendi lafını araya sokmaz, kapanınca söyler', async () => {
+  await openAsk(); const at = '{ lat: 41.0086, lng: 28.9780, acc: 20 }';
+  const r = await js(`const g = RotaCat._.game, panel = document.getElementById('cat-panel'); g.state.spots = {}; g.state.crowds = {}; RotaCat.ask(null); await new Promise((k) => setTimeout(k, 500)); const before = panel.innerText;
+    g.spot(${at}); g.askReview(place('ayasofya')); g.route([{ lat: 41.0086, lng: 28.9780 }, { lat: 41.0350, lng: 28.9830 }]); await new Promise((k) => setTimeout(k, 3200)); const after = panel.innerText;
+    panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await new Promise((k) => setTimeout(k, 200)); const bubble = document.getElementById('cat-bubble'), quiet = bubble.hidden ? '' : bubble.innerText;
+    g.spot(${at}); await new Promise((k) => setTimeout(k, 600)); return { before, after, closed: panel.hidden, quiet, said: bubble.hidden ? '' : bubble.innerText }`);
+  assert.equal(r.after, r.before); assert.equal(r.closed, true); assert.notEqual(r.said, r.quiet); assert.ok(r.said.trim().length > 5, 'uyarı hiç söylenmedi');
+});
 test('kedi anlar: aynı istekler öteki dillerde', async () => {
-  const Q = { en: [['I want to go to Taksim', 'go'], ['what is the easiest way to Taksim', 'go'], ['how much is a taxi to Taksim', 'taxi'], ['I need a taxi', 'call'], ['I want to go by taxi', 'call'], ['where is the nearest toilet', 'near'], ['I want to go to Hagia Sophia, what should I wear', 'ai']],
+  const Q = { en: [['I want to go to Taksim', 'go'], ['can I get to Taksim without changing', 'go'], ['can I go to Hagia Sophia in shorts', 'ai'], ['what is the easiest way to Taksim', 'go'], ['how much is a taxi to Taksim', 'taxi'], ['I need a taxi', 'call'], ['I want to go by taxi', 'call'], ['where is the nearest toilet', 'near'], ['I want to go to Hagia Sophia, what should I wear', 'ai']],
     ru: [['я еду на Таксим', 'go'], ['хочу поехать на такси', 'call'], ['мне нужно такси', 'call'], ['где ближайшая аптека', 'near']], de: [['der schnellste Weg nach Taksim', 'go'], ['ich brauche ein Taxi', 'call'], ['wo ist die nächste Toilette', 'near']],
-    ar: [['أين أقرب صيدلية', 'near'], ['أريد تاكسي', 'call']], fr: [['le chemin le plus court pour Taksim', 'go'], ["j'ai besoin d'un taxi", 'call'], ['où sont les toilettes', 'near']], es: [['quiero ir a Taksim', 'go'], ['necesito un taxi', 'call'], ['dónde hay una farmacia', 'near']] };
+    ar: [['هل يمكنني الذهاب إلى تقسيم', 'go'], ['أين أقرب صيدلية', 'near'], ['أريد تاكسي', 'call']], fr: [['le chemin le plus court pour Taksim', 'go'], ["j'ai besoin d'un taxi", 'call'], ['où sont les toilettes', 'near']], es: [['quiero ir a Taksim', 'go'], ['necesito un taxi', 'call'], ['dónde hay una farmacia', 'near']] };
   for (const [l, list] of Object.entries(Q)) { await openAsk(l); for (const [q, want] of list) {
     const r = await sayTo(q), got = r.ai ? 'ai' : r.id ? (r.mode === 'taxi' && /TL/.test(r.m) ? 'taxi' : 'go') : r.c.some((x) => x.includes('BiTaksi')) ? 'call' : 'near';
     assert.equal(got, want, l + ': ' + q + ' -> ' + r.m + ' | ' + r.c); assert.doesNotMatch(r.m, /undefined|\{/, l + ': ' + r.m); } }
