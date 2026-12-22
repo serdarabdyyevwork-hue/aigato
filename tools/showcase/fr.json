@@ -1,0 +1,134 @@
+{
+  "meta": {
+    "title": "Aigato : votre guide sûr pour Istanbul",
+    "description": "Un chat guide dans votre langue : estimation honnête du prix du taxi, le 112 en un geste et une carte qui fonctionne hors ligne."
+  },
+  "nav": { "sos": "SOS" },
+  "hero": {
+    "bubble": "Bonjour ! Je veille sur vous à Istanbul.",
+    "title": "Votre *guide sûr* pour Istanbul.",
+    "lead": "Un chat guide dans votre langue : estimation honnête du prix du taxi, le 112 en un geste et une carte qui fonctionne hors ligne.",
+    "cta": "Ouvrir Aigato",
+    "how": "Comment ça marche",
+    "note": "Gratuit · S'ouvre dans votre navigateur, rien à installer.",
+    "badges": ["Estimation taxi", "112 Urgences", "Carte hors ligne"],
+    "qr": "Scannez pour ouvrir sur votre téléphone"
+  },
+  "steps": {
+    "kicker": "Visite rapide · 1 minute",
+    "title": "Prêt en trois étapes",
+    "items": [
+      {
+        "title": "Ouvrez-le",
+        "text": "Touchez Ouvrir Aigato. Il fonctionne dans votre navigateur : pas de boutique d'applications, pas de compte.",
+        "alt": "L'écran d'accueil d'Aigato"
+      },
+      {
+        "title": "Enregistrez-le pour le hors ligne",
+        "text": "Ajoutez-le à votre écran d'accueil, puis téléchargez la carte une seule fois (environ {mapMb} Mo, de préférence en Wi-Fi).",
+        "alt": "La carte de téléchargement de la carte dans les réglages"
+      },
+      {
+        "title": "En route",
+        "text": "Choisissez un itinéraire prêt, ou demandez au chat comment aller quelque part en métro, tram, ferry ou bus.",
+        "alt": "Un itinéraire de métro dans Aigato"
+      }
+    ],
+    "iphone": "iPhone",
+    "iphoneHow": "Safari › Partager › Sur l'écran d'accueil",
+    "android": "Android",
+    "androidHow": "Menu du navigateur › Installer l'application"
+  },
+  "safety": {
+    "kicker": "Sécurité",
+    "title": "De l'aide quand il le faut",
+    "cards": [
+      {
+        "title": "Estimation du prix du taxi",
+        "text": "Voyez le prix habituel avant de monter, calculé d'après le tarif officiel de l'İBB."
+      },
+      {
+        "title": "Le 112 en un geste",
+        "text": "Police, ambulance, pompiers : un seul numéro pour tous. Pharmacie la plus proche, pharmacies de garde et toilettes sur le même écran."
+      },
+      {
+        "title": "Partagez où vous êtes",
+        "text": "Envoyez votre position à un ami en un geste."
+      },
+      {
+        "title": "Dites-le en turc",
+        "text": "Faites lire une phrase à voix haute, ou montrez-la en grandes lettres à un chauffeur ou à un commerçant."
+      }
+    ],
+    "taxiNote": "Une estimation, pas un devis. La circulation et l'itinéraire changent le prix ; le compteur affiche le montant exact. Tarif vérifié pour la dernière fois le {date}."
+  },
+  "features": {
+    "kicker": "Tout pour le voyage",
+    "title": "Une appli, toute la ville",
+    "items": [
+      { "title": "Itinéraires prêts", "text": "Balades dans la vieille ville, à Galata, sur la rive asiatique" },
+      { "title": "Se déplacer", "text": "Métro, tram, ferry, bus, dolmuş" },
+      { "title": "Marchés", "text": "Bazars et jours de marché" },
+      { "title": "Votre plan", "text": "Enregistré sur votre téléphone" },
+      { "title": "Souvenirs", "text": "Lieux visités et badges" },
+      { "title": "Traducteur", "text": "De votre langue vers le turc" }
+    ]
+  },
+  "cat": {
+    "kicker": "Faites connaissance avec votre guide",
+    "title": "Un chat qui marche avec vous",
+    "tips": ["Touchez : il parle", "Maintenez : il fait la sieste", "Caressez : il ronronne"],
+    "lines": [
+      "Bonjour ! Je veille sur vous à Istanbul.",
+      "Les prix des taxis ici sont des estimations. Vérifiez que le compteur est allumé.",
+      "Le 112 est un seul numéro pour la police, l'ambulance et les pompiers.",
+      "Téléchargez la carte une fois et elle fonctionne hors ligne.",
+      "Vous ne savez pas comment le dire ? Montrez-le en grandes lettres turques.",
+      "Un doute sur le chemin ? Envoyez votre position à un ami."
+    ]
+  },
+  "langs": {
+    "kicker": "7 langues",
+    "title": "Dans votre langue"
+  },
+  "privacy": {
+    "kicker": "Confidentialité",
+    "title": "Aucune inscription",
+    "items": ["Pas de compte", "Pas de cookies", "Pas de publicité", "Pas de suivi"],
+    "text": "Votre plan, vos lieux et vos réglages restent sur votre téléphone."
+  },
+  "faq": {
+    "kicker": "Questions",
+    "title": "Bon à savoir",
+    "items": [
+      {
+        "q": "Aigato est-il gratuit ? Faut-il un compte ?",
+        "a": "Oui, il est gratuit, et il ne faut pas de compte. Pour l'instant, toutes les fonctions sont gratuites."
+      },
+      {
+        "q": "Comment l'installer sans boutique d'applications ?",
+        "a": "Aigato est une application web, donc pas besoin de boutique. Sur iPhone, touchez Partager dans Safari, puis \"Sur l'écran d'accueil\". Sur Android et les autres téléphones, choisissez \"Ajouter à l'écran d'accueil\" ou \"Installer l'application\" dans le menu du navigateur."
+      },
+      {
+        "q": "Fonctionne-t-il hors ligne ?",
+        "a": "En grande partie, une fois la carte téléchargée (environ {mapMb} Mo). Fonctionnent hors ligne : la carte, les itinéraires à pied, les trajets en métro, tram, bus et ferry, l'estimation du prix du taxi et le guide de conversation de poche. Nécessitent internet : l'assistant chat, le traducteur, la lecture à voix haute, les itinéraires en voiture, les horaires de bus en direct, la vue 360° et les photos de lieux."
+      },
+      {
+        "q": "Comment le prix du taxi est-il estimé ?",
+        "a": "Il utilise le tarif de l'İBB : {start} TL de prise en charge, {perKm} TL par km et un tarif minimum de {min} TL. La distance est estimée à vol d'oiseau, avec environ {roadPct} % ajoutés pour la route. Le prix réel dépend de la circulation et de l'itinéraire, et le compteur affiche le prix exact. En montant, vérifiez que le compteur est allumé."
+      },
+      {
+        "q": "Où vont ma position et mes données ?",
+        "a": "Vos réglages, votre plan, les lieux visités et vos badges restent uniquement sur votre téléphone. Votre position est utilisée sur votre téléphone. Le serveur reçoit seulement les questions posées au chat, les textes que vous traduisez, les signalements et avis que vous envoyez, et l'adresse de la notification du matin si vous activez les notifications."
+      }
+    ]
+  },
+  "foot": {
+    "title": "En route pour Istanbul ?",
+    "cta": "Ouvrir Aigato",
+    "report": "Signaler une erreur",
+    "privacy": "Confidentialité",
+    "languages": "Langues",
+    "note": "Gratuit. Données : données ouvertes de l'İBB et OpenStreetMap. Les prix sont des estimations et peuvent changer."
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "meta": {
+    "title": "Aigato: dein sicherer Guide durch Istanbul",
+    "description": "Eine Guide-Katze in deiner Sprache: faire Taxipreis-Schätzungen, 112 mit einem Tipp und eine Karte, die offline funktioniert."
+  },
+  "nav": { "sos": "SOS" },
+  "hero": {
+    "bubble": "Hallo! Ich passe in Istanbul auf dich auf.",
+    "title": "Dein *sicherer Guide* durch Istanbul.",
+    "lead": "Eine Guide-Katze in deiner Sprache: faire Taxipreis-Schätzungen, 112 mit einem Tipp und eine Karte, die offline funktioniert.",
+    "cta": "Aigato öffnen",
+    "how": "So funktioniert es",
+    "note": "Kostenlos · Öffnet sich im Browser, nichts zu installieren.",
+    "badges": ["Taxi-Schätzung", "112 Notruf", "Offline-Karte"],
+    "qr": "Scannen und auf dem Handy öffnen"
+  },
+  "steps": {
+    "kicker": "Kurze Tour · 1 Minute",
+    "title": "In drei Schritten startklar",
+    "items": [
+      {
+        "title": "Öffnen",
+        "text": "Tippe auf Aigato öffnen. Es läuft im Browser: kein App Store, kein Konto.",
+        "alt": "Der Willkommensbildschirm von Aigato"
+      },
+      {
+        "title": "Für offline speichern",
+        "text": "Füge es zum Home-Bildschirm hinzu und lade dann einmal die Karte herunter (etwa {mapMb} MB, am besten per WLAN).",
+        "alt": "Der Bereich zum Herunterladen der Karte in den Einstellungen"
+      },
+      {
+        "title": "Los geht's",
+        "text": "Wähle eine fertige Route oder frage die Katze, wie du mit Metro, Tram, Fähre oder Bus irgendwohin kommst.",
+        "alt": "Eine Metro-Route in Aigato"
+      }
+    ],
+    "iphone": "iPhone",
+    "iphoneHow": "Safari › Teilen › Zum Home-Bildschirm",
+    "android": "Android",
+    "androidHow": "Browsermenü › App installieren"
+  },
+  "safety": {
+    "kicker": "Sicherheit",
+    "title": "Hilfe, wenn es darauf ankommt",
+    "cards": [
+      {
+        "title": "Taxipreis-Schätzung",
+        "text": "Sieh den üblichen Preis vor der Fahrt, berechnet nach dem offiziellen İBB-Tarif."
+      },
+      {
+        "title": "112 mit einem Tipp",
+        "text": "Polizei, Krankenwagen, Feuerwehr: eine Nummer für alle. Nächste Apotheke, Notdienst-Apotheken und Toiletten auf demselben Bildschirm."
+      },
+      {
+        "title": "Zeig, wo du bist",
+        "text": "Sende deinen Standort mit einem Tipp an einen Freund."
+      },
+      {
+        "title": "Sag es auf Türkisch",
+        "text": "Spiele einen Satz laut ab oder zeige ihn in großen Buchstaben einem Fahrer oder Ladenbesitzer."
+      }
+    ],
+    "taxiNote": "Eine Schätzung, kein Festpreis. Verkehr und Route ändern den Preis; das Taxameter zeigt den genauen Betrag. Tarif zuletzt geprüft am {date}."
+  },
+  "features": {
+    "kicker": "Alles für die Reise",
+    "title": "Eine App, die ganze Stadt",
+    "items": [
+      { "title": "Fertige Routen", "text": "Spaziergänge durch die Altstadt, Galata und die asiatische Seite" },
+      { "title": "Unterwegs", "text": "Metro, Tram, Fähre, Bus, Dolmuş" },
+      { "title": "Märkte", "text": "Basare und Markttage" },
+      { "title": "Dein Plan", "text": "Auf deinem Handy gespeichert" },
+      { "title": "Erinnerungen", "text": "Besuchte Orte und Abzeichen" },
+      { "title": "Übersetzer", "text": "Von deiner Sprache ins Türkische" }
+    ]
+  },
+  "cat": {
+    "kicker": "Lerne deinen Guide kennen",
+    "title": "Eine Katze, die mit dir geht",
+    "tips": ["Tippen: sie spricht", "Halten: sie döst", "Streicheln: sie schnurrt"],
+    "lines": [
+      "Hallo! Ich passe in Istanbul auf dich auf.",
+      "Taxipreise hier sind Schätzungen. Achte darauf, dass das Taxameter läuft.",
+      "112 ist eine Nummer für Polizei, Krankenwagen und Feuerwehr.",
+      "Lade die Karte einmal herunter, dann funktioniert sie offline.",
+      "Du weißt nicht, wie du es sagen sollst? Zeige es in großen türkischen Buchstaben.",
+      "Verloren? Sende deinen Standort an einen Freund."
+    ]
+  },
+  "langs": {
+    "kicker": "7 Sprachen",
+    "title": "In deiner Sprache"
+  },
+  "privacy": {
+    "kicker": "Datenschutz",
+    "title": "Keine Anmeldung nötig",
+    "items": ["Kein Konto", "Keine Cookies", "Keine Werbung", "Kein Tracking"],
+    "text": "Dein Plan, deine Orte und Einstellungen bleiben auf deinem Handy."
+  },
+  "faq": {
+    "kicker": "Fragen",
+    "title": "Gut zu wissen",
+    "items": [
+      {
+        "q": "Ist Aigato kostenlos? Brauche ich ein Konto?",
+        "a": "Ja, es ist kostenlos, und du brauchst kein Konto. Im Moment sind alle Funktionen kostenlos."
+      },
+      {
+        "q": "Wie installiere ich es ohne App Store?",
+        "a": "Aigato ist eine Web-App, du brauchst also keinen Store. Auf dem iPhone tippst du in Safari auf Teilen und dann auf \"Zum Home-Bildschirm\". Auf Android und anderen Handys wählst du im Browsermenü \"Zum Startbildschirm hinzufügen\" oder \"App installieren\"."
+      },
+      {
+        "q": "Funktioniert es offline?",
+        "a": "Das meiste schon, sobald du die Karte heruntergeladen hast (etwa {mapMb} MB). Offline funktionieren: die Karte, Fußwege, Metro-, Tram-, Bus- und Fährverbindungen, die Taxipreis-Schätzung und der Taschen-Sprachführer. Internet nötig: der Katzen-Assistent, der Übersetzer, das Vorlesen, Autorouten, Live-Abfahrtszeiten der Busse, die 360°-Ansicht und Ortsfotos."
+      },
+      {
+        "q": "Wie wird der Taxipreis geschätzt?",
+        "a": "Es gilt der İBB-Tarif: {start} TL Grundgebühr, {perKm} TL pro km und ein Mindestpreis von {min} TL. Die Strecke wird aus der Luftlinie geschätzt, dazu kommen etwa {roadPct} % für den Straßenverlauf. Der echte Preis hängt von Verkehr und Route ab, und das Taxameter zeigt den genauen Preis. Prüfe beim Einsteigen, dass das Taxameter läuft."
+      },
+      {
+        "q": "Wohin gehen mein Standort und meine Daten?",
+        "a": "Deine Einstellungen, dein Plan, besuchte Orte und Abzeichen bleiben nur auf deinem Handy. Dein Standort wird auf dem Handy verwendet. Der Server erhält nur die Fragen an die Katze, die Texte, die du übersetzt, die Meldungen und Bewertungen, die du sendest, und die Adresse für die Morgenbenachrichtigung, wenn du Benachrichtigungen einschaltest."
+      }
+    ]
+  },
+  "foot": {
+    "title": "Bereit für Istanbul?",
+    "cta": "Aigato öffnen",
+    "report": "Fehler melden",
+    "privacy": "Datenschutz",
+    "languages": "Sprachen",
+    "note": "Kostenlos. Daten: İBB Open Data und OpenStreetMap. Preise sind Schätzungen und können sich ändern."
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "meta": {
+    "title": "Aigato: your safe guide to Istanbul",
+    "description": "A guide cat in your language: fair taxi fare estimates, 112 in one tap, and a map that works offline."
+  },
+  "nav": { "sos": "SOS" },
+  "hero": {
+    "bubble": "Hi! I'll keep you safe in Istanbul.",
+    "title": "Your *safe guide* to Istanbul.",
+    "lead": "A guide cat in your language: fair taxi fare estimates, 112 in one tap, and a map that works offline.",
+    "cta": "Open Aigato",
+    "how": "How it works",
+    "note": "Free · Opens in your browser, nothing to install.",
+    "badges": ["Taxi estimate", "112 Emergency", "Offline map"],
+    "qr": "Scan to open on your phone"
+  },
+  "steps": {
+    "kicker": "Short tour · 1 minute",
+    "title": "Ready in three steps",
+    "items": [
+      {
+        "title": "Open it",
+        "text": "Tap Open Aigato. It runs in your browser: no app store, no account.",
+        "alt": "The Aigato welcome screen"
+      },
+      {
+        "title": "Save it for offline",
+        "text": "Add it to your home screen, then download the map once (about {mapMb} MB, use Wi-Fi).",
+        "alt": "The map download card in Settings"
+      },
+      {
+        "title": "Go",
+        "text": "Pick a ready route, or ask the cat how to get somewhere by metro, tram, ferry or bus.",
+        "alt": "A metro route in Aigato"
+      }
+    ],
+    "iphone": "iPhone",
+    "iphoneHow": "Safari › Share › Add to Home Screen",
+    "android": "Android",
+    "androidHow": "Browser menu › Install app"
+  },
+  "safety": {
+    "kicker": "Safety",
+    "title": "Help when it matters",
+    "cards": [
+      {
+        "title": "Taxi fare estimate",
+        "text": "See the usual price before you ride, worked out from the official İBB tariff."
+      },
+      {
+        "title": "112 in one tap",
+        "text": "Police, ambulance, fire: one number for all. Nearest pharmacy, duty pharmacies and toilets on the same screen."
+      },
+      {
+        "title": "Share where you are",
+        "text": "Send your location to a friend in one tap."
+      },
+      {
+        "title": "Say it in Turkish",
+        "text": "Play a phrase aloud, or show it in big letters to a driver or shopkeeper."
+      }
+    ],
+    "taxiNote": "An estimate, not a quote. Traffic and the route change the price; the meter shows the exact amount. Tariff last checked {date}."
+  },
+  "features": {
+    "kicker": "Everything for the trip",
+    "title": "One app, the whole city",
+    "items": [
+      { "title": "Ready routes", "text": "Walks through the old city, Galata, the Asian side" },
+      { "title": "Getting around", "text": "Metro, tram, ferry, bus, dolmuş" },
+      { "title": "Markets", "text": "Bazaars and market days" },
+      { "title": "Your plan", "text": "Saved on your phone" },
+      { "title": "Memories", "text": "Places you visited and badges" },
+      { "title": "Translator", "text": "From your language to Turkish" }
+    ]
+  },
+  "cat": {
+    "kicker": "Meet your guide",
+    "title": "A cat that walks with you",
+    "tips": ["Tap: it talks", "Hold: it naps", "Stroke: it purrs"],
+    "lines": [
+      "Hi! I'll keep you safe in Istanbul.",
+      "Taxi prices here are estimates. Check that the meter is on.",
+      "112 is one number for police, ambulance and fire.",
+      "Download the map once and it works offline.",
+      "Not sure how to say it? Show it in big Turkish letters.",
+      "Feeling lost? Send your location to a friend."
+    ]
+  },
+  "langs": {
+    "kicker": "7 languages",
+    "title": "In your language"
+  },
+  "privacy": {
+    "kicker": "Privacy",
+    "title": "Nothing to sign up for",
+    "items": ["No account", "No cookies", "No ads", "No tracking"],
+    "text": "Your plan, places and settings stay on your phone."
+  },
+  "faq": {
+    "kicker": "Questions",
+    "title": "Good to know",
+    "items": [
+      {
+        "q": "Is Aigato free? Do I need an account?",
+        "a": "Yes, it is free, and you do not need an account. Right now every feature is free."
+      },
+      {
+        "q": "How do I install it without an app store?",
+        "a": "Aigato is a web app, so you do not need a store. On iPhone, tap Share in Safari, then \"Add to Home Screen\". On Android and other phones, choose \"Add to Home screen\" or \"Install app\" from the browser menu."
+      },
+      {
+        "q": "Does it work offline?",
+        "a": "Most of it does, once you have downloaded the map (about {mapMb} MB). These work offline: the map, walking routes, metro, tram, bus and ferry directions, the taxi fare estimate and the pocket phrasebook. These need internet: the cat assistant, the translator, reading aloud, car directions, live bus times, the 360° view and place photos."
+      },
+      {
+        "q": "How is the taxi fare estimated?",
+        "a": "It uses the İBB tariff: {start} TL to start, {perKm} TL per km and a minimum fare of {min} TL. The distance is estimated from a straight line, with about {roadPct}% added for the road. The real price depends on traffic and the route, and the meter shows the exact price. When you get in, check that the meter is on."
+      },
+      {
+        "q": "Where do my location and data go?",
+        "a": "Your settings, plan, visited places and badges stay only on your phone. Your location is used on your phone. The server receives only the questions you ask the cat, the text you translate, the reports and reviews you send, and the morning-notification address if you turn notifications on."
+      }
+    ]
+  },
+  "foot": {
+    "title": "Ready for Istanbul?",
+    "cta": "Open Aigato",
+    "report": "Report a mistake",
+    "privacy": "Privacy",
+    "languages": "Languages",
+    "note": "Free. Data: İBB open data and OpenStreetMap. Prices are estimates and can change."
+  }
+}

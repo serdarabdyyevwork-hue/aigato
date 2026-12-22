@@ -5,15 +5,16 @@
 //   robots.txt would not help: crawlers read it only at the root of github.io, which this site does not own)
 // Other languages come from tools/i18n/<lang>.json (see tools/i18n.mjs); a place gets a page in one only when
 // the language passes the alignment check below and the place's note is really translated.
-// Run after data/istanbul.json or the translations change:  node tools/build-pages.mjs
+// The showcase pages (tanitim/) are also listed in sitemap.xml and linked from yer/index*.html, so they must exist first.
+// Run after data/istanbul.json or the translations change:  node tools/build-showcase.mjs && node tools/build-pages.mjs
 import fs from 'node:fs';
 import assert from 'node:assert';
+import { BASE, LANGS, pageFile, readTexts } from './build-showcase.mjs';
 
-const BASE = 'https://serdarabdyyevwork-hue.github.io/aigato/';
 const root = new URL('..', import.meta.url);
 const data = JSON.parse(fs.readFileSync(new URL('data/istanbul.json', root), 'utf8'));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const LANGS = ['tr', 'en', 'ru', 'de', 'ar', 'fr', 'es'], EXTRA = ['ru', 'de', 'ar', 'fr', 'es'];
+const EXTRA = ['ru', 'de', 'ar', 'fr', 'es'];
 const NATIVE = { tr: 'Türkçe', en: 'English', ru: 'Русский', de: 'Deutsch', ar: 'العربية', fr: 'Français', es: 'Español' };
 const DAYS = {
   tr: ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'],
@@ -202,8 +203,10 @@ function hubPage(h, l) {
 </body></html>
 `;
 }
+// Footer link to the showcase page: the showcase page title, in the page's language, English when that language has no showcase.
+const SHOW = readTexts(), SHOW_LANGS = LANGS.filter((l) => SHOW[l]);
 function indexPage(l) {
-  const t = T[l], ps = places.filter((p) => LANGS_OF.get(p.id).includes(l)), hl = HUB_LANGS.includes(l) ? l : 'en';
+  const t = T[l], ps = places.filter((p) => LANGS_OF.get(p.id).includes(l)), hl = HUB_LANGS.includes(l) ? l : 'en', sl = SHOW_LANGS.includes(l) ? l : 'en';
   const hubLinks = (g) => hubs.filter((h) => h.group === g).map((h) => `<a href="${h.file(hl)}">${esc(h.label(hl))}</a>`).join(' · ');
   const free = hubs.find((h) => h.group === null);
   return head(l, withSuffix(t.idxTitle), clip(t.idxDesc(ps.length)), indexFile(l), INDEX_ALTS) + `
@@ -215,6 +218,7 @@ function indexPage(l) {
 <p><b>${t.routes}:</b> ${routes.map((r) => { const rl = ROUTE_LANGS.includes(l) ? l : 'en'; return `<a href="${routeFile(r, rl)}">${esc(tx(r.name, rl))}</a>`; }).join(' · ')}</p>
 ${free ? `<p><a href="${free.file(hl)}">${esc(free.label(hl))}</a></p>` : ''}
 <ul>${list(ps, l)}</ul>
+<p><a href="../tanitim/${pageFile(sl)}">${esc(SHOW[sl].meta.title)}</a></p>
 </body></html>
 `;
 }
@@ -259,7 +263,7 @@ function routePage(r, l) {
 const yer = new URL('yer/', root);
 fs.mkdirSync(yer, { recursive: true });
 for (const f of fs.readdirSync(yer)) if (f.endsWith('.html')) fs.unlinkSync(new URL(f, yer));   // places that were removed
-const entries = [[BASE, null]];   // [url, alts]
+const entries = [[BASE, null]];   // [url, alts, folder of the alts' files, default yer/]
 const write = (f, html, alts) => { fs.writeFileSync(new URL(f, yer), html); entries.push([BASE + 'yer/' + f, alts]); };
 const count = Object.fromEntries(LANGS.map((l) => [l, 0]));
 for (const p of places) {
@@ -269,11 +273,12 @@ for (const p of places) {
 for (const l of INDEX_LANGS) write(indexFile(l), indexPage(l), INDEX_ALTS);
 for (const h of hubs) for (const l of HUB_LANGS) write(h.file(l), hubPage(h, l), altsFor(HUB_LANGS, h.file));
 for (const r of routes) for (const l of ROUTE_LANGS) write(routeFile(r, l), routePage(r, l), altsFor(ROUTE_LANGS, (x) => routeFile(r, x)));
+for (const l of SHOW_LANGS) entries.push([BASE + 'tanitim/' + pageFile(l), altsFor(SHOW_LANGS, pageFile), 'tanitim/']);
 
 const day = (data.updated || new Date().toISOString()).slice(0, 10);
 const xd = (alts) => (alts.find((a) => a[0] === 'en') || alts[0])[1];
 fs.writeFileSync(new URL('sitemap.xml', root), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
-  + entries.map(([u, alts]) => `<url><loc>${u}</loc><lastmod>${day}</lastmod>${alts ? alts.map(([al, af]) => `<xhtml:link rel="alternate" hreflang="${al}" href="${BASE}yer/${af}"/>`).join('') + `<xhtml:link rel="alternate" hreflang="x-default" href="${BASE}yer/${xd(alts)}"/>` : ''}</url>`).join('\n') + '\n</urlset>\n');
+  + entries.map(([u, alts, dir = 'yer/']) => `<url><loc>${u}</loc><lastmod>${day}</lastmod>${alts ? alts.map(([al, af]) => `<xhtml:link rel="alternate" hreflang="${al}" href="${BASE}${dir}${af}"/>`).join('') + `<xhtml:link rel="alternate" hreflang="x-default" href="${BASE}${dir}${xd(alts)}"/>` : ''}</url>`).join('\n') + '\n</urlset>\n');
 
 // Self-check of what was just written.
 const onDisk = (u) => { assert(u.startsWith(BASE), 'foreign url ' + u); const rel = u.slice(BASE.length); return rel === '' || fs.existsSync(new URL(rel, root)); };

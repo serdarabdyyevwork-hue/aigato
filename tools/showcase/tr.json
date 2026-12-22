@@ -1,0 +1,134 @@
+{
+  "meta": {
+    "title": "Aigato: İstanbul'da güvenli gezi rehberin",
+    "description": "Kendi dilinde konuşan bir rehber kedi: adil taksi ücreti tahmini, tek dokunuşla 112 ve internetsiz çalışan harita."
+  },
+  "nav": { "sos": "SOS" },
+  "hero": {
+    "bubble": "Merhaba! İstanbul'da seni güvende tutacağım.",
+    "title": "İstanbul'da *güvenli gezi rehberin*.",
+    "lead": "Kendi dilinde konuşan bir rehber kedi: adil taksi ücreti tahmini, tek dokunuşla 112 ve internetsiz çalışan harita.",
+    "cta": "Aigato'yu aç",
+    "how": "Nasıl çalışır",
+    "note": "Ücretsiz · Tarayıcında açılır, yüklemek gerekmez.",
+    "badges": ["Taksi tahmini", "112 Acil", "Çevrimdışı harita"],
+    "qr": "Telefonunda açmak için tara"
+  },
+  "steps": {
+    "kicker": "Kısa tur · 1 dakika",
+    "title": "Üç adımda hazır",
+    "items": [
+      {
+        "title": "Aç",
+        "text": "“Aigato'yu aç” düğmesine dokun. Tarayıcında çalışır: mağaza yok, hesap yok.",
+        "alt": "Aigato karşılama ekranı"
+      },
+      {
+        "title": "İnternetsiz kullanım için kaydet",
+        "text": "Ana ekranına ekle, sonra haritayı bir kez indir (yaklaşık {mapMb} MB, Wi-Fi kullan).",
+        "alt": "Ayarlar'daki harita indirme kartı"
+      },
+      {
+        "title": "Yola çık",
+        "text": "Hazır bir rota seç ya da kediye metro, tramvay, vapur veya otobüsle bir yere nasıl gidileceğini sor.",
+        "alt": "Aigato'da bir metro yol tarifi"
+      }
+    ],
+    "iphone": "iPhone",
+    "iphoneHow": "Safari › Paylaş › Ana Ekrana Ekle",
+    "android": "Android",
+    "androidHow": "Tarayıcı menüsü › Uygulamayı yükle"
+  },
+  "safety": {
+    "kicker": "Güvenlik",
+    "title": "Lazım olduğunda yanında",
+    "cards": [
+      {
+        "title": "Taksi ücreti tahmini",
+        "text": "Binmeden önce olağan fiyatı gör. Hesap resmî İBB tarifesine göre yapılır."
+      },
+      {
+        "title": "Tek dokunuşla 112",
+        "text": "Polis, ambulans, itfaiye: hepsi için tek numara. En yakın eczane, nöbetçi eczaneler ve tuvaletler aynı ekranda."
+      },
+      {
+        "title": "Nerede olduğunu paylaş",
+        "text": "Konumunu tek dokunuşla bir arkadaşına gönder."
+      },
+      {
+        "title": "Türkçe söyle",
+        "text": "Bir cümleyi sesli dinlet ya da şoföre veya esnafa büyük harflerle göster."
+      }
+    ],
+    "taxiNote": "Tahmindir, kesin fiyat değildir. Trafik ve güzergâh fiyatı değiştirir; tam tutarı taksimetre gösterir. Tarife en son {date} tarihinde kontrol edildi."
+  },
+  "features": {
+    "kicker": "Gezi için her şey",
+    "title": "Tek uygulama, koca şehir",
+    "items": [
+      { "title": "Hazır rotalar", "text": "Eski şehirde, Galata'da, Anadolu yakasında yürüyüşler" },
+      { "title": "Ulaşım", "text": "Metro, tramvay, vapur, otobüs, dolmuş" },
+      { "title": "Pazarlar", "text": "Çarşılar ve pazar günleri" },
+      { "title": "Planın", "text": "Telefonunda saklanır" },
+      { "title": "Anılar", "text": "Gezdiğin yerler ve rozetler" },
+      { "title": "Çevirmen", "text": "Kendi dilinden Türkçeye" }
+    ]
+  },
+  "cat": {
+    "kicker": "Rehberinle tanış",
+    "title": "Seninle yürüyen bir kedi",
+    "tips": ["Dokun: konuşur", "Basılı tut: uyur", "Okşa: mırlar"],
+    "lines": [
+      "Merhaba! İstanbul'da seni güvende tutacağım.",
+      "Buradaki taksi fiyatları tahmindir. Taksimetrenin açık olduğuna bak.",
+      "112, polis, ambulans ve itfaiye için tek numara.",
+      "Haritayı bir kez indir, internetsiz de çalışır.",
+      "Nasıl söyleyeceğini bilmiyor musun? Büyük Türkçe harflerle göster.",
+      "Kayboldun mu? Konumunu bir arkadaşına gönder."
+    ]
+  },
+  "langs": {
+    "kicker": "7 dil",
+    "title": "Kendi dilinde"
+  },
+  "privacy": {
+    "kicker": "Gizlilik",
+    "title": "Kayıt olacak bir şey yok",
+    "items": ["Hesap yok", "Çerez yok", "Reklam yok", "İzleme yok"],
+    "text": "Planın, gezdiğin yerler ve ayarların telefonunda kalır."
+  },
+  "faq": {
+    "kicker": "Sorular",
+    "title": "Bilmekte fayda var",
+    "items": [
+      {
+        "q": "Aigato ücretli mi? Hesap açmam gerekiyor mu?",
+        "a": "Hayır. Şu an tüm özellikler ücretsiz ve hesap açman gerekmiyor."
+      },
+      {
+        "q": "Uygulama mağazası olmadan nasıl yüklerim?",
+        "a": "Aigato bir web uygulamasıdır, mağazaya gerek yok. iPhone'da Safari'de Paylaş düğmesine, sonra \"Ana Ekrana Ekle\"ye dokun. Android ve diğer telefonlarda tarayıcı menüsünden \"Ana ekrana ekle\" ya da \"Uygulamayı yükle\"yi seç."
+      },
+      {
+        "q": "İnternetsiz çalışır mı?",
+        "a": "Haritayı bir kez indirdikten sonra (yaklaşık {mapMb} MB) büyük kısmı çalışır. İnternetsiz çalışanlar: harita, yürüyüş yolu, metro, tramvay, otobüs ve vapur tarifleri, taksi ücreti tahmini, cep sözlüğü. İnternet isteyenler: kedi asistan, çeviri, sesli okuma, araç yol tarifi, canlı otobüs saatleri, 360° görünüm ve yer fotoğrafları."
+      },
+      {
+        "q": "Taksi ücreti nasıl hesaplanıyor?",
+        "a": "İBB tarifesiyle: açılış {start} TL, km başı {perKm} TL, en az ücret {min} TL. Mesafe kuş uçuşundan tahmin edilir (yol için yaklaşık %{roadPct} eklenir). Gerçek fiyat ise trafiğe ve güzergâha göre değişir. Kesin fiyatı taksimetre gösterir. Taksiye binince taksimetrenin açık olduğuna bak."
+      },
+      {
+        "q": "Konumum ve bilgilerim nereye gidiyor?",
+        "a": "Ayarların, planın, gezdiğin yerler ve rozetlerin yalnızca kendi telefonunda saklanır. Konumun telefonunda kullanılır. Sunucuya yalnızca kediye sorduğun sorular, çeviri metinleri, gönderdiğin hata bildirimleri ve yorumlar, bir de bildirimleri açarsan sabah bildirimi adresi gider."
+      }
+    ]
+  },
+  "foot": {
+    "title": "İstanbul'a hazır mısın?",
+    "cta": "Aigato'yu aç",
+    "report": "Hata bildir",
+    "privacy": "Gizlilik",
+    "languages": "Diller",
+    "note": "Ücretsiz. Veri: İBB açık verisi ve OpenStreetMap. Fiyatlar tahmindir ve değişebilir."
+  }
+}
