@@ -578,7 +578,20 @@
   "onbNext": "Weiter",
   "onbBack": "Zurück",
   "onbSkip": "Überspringen",
-  "onbGo": "Zur Karte"
+  "onbGo": "Zur Karte",
+  "catPick": "Wähle deine Katze",
+  "catN_sarman": "Rote Tigerkatze",
+  "catD_sarman": "Die Freude der Istanbuler Straßen. Verspielt, zutraulich und verrückt nach Futter.",
+  "catN_smokin": "Smoking-Katze",
+  "catD_smokin": "Ein Gentleman in Schwarz und Weiß. Neugierig, will um jede Ecke schauen.",
+  "catN_van": "Van-Katze",
+  "catD_van": "Ein blaues Auge, ein bernsteinfarbenes. Stolz, voller Energie und gern am Meer.",
+  "catN_siyam": "Siamkatze",
+  "catD_siyam": "Gesprächig und liebevoll. Will immer deine Aufmerksamkeit.",
+  "catN_iran": "Perserkatze",
+  "catD_iran": "Langhaarig, ruhig und sanft. Hat es nie eilig und schläft gern.",
+  "catN_british": "Britisch Kurzhaar",
+  "catD_british": "Rundes Gesicht, würdevolle Art. Bewegt sich wenig, deine Nähe genügt."
  },
  "content": [
   "Museum",

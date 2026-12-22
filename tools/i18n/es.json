@@ -578,7 +578,20 @@
   "onbNext": "Siguiente",
   "onbBack": "Atrás",
   "onbSkip": "Saltar",
-  "onbGo": "Ir al mapa"
+  "onbGo": "Ir al mapa",
+  "catPick": "Elige tu gato",
+  "catN_sarman": "Naranja atigrado",
+  "catD_sarman": "La alegría de las calles de Estambul. Juguetón, cariñoso y muy glotón.",
+  "catN_smokin": "Esmoquin",
+  "catD_smokin": "Un caballero en blanco y negro. Curioso, quiere mirar en cada esquina.",
+  "catN_van": "Gato de Van",
+  "catD_van": "Un ojo azul y otro ámbar. Orgulloso, lleno de energía y amigo del mar.",
+  "catN_siyam": "Siamés",
+  "catD_siyam": "Hablador y cariñoso. Siempre quiere tu atención.",
+  "catN_iran": "Persa",
+  "catD_iran": "De pelo largo, tranquilo y dulce. Nunca tiene prisa y le encanta dormir.",
+  "catN_british": "Británico",
+  "catD_british": "Cara redonda y porte digno. Se mueve poco; le basta con estar a tu lado."
  },
  "content": [
   "Museo",

@@ -533,6 +533,19 @@ var UI = {
   kUniversity: { tr: 'Üniversite', en: 'University' },
   kHospital: { tr: 'Hastane', en: 'Hospital' },
   kTheatre: { tr: 'Tiyatro', en: 'Theatre' },
+  catPick: { tr: 'Kedini seç', en: 'Choose your cat' },
+  catN_sarman: { tr: 'Sarman', en: 'Ginger tabby' },
+  catD_sarman: { tr: 'İstanbul sokaklarının neşesi. Oyuncu, cana yakın ve mamaya bayılır.', en: 'The joy of Istanbul’s streets. Playful, friendly and crazy about food.' },
+  catN_smokin: { tr: 'Smokin', en: 'Tuxedo' },
+  catD_smokin: { tr: 'Siyah beyaz bir beyefendi. Meraklıdır, her köşeye bakmak ister.', en: 'A black and white gentleman. Curious, wants to look around every corner.' },
+  catN_van: { tr: 'Van kedisi', en: 'Van cat' },
+  catD_van: { tr: 'Bir gözü mavi, bir gözü kehribar. Gururlu ve enerjiktir, denizi sever.', en: 'One blue eye, one amber eye. Proud, full of energy and fond of the sea.' },
+  catN_siyam: { tr: 'Siyam', en: 'Siamese' },
+  catD_siyam: { tr: 'Konuşkan ve sevecen. İlgini hep üstünde ister.', en: 'Talkative and loving. Always wants your attention.' },
+  catN_iran: { tr: 'İran kedisi', en: 'Persian' },
+  catD_iran: { tr: 'Uzun tüylü, sakin ve nazik. Acele etmez, uykuyu sever.', en: 'Long-haired, calm and gentle. Never in a hurry, loves to sleep.' },
+  catN_british: { tr: 'British Shorthair', en: 'British Shorthair' },
+  catD_british: { tr: 'Yuvarlak yüzlü ve ağırbaşlı. Az hareket eder, yanında olmak yeter.', en: 'Round-faced and dignified. Moves little; being near you is enough.' },
   catSfx: { tr: 'Kedi sesleri gerçek kayıtlardır (Wikimedia Commons):', en: 'The cat sounds are real recordings (Wikimedia Commons):' },
   catTip: { tr: 'Dokun: konuş. Basılı tut: uyur. Okşa: mırlar. Sesi yapay zekâ ile üretildi. Konuşman telefonunun ses tanıma hizmetine, sorun yapay zekâ sunucumuza gider. Ses paketi yoksa kedinin cevabı seslendirilmek için Google’a gidebilir.', en: 'Tap: talk. Hold: it sleeps. Stroke: it purrs. Its voice is machine generated. Your speech goes to your phone’s speech service, your question to our AI server. Without the voice pack the cat’s answer may go to Google to be spoken.' },
   sfTitle: { tr: 'En yakın yardım', en: 'Nearest help' },
@@ -4576,9 +4589,17 @@ function renderSettings() {
   if (window.RotaCat) {
     $('cat-set').innerHTML = '<p class="label">' + esc(t('catSetH')) + '</p>' + [['on', 'catShow'], ['sound', 'catSound']].map(function (x) {
       return '<label class="catopt"><input type="checkbox" data-cat="' + x[0] + '"' + (window.RotaCat.prefs[x[0]] ? ' checked' : '') + '> ' + esc(t(x[1])) + '</label>';
-    }).join('') + '<p class="where" id="cat-pack"></p><p class="where">' + esc(t('catTip')) + '</p><p class="where">' + esc(t('catSfx')) + ' ' + '<a target=\"_blank\" rel=\"noopener\" href=\"https://commons.wikimedia.org/wiki/File:Purring_cat_bertie.ogg\">jim_mowatt</a> (Public domain), <a target=\"_blank\" rel=\"noopener\" href=\"https://commons.wikimedia.org/wiki/File:Cat_making_noises_at_the_birds_outside.webm\">Ali T</a> (CC BY 2.0)' + '</p>';
+    }).join('') + '<p class="label" style="margin:14px 0 8px" id="cat-pick-h">' + esc(t('catPick')) + '</p><div class="swatches" id="cat-breeds" role="group" aria-labelledby="cat-pick-h">' + RotaCat.breeds.map(function (id) {
+      return '<button type="button" class="swatch catbreed" data-breed="' + id + '" aria-pressed="' + (id === RotaCat.breed()) + '">' + RotaCat.still(id) + esc(t('catN_' + id)) + '</button>';
+    }).join('') + '</div><p class="where" style="margin:10px 0" id="cat-about" aria-live="polite">' + esc(t('catD_' + RotaCat.breed())) + '</p><p class="where" id="cat-pack"></p><p class="where">' + esc(t('catTip')) + '</p><p class="where">' + esc(t('catSfx')) + ' ' + '<a target=\"_blank\" rel=\"noopener\" href=\"https://commons.wikimedia.org/wiki/File:Purring_cat_bertie.ogg\">jim_mowatt</a> (Public domain), <a target=\"_blank\" rel=\"noopener\" href=\"https://commons.wikimedia.org/wiki/File:Cat_making_noises_at_the_birds_outside.webm\">Ali T</a> (CC BY 2.0)' + '</p>';
     window.RotaCat.packRow($('cat-pack'), true);
     $('cat-set').onchange = function (e) { var k = e.target.getAttribute('data-cat'); if (k && k !== 'x') window.RotaCat.toggle(k, e.target.checked); };
+    $('cat-breeds').onclick = function (e) {
+      var b = e.target.closest('[data-breed]'); if (!b) return;
+      RotaCat.pick(b.getAttribute('data-breed'));
+      this.querySelectorAll('[data-breed]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      $('cat-about').textContent = t('catD_' + RotaCat.breed());
+    };
     window.RotaCat.relabel();
   }
   renderHotel();

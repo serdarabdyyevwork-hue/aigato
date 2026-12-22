@@ -306,6 +306,58 @@ test('ses paketi: eski adresteki paket yeni adrese taşınır', async () => {
   await js('await caches.delete("rota-voice-v1")');
 });
 
+// ---------- Cat breeds: one skeleton, six cats, chosen in the settings ----------
+const BREEDS = ['sarman', 'smokin', 'van', 'siyam', 'iran', 'british'];
+test('kediler: ayarlarda 6 tür, seçim haritadaki kediye geçer ve kalır', async () => {
+  await js('localStorage.clear(); localStorage.setItem("rota-onb", "1")'); await open(BASE + '?lang=tr#ayarlar');
+  await until('document.querySelectorAll("#cat-set [data-breed]").length === 6 && document.querySelector("#cat .k-all")');
+  const state = () => js(`const on = document.querySelectorAll('#cat-set [data-breed][aria-pressed=true]');
+    return { ids: [...document.querySelectorAll('#cat-set [data-breed]')].map((b) => b.dataset.breed), on: [...on].map((b) => b.dataset.breed), about: document.getElementById('cat-about').textContent,
+      map: document.querySelector('#cat .k-all').innerHTML, saved: JSON.parse(localStorage.getItem('rota-cat') || '{}').breed, label: document.querySelector('#cat .k-all').getAttribute('aria-label') }`);
+  const a = await state();
+  assert.deepEqual(a.ids, BREEDS); assert.deepEqual(a.on, ['sarman']);
+  await js('window._all = document.querySelector("#cat .k-all"); const b = document.querySelector("[data-breed=siyam]"); b.focus(); b.click()');
+  const b = await state();
+  assert.deepEqual(b.on, ['siyam']); assert.equal(b.saved, 'siyam');
+  assert.notEqual(b.map, a.map); assert.notEqual(b.about, a.about); assert.equal(b.label, a.label);
+  assert.equal(await js('return window._all === document.querySelector("#cat .k-all")'), true, 'dokunma dinleyicileri kayboldu');
+  assert.equal(await js('return document.activeElement.dataset.breed'), 'siyam', 'klavye odağı kayboldu');
+  await open(BASE + '?lang=tr&2#ayarlar'); await until('document.querySelector("#cat .k-all")');
+  const c = await state();
+  assert.deepEqual(c.on, ['siyam']); assert.equal(c.map, b.map);
+});
+
+test('kediler: bozuk kayıt sarman olur', async () => {
+  for (const bad of ['"yok"', '"constructor"', '5', 'null']) {
+    await js(`localStorage.setItem('rota-cat', '{"on":true,"sound":true,"breed":${bad}}')`); await open(BASE + '?lang=tr&b=' + encodeURIComponent(bad) + '#ayarlar');
+    await until('document.querySelector("#cat-set [data-breed]")');
+    assert.equal(await js('return document.querySelector("#cat-set [data-breed][aria-pressed=true]").dataset.breed'), 'sarman', bad);
+  }
+});
+
+test('kediler: 6 çizim farklı, her hareketin parçası hepsinde var, resimde yok', async () => {
+  const MOVES = ['k-tail', 'k-body', 'k-pawl', 'k-pawr', 'k-head', 'k-earl', 'k-earr', 'k-eo', 'k-pup', 'k-ec', 'k-eh', 'k-m0', 'k-m1', 'k-m2', 'k-arm', 'k-zzz', 'k-love', 'k-bowl'];
+  const d = await js(`return RotaCat.breeds.map((id) => ({ id, full: RotaCat.draw(id), still: RotaCat.still(id),
+    bad: new DOMParser().parseFromString(RotaCat.still(id), 'image/svg+xml').querySelector('parsererror') !== null }))`);
+  assert.deepEqual(d.map((x) => x.id), BREEDS);
+  assert.equal(new Set(d.map((x) => x.full)).size, 6);
+  for (const x of d) {
+    for (const m of MOVES) assert.equal(x.full.split('class="' + m + '"').length, 2, x.id + ' ' + m);
+    for (const m of ['k-ec', 'k-eh', 'k-m1', 'k-m2', 'k-arm', 'k-zzz', 'k-love', 'k-bowl']) assert.ok(!x.still.includes('"' + m + '"'), x.id + ' resimde ' + m);
+    if (x.id !== 'sarman') assert.ok(!/#E39A4F|#F0B06C|#B86F2A|#B9CF4A/.test(x.full), x.id + ': sarman rengi kalmış');
+    assert.equal(x.bad, false, x.id + ': geçersiz SVG'); assert.ok(!x.full.includes('undefined'), x.id);
+  }
+});
+
+test('kediler: ad ve tanıtım 7 dilde', async () => {
+  const keys = ['catPick', ...BREEDS.flatMap((b) => ['catN_' + b, 'catD_' + b])];
+  assert.deepEqual(await js(`return ${JSON.stringify(keys)}.filter((k) => !UI[k] || !UI[k].tr || !UI[k].en)`), []);
+  for (const l of ['ru', 'de', 'ar', 'fr', 'es']) {
+    const ui = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/i18n/' + l + '.json'), 'utf8')).ui;
+    assert.deepEqual(keys.filter((k) => !ui[k]), [], l);
+  }
+});
+
 // ---------- Showcase page (tanitim/): step tabs, tappable cat, no-JS, layout ----------
 const SHOW = BASE + 'tanitim/index.en.html';
 const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/showcase/en.json'), 'utf8'));
