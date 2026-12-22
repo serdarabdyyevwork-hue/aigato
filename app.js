@@ -1309,7 +1309,7 @@ function mapComplete(blob) {
   }, function () { return false; });
 }
 var mapWasBroken = false;
-// The site moved from /istanbul-rota/ to /aigato/ on the same origin, so a map saved before the move sits under the old address.
+// The site moved to /aigato/ on the same origin, so a map saved before the move sits under the old address.
 function findOldMap(cache) {
   var here = absUrl(MAP_URL);
   return cache.keys().then(function (reqs) {
@@ -3203,7 +3203,7 @@ function downloadIcs() {
   var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Aigato//TR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   s.items.forEach(function (it, i) {
     if (it.done) return;
-    lines.push('BEGIN:VEVENT', 'UID:' + stamp + '-' + i + '@istanbul-rota', 'DTSTAMP:' + stamp,
+    lines.push('BEGIN:VEVENT', 'UID:' + stamp + '-' + i + '@aigato', 'DTSTAMP:' + stamp,
       'DTSTART:' + icsDate(it.arrive), 'DTEND:' + icsDate(it.leave),
       'SUMMARY:' + icsText(tx(it.p.name)), 'LOCATION:' + icsText(it.p.district + ', İstanbul'),
       'GEO:' + it.p.lat + ';' + it.p.lng, 'DESCRIPTION:' + icsText(tx(it.p.note)), 'END:VEVENT');
@@ -3915,7 +3915,7 @@ function onPhraseInput(e) {
 // Google Maps Embed API key for the 360° street view. A browser key is public by design: in Google Cloud limit it to the
 // Maps Embed API and to this site's address. Empty: only the link to Google Maps is shown.
 var SV_KEY = '';
-var ASSIST_URL = 'https://istanbul-rota-asistan.istanbul-rota.workers.dev';
+var ASSIST_URL = 'https://aigato.aigato.workers.dev';
 var ASSIST_COOLDOWN_MS = 4000;
 var TR_LANGS = [
   { c: 'en', tr: 'İngilizce', en: 'English', n: 'English' }, { c: 'ar', tr: 'Arapça', en: 'Arabic', n: 'العربية' },

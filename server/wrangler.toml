@@ -4,7 +4,7 @@
 # Daily limits store a keyed hash of the visitor's address; the key is a long random secret (set it before deploying:
 # without it reports, reviews, push sign-up and the admin page are refused):
 #   npx wrangler secret put IP_HASH_SECRET
-name = "istanbul-rota-asistan"
+name = "aigato"
 main = "src/worker.js"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
@@ -35,8 +35,8 @@ VAPID_PUBLIC = "BBxyLjEVHCrk4My7kJ6v923HMhHNiYT7GCBtR4FFncaJUAm8AL1XZp3a60A6h6I7
 CF_ACCOUNT_ID = "5b8b4a6ec0fb1d394070881375e29406"
 
 [[analytics_engine_datasets]]
-binding = "ROTA_ISTANBUL"
-dataset = "Istanbul_rota"
+binding = "STATS"
+dataset = "aigato_stats"
 
 # Cloudflare Workers AI: a free amount every day; on the free plan it simply stops when used up, never charges.
 [ai]

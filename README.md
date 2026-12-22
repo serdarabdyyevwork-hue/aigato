@@ -103,7 +103,7 @@ Daha küçük bir dosya istersen `--maxzoom=14` kullan (yaklaşık 24 MB). Sokak
 - **Cloudflare Pages** veya **Netlify**: hesap aç, klasörü sürükle bırak, sana `https://...` bir adres verir. Cloudflare Pages 25 MiB'den büyük dosyayı kabul etmez: önce `node tools/cf-dist.mjs` çalıştır ve `dist/` klasörünü yükle. Bu komut sunucu kodunu, araçları ve 25 MiB'den büyük dosyaları (harita, ses modeli) dışarıda bırakır; uygulama onları GitHub Pages'ten yükler (`app.js` içindeki `HEAVY_BASE`). Bu depoda `main`'e her gönderimde `.github/workflows/cloudflare-pages.yml` bunu kendisi yapar (`aigato.pages.dev`).
 - **GitHub Pages**: klasörü bir GitHub deposuna koy ve Pages'i aç.
 
-Kendi alan adını (örneğin `istanbulrota.com`) sonra bağlarsın. Yılda birkaç yüz TL tutar.
+Kendi alan adını (örneğin `aigato.app`) sonra bağlarsın. Yılda birkaç yüz TL tutar.
 
 ## Henüz yapılmayanlar (sıradaki adımlar)
 

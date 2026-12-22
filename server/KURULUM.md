@@ -36,7 +36,7 @@ Her `wrangler` komutunu yalnızca `server/` klasörünün içinde ve `--config w
 npx wrangler deploy --config wrangler.toml
 ```
 
-En sonda `https://istanbul-rota-asistan.<senin-adın>.workers.dev` gibi bir adres yazar. **Bu adresi bana gönder.** Adres gizli değildir.
+En sonda `https://aigato.<senin-adın>.workers.dev` gibi bir adres yazar. **Bu adresi bana gönder.** Adres gizli değildir.
 
 ```powershell
 npx wrangler secret put GEMINI_API_KEY --config wrangler.toml
@@ -124,6 +124,6 @@ D1 bağlı değilse veya hata verirse sunucu 503 döner; telefon bildirimi sakla
 
 - **Modeli değiştirmek:** `wrangler.toml` içinde `MODEL` (sohbet) ve `TRANSLATE_MODEL` (çeviri) satırları var. Örneğin daha iyi cevap için `gemini-flash-latest` yaz (günde daha az soru), sonra `npx wrangler deploy --config wrangler.toml` çalıştır.
 - **Sınırlar:** her telefon dakikada en çok 5 soru ve 5 çeviri gönderebilir. Bütün uygulama için dakikada 60 istek sınırı var. Bu sayılar `wrangler.toml` içinde. Cloudflare bunları yaklaşık sayar. Yönetim sayfasının şifre denemeleri de sınırlıdır: adres başına günde 20, bütün uygulama için dakikada 20 (`ADMIN_LIMITER`); deneme sayılamazsa istek reddedilir. Gemini ücretsiz katmanı ve Workers AI ücretsiz kotası dolunca durur, para çekmez (Google sesli okuma ücretlidir, yukarıda B).
-- **Kullanımı izlemek:** Google AI Studio → kullanım. Ayrıca Cloudflare panelinde Workers → istanbul-rota-asistan → Logs bölümünde her sorunun kaç "token" harcadığı görünür. Kullanıcının yazdığı metin kaydedilmez.
+- **Kullanımı izlemek:** Google AI Studio → kullanım. Ayrıca Cloudflare panelinde Workers → aigato → Logs bölümünde her sorunun kaç "token" harcadığı görünür. Kullanıcının yazdığı metin kaydedilmez.
 - **Anahtarı yenilemek:** Google AI Studio'da yeni anahtar oluştur, `npx wrangler secret put GEMINI_API_KEY --config wrangler.toml` ile değiştir, eskisini sil.
 - **Test:** `npm test` gerçek yapay zekâyı çağırmadan sunucunun kurallarını dener. Para harcamaz.

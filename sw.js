@@ -1,6 +1,6 @@
 // Aigato service worker: keeps the app and city data working offline.
 // Bump CACHE when you change index.html, app.js or the icons.
-const CACHE = 'rota-v117';
+const CACHE = 'rota-v118';
 // The big map file (maps/istanbul.pmtiles) is NOT in this list. The app saves it in its own
 // cache, 'rota-map-v1', only when the user taps "Download map".
 const MAP_CACHE = 'rota-map-v1';
@@ -210,7 +210,7 @@ self.addEventListener('notificationclick', (event) => {
   }));
 });
 // The browser may replace the subscription; tell the Worker the new address, or the tips stop without a sign.
-const ASSIST = 'https://istanbul-rota-asistan.istanbul-rota.workers.dev';
+const ASSIST = 'https://aigato.aigato.workers.dev';
 const tellWorker = (path, sub) => fetch(ASSIST + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: sub.endpoint }) });
 self.addEventListener('pushsubscriptionchange', (event) => {
   const old = event.oldSubscription;
