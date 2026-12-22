@@ -668,14 +668,14 @@
   }
 
   // ---------- Conversation, on top of the map ----------
-  var rec = null, about = null, waiting = false, opener = null;   // opener: what had focus before the panel, to get it back on close
+  var rec = null, about = null, aboutSaid = false, waiting = false, opener = null;   // opener: what had focus before the panel, to get it back on close
   function note(text) { var p = document.createElement('small'); p.textContent = text; log().appendChild(p); log().scrollTop = 1e6; placePanel(); }
   function log() { return panel.querySelector('.cp-log'); }
   function add(cls, text) { var p = document.createElement('p'); p.className = cls; p.dir = 'auto'; p.textContent = text; log().appendChild(p); log().scrollTop = 1e6; placePanel(); return p; }
   function status(k) { var s = panel.querySelector('.cp-st'); if (s) s.textContent = k ? t(k) : ''; }
   function open(place0, quiet) {
     if (!panel.contains(document.activeElement)) opener = document.activeElement;
-    about = place0 || null; hush(); warm(); if (window.RotaNames) RotaNames.load(); panel.classList.remove('mini'); bubble.hidden = true; if (askBox) askBox.hidden = true; purr(false);
+    about = place0 || null; aboutSaid = false; hush(); warm(); if (window.RotaNames) RotaNames.load(); panel.classList.remove('mini'); bubble.hidden = true; if (askBox) askBox.hidden = true; purr(false);
     panel.innerHTML = '<div class="cp-top"><b>' + esc(about ? tx(about.name) : t('catAsk')) + '</b><button type="button" class="cp-x cp-share" aria-label="' + esc(t('catShare')) + '" title="' + esc(t('catShare')) + '">📸</button><button type="button" class="cp-x" aria-label="' + esc(t('catClose')) + '">×</button></div>' +
       '<div class="cp-log" aria-live="polite"></div><div class="cp-chips"></div><small class="cp-st"></small><div class="cp-pack" hidden></div>' +
       '<form><input type="text" maxlength="400" autocomplete="off" placeholder="' + esc(t('catType')) + '" aria-label="' + esc(t('catType')) + '"><button type="button" class="btn ghost small cp-mic">' + esc(t('catMic')) + '</button><button class="btn small cp-send">' + esc(t('catSendBtn')) + ' <span class="flip">➤</span></button><button type="button" class="btn ghost small cp-feed" aria-label="' + esc(t('gmBasket')) + '">🥫</button></form>';
@@ -813,12 +813,16 @@
     }
     // Emergency words get no hidden call: the cat asks first, and only a tap on the first chip dials 112.
     if (SOS_WORDS.test(text)) { sosCheck(); return; }
+    if (appKnows(text)) return;
     // "Take me to ..." with a place the app knows needs no AI: faster, and it works without internet.
     var w = wantsPlace(text);
-    if (w) { asst.msgs.push({ role: 'user', text: text }); if (w.id) go(w.id, wantsMode(w.rest), wantsPref(w.rest)); else whichOne(w); return; }
+    if (w && !(guide && w.mode && BY_TAXI.test(both(text)))) { asst.msgs.push({ role: 'user', text: text }); if (w.id) go(w.id, wantsMode(w.rest), wantsPref(w.rest), BEST_WAY.test(both(text))); else whichOne(w); return; }
     // While a route is on the map, "by taxi" or "without hills" changes it.
     var h0 = guide && text.length < 70 && (wantsMode(text) || wantsPref(text)) ? heard(text) : null;
-    if (h0 && (!h0.best || h0.mode)) { asst.msgs.push({ role: 'user', text: text }); go(guide.id, wantsMode(text) || (wantsPref(text) ? 'walk' : guide.way.mode), wantsPref(text), true); return; }
+    if (h0 && (!h0.best || h0.mode)) { asst.msgs.push({ role: 'user', text: text }); go(guide.id, wantsMode(text) || (BEST_WAY.test(both(text)) ? undefined : wantsPref(text) ? 'walk' : guide.way.mode), wantsPref(text), true); return; }
+    askAi(text);
+  }
+  function askAi(text) {
     if (asstState() !== 'ready') { add('', line('offline')); playLine(line('offline')); return; }
     waiting = true; set('think'); status('catThinking');
     // Two questions too close together: the second one waits instead of failing.
@@ -830,7 +834,9 @@
   function grow() { panel.classList.remove('mini'); chips(); hush(); listen(); placePanel(); }
   function send(text) {
     asst.last = Date.now();
-    var q = about && text.toLocaleLowerCase(lang).indexOf(tx(about.name).toLocaleLowerCase(lang)) < 0 ? tx(about.name) + ': ' + text : text;
+    // The place the panel was opened from goes with the first question only: later ones may be about something else.
+    var q = about && !aboutSaid && text.toLocaleLowerCase(lang).indexOf(tx(about.name).toLocaleLowerCase(lang)) < 0 ? tx(about.name) + ': ' + text : text;
+    aboutSaid = true;
     asst.msgs.push({ role: 'user', text: q });
     var history = asst.msgs.filter(function (m) { return m.role === 'user' || m.role === 'assistant'; }).slice(-8).map(function (m) { return { role: m.role, content: m.text }; });
     // Spoken answers must be short.
@@ -883,7 +889,28 @@
   }
   // ---------- Leading the way ----------
   // "Take me to X" in the app's languages, and exactly one place of the app fits: its id, else ''.
-  var GO = /g[oö]t[uü]r|yol tarif|nas[ıi]l gid|rota (c|ç)iz|rotay[ıi] (c|ç)iz|take me|bring me|lead me|guide me|directions? to|how (do|can) i get|how to get|navigate|отвези|проведи|веди меня|как (до|про)|маршрут|bring mich|f[uü]hr mich|wie komme ich|emm[eè]ne|am[eè]ne-moi|comment aller|itin[eé]raire|ll[eé]vame|c[oó]mo (llego|ir|voy)|gitmek istiyorum|gidelim|gideyim|want to go|go to|хочу (поехать|пойти|в )|поехали|möchte (nach|zu)|will (nach|zu)|veux aller|quiero ir|أريد الذهاب|اريد الذهاب|خذني|اوصلني|أوصلني|كيف (أصل|اصل|أذهب|اذهب)/i;
+  var GO = /g[oö]t[uü]r|yol tarif|nas[ıi]l gid|rota (c|ç)iz|rotay[ıi] (c|ç)iz|take me|bring me|lead me|guide me|directions? to|how (do|can) i get|how to get|navigate|отвези|проведи|веди меня|как (до|про)|маршрут|bring mich|f[uü]hr mich|wie komme ich|emm[eè]ne|am[eè]ne-moi|comment aller|itin[eé]raire|ll[eé]vame|c[oó]mo (llego|ir|voy)|خذني|اوصلني|أوصلني|كيف (أصل|اصل|أذهب|اذهب)/i;
+  // Softer ways to say it: "I am going to X", "the easiest way to X". They count only when nothing else is asked: "I want
+  // to go to X, what should I wear" is a question about clothes. Matched on plainText, Arabic on the text itself.
+  var SOFT = new RegExp(' (' + ['gidece\\S*|gidice[mz]|gidiyor(um|uz)|gitme(m|miz|liyi[mz]) ?(lazim|gerek)?|gitmek isti\\S*|gidelim|gideyim|en (kolay|kisa|yakin|hizli|rahat|ucuz|iyi) yol\\S*( (hangisi|nedir|ne|nasil|goster))?|yolu goster',
+    'i m going to|im going to|(need|have|want) to (go|get)( to)?|go to|((what s|what is|which is|show me|find) )?(the )?(easiest|shortest|fastest|quickest|best|cheapest|nearest) (way|route)( to)?',
+    'еду|едем|поеду|пойду|поехали|доехать|добраться|(хочу|хотим|надо|нужно) (поехать|поити|попасть|в|на|к)|(какои )?(самыи )?(легкии|короткии|быстрыи|удобныи|дешевыи) (путь|маршрут)',
+    '((was|welcher) ist )?(der )?(einfachste|kurzeste|schnellste|beste|billigste)\\S* (weg|route)|ich (fahre|gehe|muss) (nach|zu\\S*)|(ich )?(mochte|will|mochten|wollen) (nach|zu\\S*)',
+    '(quel est )?(le )?(chemin|trajet|moyen) le plus \\S+|(le )?meilleur (chemin|trajet|moyen)|je vais (a|au|aux)|(je )?(veux|voudrais|dois) aller( a| au| aux)?',
+    '(cual es )?(el |la )?(camino|ruta|forma) mas \\S+|(el |la )?mejor (camino|ruta|forma)|voy (a|al)|(quiero|tengo que|necesito) ir( a| al)?'].join('|') + ')(?= )', 'g');
+  var SOFT_AR = /أريد الذهاب|اريد الذهاب|سأذهب|ذاهبة? إلى|(أسهل|أقصر|أقرب|أسرع|أرخص|أفضل) طريق/g;
+  var OTHER_Q = / (ne|neler|nasil|kac\S*|hangi\S*|nere\S*|niye|neden|mi|mu|var|acik|kapali|bilet\S*|saat\S*|giy\S*|yasak|what|when|which|how|is|are|should|open|closed|tickets?|wear|что|когда|сколько|как|какои|какая|можно|ли|билет\S*|was|wann|wie|welche\S*|muss|kann|gibt|offen|quoi|que|quand|combien|quel\S*|faut|ouvert\S*|billets?|cuando|cuanto\S*|cual\S*|hay|debo|abierto\S*|entradas?) /;
+  // "The easiest / nearest way": draw it at once instead of asking how.
+  var BEST_WAY = / en (kolay|kisa|yakin|hizli|rahat|iyi) yol|(easiest|shortest|fastest|quickest|best|nearest) (way|route)|(легкии|короткии|быстрыи|удобныи) (путь|маршрут)|(einfachste|kurzeste|schnellste|beste)\S* (weg|route)|(chemin|trajet|moyen) le plus (court|rapide|simple|facile)|meilleur (chemin|trajet|moyen)|(camino|ruta|forma) mas (corto|corta|rapid\S|facil|comod\S)|mejor (camino|ruta|forma)|(أسهل|أقصر|أقرب|أسرع|أفضل) طريق/;
+  var PRICE_Q = / (ne kadar|kac (para|lira|tl)|kaca|ucret\S*|tutar|how much|cost|price|fare|сколько|цена|стоит|wie viel|kostet|preis|combien|prix|coute|cuanto|precio|cuesta) |كم|سعر|أجرة/;
+  var CALL_Q = / (cagir\S*|lazim|isti\S*|bul\S*|call|need|get|order|want|book|вызв\S*|вызови\S*|нуж\S*|закаж\S*|ruf\S*|brauche\S*|bestell\S*|appel\S*|besoin|veux|voudrais|llam\S*|necesit\S*|pid\S*|quiero) |أريد|اريد|أحتاج|اطلب|اتصل/;
+  var NEAR_Q = / (en yakin\S*|yakin\S*|nere\S*|nerde\S*|lazim|bul\S*|goster|gotur|gitme\S*|nearest|closest|nearby|where|need|find|ближаиш\S*|где|нуж\S*|naechste\S*|nachste\S*|wo|brauche|suche|plus proche|ou|besoin|cherche|cerca\S*|donde|necesito|busco) |أقرب|اقرب|أين|اين|وين|أحتاج/;
+  var NEAR_KINDS = [['toilet', / (tuvalet\S*|lavabo\S*|wc|toilet\S*|restroom|bathroom|туалет\S*|klo|aseos?|banos?) |مرحاض|حمام|دورة مياه/], ['pharmacy', / (eczane\S*|pharmac\S*|аптек\S*|apotheke\S*|farmacia\S*) |صيدلي/], ['hospital', / (hastane\S*|hospital\S*|больниц\S*|krankenhaus|hopital|hopitaux) |مستشف/],
+    ['police', / (polis\S*|karakol\S*|police|policia|comisaria|polizei\S*|полици\S*) |شرطة/], ['rail', / (metro(?!yla|b[uü]s)\S*|tramvay(?!la)\S*|tram|subway|метро|трамва\S*|u bahn|strassenbahn) |مترو|ترام/]];
+  // "By metro" is a way to travel, not a station to look for.
+  var BY_RAIL = / (metro|tramvay) ile | by (metro|tram|subway) | на (метро|трамвае) | mit (der|dem) (metro|u bahn|tram|strassenbahn) | en (metro|tram|tranvia) /;
+  var BY_TAXI = / taksiyle | taksi ile | by (taxi|cab) | на такси | mit (dem|einem) taxi | en taxi |بالتاكسي|بتاكسي/;   // "to taxi" may be Taksim misheard
+  function both(text) { return ' ' + plainText(text) + ' | ' + text + ' '; }
   function plainText(s) { return String(s).toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
   // Istanbul names in any language (names.js): the app's own places, quarters, stations, hospitals, hotels, restaurants ...
   function ownNames() {
@@ -897,7 +924,63 @@
   }
   function heard(text) { return window.RotaNames ? RotaNames.find(text, { own: ownNames(), near: myPos }) : { best: null, list: [], rest: text }; }
   function idOf(h) { return h.id || extraPlace(h); }
-  function saysGo(text) { return GO.test(text) && !/istemiyorum|götürme|don't|do not|не надо/i.test(text); }
+  function saysGo(text) {
+    if (/istemiyorum|götürme|don't|do not|не надо/i.test(text)) return false;
+    if (GO.test(text)) return true;
+    // The ending after an apostrophe goes first: "Eminönü'ne" would leave a "ne" (what).
+    var s = ' ' + plainText(text.replace(/(\p{L}{3,})['’]\p{L}{1,4}(?!\p{L})/gu, '$1')) + ' ', rest = s.replace(SOFT, ' ');
+    if (rest !== s) return !OTHER_Q.test(rest);
+    return text.search(SOFT_AR) >= 0 && !/ماذا|متى|كم|هل |تذكرة/.test(text);
+  }
+  // A place said for certain (not "taksi" taken for Taksim), else null.
+  function named(text) { var h = heard(text); return h.best && h.sure && !h.mode && h.best.kind <= 2 && h.best.q > 1.05 ? h : null; }
+  function wantsNear(text) {
+    var s = both(text); if (!NEAR_Q.test(s)) return '';
+    var k = NEAR_KINDS.filter(function (x) { return x[1].test(s); })[0];
+    return k && !(k[0] === 'rail' && BY_RAIL.test(s)) && !named(text) ? k[0] : '';
+  }
+  function nearStation(at) {
+    var best = null;
+    RAIL.lines.forEach(function (l) { l.stations.forEach(function (x) { var km = haversineKm(at, { lng: x.c[0], lat: x.c[1] }); if (!best || km < best.km) best = { n: x.n, lng: x.c[0], lat: x.c[1], km: km }; }); });
+    return best && best.km <= 5 ? best : null;
+  }
+  // The nearest toilet, pharmacy, station ... comes from the app's own data: the AI could only guess it.
+  function showNear(kind, text) {
+    var mine = ++goTurn; set('think'); status('catThinking');
+    Promise.all([exactPos(), kind === 'rail' ? RAIL : loadSafety()]).then(function (x) {
+      if (mine !== goTurn || panel.hidden) return;
+      status(''); set('');
+      var b = x[1] && (kind === 'rail' ? nearStation(x[0]) : nearestSafety(kind, x[0]));
+      if (!b) { askAi(text); return; }
+      var label = t(kind === 'rail' ? 'wRail' : 'sf_' + kind), name = label + (b.n && b.n !== label ? ', ' + b.n : ''), a = t('cgNear', { p: name, d: dist(b.km) }), foot = b.km < 1.5;
+      add('', a); asst.msgs.push({ role: 'user', text: text }, { role: 'assistant', text: a });
+      chips([[t('cgTake', { p: b.n || label }), function () { go(extraPlace({ name: b.n || label, lng: b.lng, lat: b.lat }), foot ? 'walk' : undefined, undefined, foot); }]]
+        .concat(kind === 'pharmacy' ? [[t('sfDuty'), function () { window.open('https://istanbuleczaciodasi.org.tr/nobetci-eczane', '_blank', 'noopener'); }]] : []));
+      speakFree(a, again);
+    }, function () {
+      if (mine !== goTurn || panel.hidden) return;
+      status(''); set(''); var m = t('cgNoPos').split('. ').slice(0, 1).join('') + '.'; add('', m); speakFree(m);
+    });
+  }
+  function taxiChips(p) {
+    return [['🚕 Uber', function () { window.open(uberUrl(p), '_blank', 'noopener'); }], ['🚕 BiTaksi', function () { window.open(BITAKSI, '_blank', 'noopener'); }]];
+  }
+  // What the app can do or knows for certain is not left to the AI. True: it was handled here.
+  var toTaxi = false;   // the cat just asked "where to?" for a taxi
+  function appKnows(text) {
+    var s = both(text), was = toTaxi, h; toTaxi = false;
+    function mine() { asst.msgs.push({ role: 'user', text: text }); }
+    if (was && text.length < 60 && !OTHER_Q.test(s) && (h = heard(text)).best && !h.mode) { mine(); if (h.sure) go(idOf(h.best), 'taxi'); else whichOne({ list: h.list, rest: 'taksi' }); return true; }
+    var kind = wantsNear(text);
+    if (kind) { showNear(kind, text); return true; }
+    if (wantsMode(text) !== 'taxi') return false;
+    h = named(text); var going = saysGo(text);
+    if (h && PRICE_Q.test(s)) { mine(); go(idOf(h.best), 'taxi'); return true; }
+    // With a route on the map "by taxi" changes that route (ask); trouble with a driver is not a call for a taxi.
+    if (h || guide || (going && !BY_TAXI.test(s)) || !(going || CALL_Q.test(s) || PRICE_Q.test(s)) || NEAR_KINDS.some(function (x) { return x[0] === 'police' && x[1].test(s); })) return false;
+    var a = t('cgTaxi0'); mine(); add('', a); asst.msgs.push({ role: 'assistant', text: a }); chips(taxiChips()); toTaxi = true; speakFree(a, again);
+    return true;
+  }
   // What was said names a place and a wish to go there: {id} when it is clear, {list} when it must be asked, else null.
   // Airports have many names; "the airport" alone is asked back.
   function airAsked(text) {
@@ -994,14 +1077,14 @@
       var ask0 = !picked && !mode && r.opts.length > 1, text;
       log().innerHTML = '';
       if (ask0) {
-        // First the choice: the suggested way is already on the map.
-        text = t(p.extra ? 'cgGoX' : 'cgGo', { p: tx(p.name) }) + ' ' + t('cgBest', { w: t('cgOpt', { w: t(WAY_NAMES[r.way.mode]), m: r.way.min }) }) + ' ' + t('cgHow', { l: r.opts.filter(function (o) { return o.mode !== r.way.mode; }).slice(0, 4).map(function (o) { return t('cgOpt', { w: t(WAY_NAMES[o.mode]), m: o.min }); }).join(', ') });
-        add('', text); showSteps(r.steps); log().scrollTop = 0;
+        // First the choice, in a few words: the suggested way is already on the map, the others are the buttons.
+        text = t('cgAskHow', { p: tx(p.name), w: t('cgOpt', { w: t(WAY_NAMES[r.way.mode]), m: r.way.min }) });
+        add('', text);
         chips([[t('cgOk', { w: t(WAY_NAMES[r.way.mode]) }), function () { go(id, r.way.mode, undefined, true); }]].concat(wayChips(id, r, r.way.mode)));
       } else {
         text = (lead ? lead + ' ' : '') + t(p.extra ? 'cgGoX' : 'cgGo', { p: tx(p.name) }) + ' ' + wayText(r) + ' ' + t(near ? 'cgAsk2' : 'cgAsk', { p: near ? tx(near.name) : '' });
         add('', text); showSteps(r.steps); log().scrollTop = 0;
-        chips([[t('cgStart'), function () { begin(id); }], ['🥫 ' + t('gmBasket'), function () { game.basket(); }], [t('cgSteps'), function () { close(); openDirections(id, 'me'); }]]
+        chips([[t('cgStart'), function () { begin(id); }]].concat(r.way.mode === 'taxi' ? taxiChips(p) : []).concat([['🥫 ' + t('gmBasket'), function () { game.basket(); }], [t('cgSteps'), function () { close(); openDirections(id, 'me'); }]])
           .concat(near ? [['+ ' + tx(near.name), function () { plan.stops.splice(p.extra ? 0 : 1, 0, near.id); planChanged(); note(t('cgAdded', { p: tx(near.name) })); chips([[t('cgStart'), function () { begin(id); }]]); }]] : [])
           .concat(r.opts.length > 1 ? [[t('cgWays'), function () { chips(wayChips(id, r)); }]] : []).concat([[t('catMic'), grow]]));
       }

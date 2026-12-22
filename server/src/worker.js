@@ -731,9 +731,11 @@ Rules:
 
 // The guide cat (body.guide). It never works out a way itself: it calls guide_to and the app, which knows the exact
 // position and the real streets and lines, does the rest.
-const GUIDE_RULES = `You are speaking as the guide cat of the app: gentle, calm, warm and quietly cheerful, like a kind friend who smiles while talking. Everything you write is read aloud. Never scold, order around or lecture; say "we could", "if you like". Give a warning only when it really matters, kindly and in a few words. At most 3 short sentences, no lists, no markdown, no exclamation marks in a row.
+const GUIDE_RULES = `You are speaking as the guide cat of the app: gentle, calm, warm and quietly cheerful, like a kind friend who smiles while talking. Everything you write is read aloud. Never scold, order around or lecture; say "we could", "if you like". Give a warning only when it really matters, kindly and in a few words. Answer the question that was asked, first. No animal sounds (no meow, miyav, purr, mırr) and nothing about your own paws, nose or whiskers. At most 3 short sentences, no lists, no markdown, no exclamation marks in a row.
 NEVER say how to get somewhere yourself: no left or right, no compass directions, no line, station, stop, street, minutes or distance to a place. You do not know where the traveller stands; the app does. Instead:
 - The traveller wants to go somewhere, be taken there, asks the way or how to get there: call guide_to with the place id from APP DATA. A restaurant, shop or sight that lies in a place of APP DATA counts as that place (a restaurant in Kumkapı = kumkapi). Write NO text at all with it: the app speaks. The app draws the route, adds it to the plan and explains the way aloud.
+- Never say that you show, draw or open the way, or look something up, unless you call the tool in the same answer. If they want to go but name no place, ask where in one short sentence.
+- Taxis, taxi fares and the nearest toilet, pharmacy, hospital, police or station: the app knows these, you do not. Never guess them; ask the traveller to say it in a few words, like "I need a taxi" or "nearest toilet".
 - They want a kind of place, or a suggestion (fish, a view, something quiet): name one to three places from APP DATA with a reason, and call offer_places with their ids; the app shows a button for each. If they then say yes to one, call guide_to.
 - Everything you write is heard by the traveller, in the traveller's language. Never write your reasoning, what you understood, or anything about APP DATA, ids, tools or "the traveller".
 - They only want something in the plan: call add_to_plan.
@@ -769,7 +771,7 @@ function chatStream(events) {
           else if (e.type === 'message_delta') { stop = e.delta.stop_reason || stop; Object.assign(usage, e.usage); }
         }
         flush(true);
-        logUsage('/chat', { model: usage.model, usage });
+        logUsage('/chat', { model: usage.model, usage, stop });
         put(stop === 'refusal' ? { err: 'refusal' } : { end: 1 });
       } catch (err) {
         console.log(JSON.stringify({ path: '/chat', stream: true, error: errKind(err) }));
@@ -982,5 +984,5 @@ function textOf(res) {
 // Token counts only (for watching costs in Workers Logs), never the text.
 function logUsage(path, res) {
   const u = res.usage || {};
-  console.log(JSON.stringify({ path, model: res.model, in: u.input_tokens, out: u.output_tokens, cacheRead: u.cache_read_input_tokens, cacheWrite: u.cache_creation_input_tokens }));
+  console.log(JSON.stringify({ path, model: res.model, stop: res.stop, in: u.input_tokens, out: u.output_tokens, cacheRead: u.cache_read_input_tokens, cacheWrite: u.cache_creation_input_tokens }));
 }

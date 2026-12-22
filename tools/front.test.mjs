@@ -196,6 +196,18 @@ test('bildirim: iletişim yalnızca işaretlenince gider, sırada en fazla 20', 
   assert.equal(r.toast, r.dropped);
 });
 
+test('bildirim: 1000 karakterden uzun yazı kesilmez, parça parça gider', async () => {
+  const text = Array.from({ length: 400 }, (_, i) => 'söz' + i).join(' ');
+  const r = await js(`for (let n = 0; n < 100 && reportSending; n++) await new Promise((k) => setTimeout(k, 50));
+    const got = [], f = window.fetch, q = (id) => document.getElementById(id); localStorage.setItem('rota-reports', '[]');
+    window.fetch = (u, o) => String(u).endsWith('/report') ? (got.push(JSON.parse(o.body)), Promise.resolve(new Response('{}', { status: 200 }))) : f(u, o);
+    q('report-text').value = ${JSON.stringify(text)}; q('report-form').requestSubmit();
+    for (let n = 0; n < 100 && (reportSending || !got.length); n++) await new Promise((k) => setTimeout(k, 50));
+    window.fetch = f; return { got: got.map((x) => x.text), left: readReports().length, max: q('report-text').maxLength };`);
+  assert.ok(r.got.length > 2, 'parça: ' + r.got.length); assert.ok(r.got.every((x) => x.length <= 1000));
+  assert.equal(r.got.join(' '), text); assert.equal(r.left, 0); assert.equal(r.max, 4000);
+});
+
 test('yönetim: alanlar kaçışlı, sayfalama, backlog satırları geçerli tablo ve iletişimsiz', async () => {
   await page('Page.navigate', { url: BASE + 'yonetim.html' });
   await until('document.readyState === "complete" && document.getElementById("rows")');
@@ -490,6 +502,84 @@ test('kedi sesi: tür sunucuya gider, yalnızca seçili kedinin kayıtları iner
   for (const [id, want] of [['hello_british', true], ['talk3_british', true], ['hello', true], ['hello_van', false], ['pet_siyam', false]]) { const n = await fileOf(id); assert.equal(files.some((u) => u.includes(n)), want, id); }
   const post = (p) => r.filter((x) => x.u.endsWith(p)).map((x) => JSON.parse(x.b))[0];
   assert.equal(post('/tts').breed, 'british'); assert.equal(post('/chat').breed, 'british');
+});
+
+// ---------- What the cat understands ----------
+// The real app, map data and route finder; only the position and the AI are stand-ins. ai: what was left to the AI.
+async function openAsk(l = 'tr') {
+  await open(BASE); await js('localStorage.setItem("rota-onb","1"); localStorage.setItem("rota-cat-met","1"); localStorage.setItem("rota-cat", JSON.stringify({ on: true, sound: false }))');
+  await open(BASE + '?lang=' + l + '&ask'); await until('document.querySelector("#cat .k-all") && RotaCat._.ready() && RAIL');
+  await js(`navigator.geolocation.getCurrentPosition = (ok) => setTimeout(() => ok({ coords: { latitude: 41.0086, longitude: 28.9780, accuracy: 20 } }), 5); myPos = { lat: 41.0086, lng: 28.9780, acc: 20 };
+    window._ai = []; window._opened = []; window.open = (u) => { _opened.push(u); return null; }; window.askStream = (b) => { _ai.push(b.messages[b.messages.length - 1].content); return Promise.reject(new Error('x')); }; await RotaNames.load()`);
+}
+const bare = (s) => s.replace(/[\u2066-\u2069]/g, '');
+async function sayTo(q, keep) {   // keep: the route on the map stays
+  const r = await js(`_ai.length = 0; if (!${!!keep}) guide = null; asst.last = 0; asst.msgs.length = 0; RotaCat.ask(null); const i = document.querySelector('#cat-panel input'); i.value = ${JSON.stringify(q)}; document.querySelector('#cat-panel form').requestSubmit();
+    for (let n = 0; n < 80 && !_ai.length && !asst.msgs.some((m) => m.role === 'assistant'); n++) await new Promise((k) => setTimeout(k, 50)); await new Promise((k) => setTimeout(k, 60));
+    return { ai: _ai[0] || '', m: asst.msgs.filter((x) => x.role === 'assistant').map((x) => x.text).pop() || '', c: [...document.querySelectorAll('#cat-panel button')].map((b) => b.textContent.trim()), mode: guide && guide.way.mode, id: guide && guide.id }`);
+  return { ...r, m: bare(r.m), c: r.c.map(bare) };
+}
+const tapChip = (label) => js(`const b = [...document.querySelectorAll('#cat-panel button')].find((x) => x.textContent.includes(${JSON.stringify(label)})); asst.msgs.length = 0; b.click(); for (let n = 0; n < 80 && !asst.msgs.some((m) => m.role === 'assistant'); n++) await new Promise((k) => setTimeout(k, 50)); return { mode: guide && guide.way.mode, id: guide && guide.id, m: (asst.msgs.pop() || {}).text }`);
+test('kedi anlar: yol isteği yapay zekâya kalmaz, önce kısaca nasıl gidileceği sorulur', async () => {
+  await openAsk();
+  for (const q of ["Kadıköy'e gideceğim", "Eminönü'ne gidecem en ucuz yol ne", "Beşiktaş'a götür", "Taksim'e nasıl giderim"]) {
+    const r = await sayTo(q);
+    assert.equal(r.ai, '', q); assert.match(r.m, /[Nn]asıl gitmek istersin/, q + ': ' + r.m); assert.ok(r.m.length < 130, q + ': ' + r.m);
+    for (const w of ['Taksi', 'TL', 'Tamam: ', ' dk']) assert.ok(r.c.some((x) => x.includes(w)), q + ' ' + w + ': ' + r.c);
+  }
+});
+test('kedi anlar: en kolay yol istenince sormadan çizer', async () => {
+  await openAsk();
+  for (const q of ["Kadıköy'e en kolay yol hangisi", "buradan Galata Kulesi'ne en kısa yol", "Taksim'e en yakın yolu göster"]) {
+    const r = await sayTo(q); assert.equal(r.ai, '', q); assert.ok(r.c.some((x) => x === 'Yolculuğu başlat'), q + ': ' + r.c); assert.ok(r.c.includes('Başka yol'), q);
+  }
+});
+test('kedi anlar: yer adı geçen başka soruya yol tarifi vermez', async () => {
+  await openAsk();
+  for (const q of ["Ayasofya'ya gitmek istiyorum ne giymeliyim", "Ayasofya'ya gideceğim bilet lazım mı", "Galata Kulesi'ne gitmek istiyorum saat kaçta kapanıyor", "Topkapı Sarayı kaçta açılıyor"]) assert.ok((await sayTo(q)).ai.startsWith(q), q);
+});
+test('kedi anlar: taksi çağırma ve taksi ücreti', async () => {
+  await openAsk();
+  for (const q of ['taksi çağırmak istiyorum', 'bana bir taksi çağır', 'taksi lazım']) {
+    const r = await sayTo(q); assert.equal(r.ai, '', q); assert.ok(r.c.some((x) => x.includes('Uber')) && r.c.some((x) => x.includes('BiTaksi')), q + ': ' + r.c);
+  }
+  await js(`[...document.querySelectorAll('#cat-panel button')].find((x) => x.textContent.includes('Uber')).click()`); assert.match((await js('return _opened'))[0], /^https:\/\/m\.uber\.com\/ul\/\?action=setPickup&pickup=my_location$/);
+  await sayTo('taksi çağırmak istiyorum'); let r = await sayTo('Kadıköy'); assert.equal(r.ai, ''); assert.equal(r.mode, 'taxi');         // the place it asked for
+  assert.ok(r.c.some((x) => x.includes('Uber')), 'taksi yolunda çağırma düğmesi yok'); r = await sayTo('Kadıköy'); assert.ok(r.ai, 'tek başına yer adı sonradan da taksi sayıldı');
+  r = await sayTo('taksi ne kadar tutar'); assert.equal(r.ai, ''); assert.ok(r.c.some((x) => x.includes('Uber')));
+  assert.ok((await sayTo('taksici para üstü vermedi, polis çağır')).ai); assert.ok((await sayTo('taksiler güvenli mi')).ai);
+  r = await sayTo('Taksiyle Kadıköy ne kadar tutar'); assert.equal(r.ai, ''); assert.equal(r.mode, 'taxi'); assert.match(r.m, /yaklaşık \d+ TL/);
+});
+test('kedi anlar: yol ekrandayken araç değişir, "nereye" diye sormaz', async () => {
+  await openAsk();
+  for (const [q, mode] of [['taksiyle gitmek istiyorum', 'taxi'], ['taksi çağır', 'taxi'], ['taksi ne kadar tutar', 'taxi'], ['yürüyerek gidelim', 'walk'], ['metroyla gitmek istiyorum', 'rail'], ['metro ile gidelim', 'rail'], ['en kolay yol hangisi', 'rail']]) {
+    await sayTo("Eminönü'ne " + (mode === 'rail' ? 'yürüyerek' : 'metroyla') + ' götür'); const r = await sayTo(q, true);
+    assert.equal(r.ai, '', q); assert.equal(r.mode, mode, q + ': ' + r.m); if (mode === 'taxi') assert.ok(r.c.some((x) => x.includes('Uber')), q);
+  }
+  await sayTo("Eminönü'ne götür"); const r = await sayTo('en yakın metro nerede', true); assert.match(r.m, /\d+ metre/); assert.equal(r.ai, '');
+});
+test('kedi anlar: en yakın tuvalet, eczane, hastane, polis ve metro uygulamanın verisinden', async () => {
+  await openAsk();
+  for (const [q, k] of [['en yakın tuvalet nerede', 'Tuvalet'], ['eczane lazım', 'Eczane'], ['yakında hastane var mı', 'Hastane'], ['polis nerede', 'Polis'], ['en yakın metro nerede', 'Metro']]) {
+    const r = await sayTo(q); assert.equal(r.ai, '', q); assert.ok(r.m.includes(k) && /\d+ (metre|kilometre)/.test(r.m), q + ': ' + r.m); assert.ok(r.c.some((x) => x.startsWith('Götür')), q);
+  }
+  const to = await tapChip('Götür'); assert.match(to.id, /^x-/); assert.ok(to.mode);
+  for (const q of ['metro kaçta kapanıyor', 'metro ile gitmek istiyorum', 'metrobüs nerede', "Taksim'de eczane var mı"]) assert.ok((await sayTo(q)).ai, q);
+});
+test('kedi anlar: yer sayfasından açılınca yer adı yalnızca ilk soruya eklenir', async () => {
+  await openAsk();
+  const ai = await js(`RotaCat.ask(place('ayasofya')); const out = [];
+    for (const q of ['burası ne zaman yapıldı', 'bugün hava nasıl']) { _ai.length = 0; asst.last = 0; const i = document.querySelector('#cat-panel input'); i.value = q; document.querySelector('#cat-panel form').requestSubmit(); for (let n = 0; n < 80 && !_ai.length; n++) await new Promise((k) => setTimeout(k, 50)); await new Promise((k) => setTimeout(k, 100)); out.push(_ai[0] || ''); }
+    return out;`);
+  assert.ok(ai[0].startsWith('Ayasofya: burası'), ai[0]); assert.ok(ai[1].startsWith('bugün hava'), ai[1]);
+});
+test('kedi anlar: aynı istekler öteki dillerde', async () => {
+  const Q = { en: [['I want to go to Taksim', 'go'], ['what is the easiest way to Taksim', 'go'], ['how much is a taxi to Taksim', 'taxi'], ['I need a taxi', 'call'], ['I want to go by taxi', 'call'], ['where is the nearest toilet', 'near'], ['I want to go to Hagia Sophia, what should I wear', 'ai']],
+    ru: [['я еду на Таксим', 'go'], ['хочу поехать на такси', 'call'], ['мне нужно такси', 'call'], ['где ближайшая аптека', 'near']], de: [['der schnellste Weg nach Taksim', 'go'], ['ich brauche ein Taxi', 'call'], ['wo ist die nächste Toilette', 'near']],
+    ar: [['أين أقرب صيدلية', 'near'], ['أريد تاكسي', 'call']], fr: [['le chemin le plus court pour Taksim', 'go'], ["j'ai besoin d'un taxi", 'call'], ['où sont les toilettes', 'near']], es: [['quiero ir a Taksim', 'go'], ['necesito un taxi', 'call'], ['dónde hay una farmacia', 'near']] };
+  for (const [l, list] of Object.entries(Q)) { await openAsk(l); for (const [q, want] of list) {
+    const r = await sayTo(q), got = r.ai ? 'ai' : r.id ? (r.mode === 'taxi' && /TL/.test(r.m) ? 'taxi' : 'go') : r.c.some((x) => x.includes('BiTaksi')) ? 'call' : 'near';
+    assert.equal(got, want, l + ': ' + q + ' -> ' + r.m + ' | ' + r.c); assert.doesNotMatch(r.m, /undefined|\{/, l + ': ' + r.m); } }
 });
 
 // The network is off here, but the page rule (CSP) is checked before it: a blocked address raises the event.
