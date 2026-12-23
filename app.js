@@ -2906,8 +2906,8 @@ function wayPlanHtml(o, a, b, start, fromName, toName) {
   return html + node(toName, [b.lng, b.lat], '', '', pl.end) + '</ol><p class="where">' + esc(t('railTip')) + '</p>';
 }
 var drawnStops = [];   // place ids of the numbered stops now on the map
-function drawRoute(r) {
-  countUse('route');
+function drawRoute(r, still) {      // still: drawn again under way, the map stays where the walker is
+  if (!still) countUse('route');
   // The map is created once at start-up (so it can use the saved offline copy); until then, remember the request.
   if (!map || !overlaysReady) { pendingRoute = r; return; }
   drawnStops = r.stops.filter(function (s) { return s.place && place(s.place); }).map(function (s) { return s.place; });
@@ -2920,7 +2920,7 @@ function drawRoute(r) {
   var me = myPos && haversineKm(myPos, place(drawnStops[0])) < 80 ? myPos : null;
   if (me) pts.unshift([me.lng, me.lat]);
   var turn = ++routeTurn, chain = (me ? [me] : []).concat(drawnStops.map(place)), lines = [], missing = 0, waiting = chain.length - 1;
-  cat('route', chain.map(function (p) { return { lat: p.lat, lng: p.lng }; }));
+  if (!still) cat('route', chain.map(function (p) { return { lat: p.lat, lng: p.lng }; }));
   chain.slice(1).forEach(function (b, i) {
     var a = chain[i];
     wayFeatures(a, b, chosenWay(a, b)).then(function (fs) {
@@ -2933,7 +2933,7 @@ function drawRoute(r) {
   });
   var b = new maplibregl.LngLatBounds(pts[0], pts[0]);
   pts.forEach(function (c) { b.extend(c); });
-  fitMap(b, { padding: mapPadding(), maxZoom: 16 });
+  if (!still) fitMap(b, { padding: mapPadding(), maxZoom: 16 });
 }
 // The way the phone points, as a 45° beam from the location dot (like the big map apps).
 function coneImage() {
@@ -3098,9 +3098,10 @@ function renderLicence() {
     '<p class="where">' + esc(t('licNeed')) + '</p><div class="row"><input id="lic-code" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="' + esc(t('licPh')) + '" placeholder="' + esc(t('licPh')) + '"><button type="button" class="btn small" id="lic-use">' + esc(t('licUse')) + '</button></div>';
   if (!ok) $('lic-use').addEventListener('click', function () { useLicence(); });
 }
+var mapBusy = false;   // a download is running: its progress stays on the screen, a second one would delete the first one's copy
 function renderMapStatus() {
   var saved = !!mapFile;
-  renderLicence(); renderPaywall();
+  renderLicence(); renderPaywall(); if (mapBusy) return;
   $('map-download').hidden = saved || !licOk();
   $('map-download').disabled = false;
   $('map-download').textContent = t('mapDownload', { s: MAP_MB });
@@ -3110,8 +3111,9 @@ function renderMapStatus() {
   $('map-status').textContent = saved ? t('mapSaved') : (mapWasBroken ? t('mapWasBroken') + ' ' : '') + (navigator.onLine ? t('mapOnline') : t('mapNeedDownload'));
 }
 function downloadMap() {
+  if (mapBusy) return;
   if (!licOk()) { renderMapStatus(); return; }
-  $('map-download').disabled = true;
+  mapBusy = $('map-download').disabled = true;
   // The file streams straight into the cache (counted on the way for the progress bar), so the ~50 MB
   // never sits in JS memory. The saved copy is read back as a browser-managed Blob, like loadSavedMap does.
   var url = absUrl(MAP_URL), cache = null, total = 0, got = 0;
@@ -3142,12 +3144,12 @@ function downloadMap() {
       return mapComplete(blob).then(function (ok) { if (!ok) throw new Error('short'); return blob; });
     })
     .then(function (blob) {
-      mapFile = blob;
+      mapFile = blob; mapBusy = false;
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
       renderMapStatus(); resetMap();
     })
     .catch(function () {
-      if (cache) cache.delete(url).catch(function () {});   // drop a partial or broken copy
+      mapBusy = false; if (cache) cache.delete(url).catch(function () {});   // drop a partial or broken copy
       $('map-status').textContent = t('mapDownloadFail'); $('map-download').disabled = false;
     });
 }
@@ -3212,7 +3214,12 @@ try {
   var savedPlan = JSON.parse(localStorage.getItem('rota-plan') || 'null');
   if (savedPlan && Array.isArray(savedPlan.stops)) plan = { stops: savedPlan.stops, start: savedPlan.start || 'tomorrow', modes: savedPlan.modes && typeof savedPlan.modes === 'object' ? savedPlan.modes : {} };
 } catch (e) {}
-function savePlan() { try { localStorage.setItem('rota-plan', JSON.stringify(plan)); } catch (e) {} }
+// A start that still holds: "now", or a picked day that is not past.
+function startHolds() { var d = istNow(); d.setHours(0, 0, 0, 0); return plan.start === 'now' || new Date(plan.start) >= d; }
+function savePlan() {
+  if (plan.stops.length && !startHolds()) plan.start = wallIso(planStartDate());   // "tomorrow" is kept as its date: the word alone would slide on every midnight
+  try { localStorage.setItem('rota-plan', JSON.stringify(plan)); } catch (e) {}
+}
 function inPlan(id) { return plan.stops.indexOf(id) >= 0; }
 function planChanged() { savePlan(); pushTexts(); renderPlan(); renderExplore(); if (currentTab === 'plan' && $('view-plan').hidden === false) drawPlan(); }
 function togglePlan(id) {
@@ -3228,12 +3235,12 @@ function addRouteToPlan(r) {
 }
 function visitMin(p) { return p.visitMin || VISIT_MIN[p.cat] || 60; }
 function planStartDate() {
-  var d = istNow();   // a custom start is parsed as local time, so it reads as Istanbul wall time too
-  if (plan.start === 'now') { d.setSeconds(0, 0); return d; }
-  if (!plan.start || plan.start === 'tomorrow') { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d; }
-  var c = new Date(plan.start);
-  return isNaN(c.getTime()) ? d : c;
+  var d = istNow(); d.setSeconds(0, 0);   // a picked start is parsed as local time, so it reads as Istanbul wall time too
+  if (!startHolds()) { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d; }
+  var c = plan.start === 'now' ? d : new Date(plan.start);
+  return c > d ? c : d;   // the day has begun: what is left goes on from now
 }
+function wallIso(d) { var p2 = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + hhmm(d); }
 function hhmm(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 // hours: { open, close, last? } in minutes after midnight, Istanbul time. Late = arriving before opening or after
 // the last entry (close - 30 when not given), or still inside at closing. A close at/before open runs past midnight.
@@ -3271,15 +3278,13 @@ function schedule() {
 function renderPlan() {
   if (sortDrag) { sortDrag.late = true; return; }   // do not rebuild the list under the finger
   $('t-plan-start').textContent = t('planStart');
+  var sd = wallIso(planStartDate()), tom = istNow(); tom.setDate(tom.getDate() + 1); tom.setHours(9, 0, 0, 0);
   Array.prototype.forEach.call(document.querySelectorAll('[data-start]'), function (b) {
-    var k = b.getAttribute('data-start');
-    b.textContent = k === 'now' ? t('startNow') : t('startTomorrow');
-    b.setAttribute('aria-pressed', plan.start === k ? 'true' : 'false');
+    var now = b.getAttribute('data-start') === 'now';
+    b.textContent = now ? t('startNow') : t('startTomorrow');
+    b.setAttribute('aria-pressed', String(now ? plan.start === 'now' : plan.start !== 'now' && sd === wallIso(tom)));
   });
-  var custom = plan.start && plan.start !== 'now' && plan.start !== 'tomorrow';
-  // Never an empty box: it shows the start in use ("now" or tomorrow 09:00) until another time is picked.
-  var sd = planStartDate(), p2 = function (n) { return ('0' + n).slice(-2); };
-  $('plan-custom').value = custom ? plan.start : sd.getFullYear() + '-' + p2(sd.getMonth() + 1) + '-' + p2(sd.getDate()) + 'T' + hhmm(sd);
+  $('plan-custom').value = sd;   // never an empty box: the start in use
   plan.stops = plan.stops.filter(function (id) { return !!place(id); });
   if (!plan.stops.length) {
     $('plan-body').innerHTML = '<div class="panel"><p class="label">' + esc(t('planEmptyH')) + '</p><p class="where">' + esc(t('planEmpty')) + '</p>' +
@@ -3614,8 +3619,8 @@ function pushTexts() {
   if (!pushOn() || !DATA || !('caches' in window)) return;
   // The next push: today's if it is not yet 09:00 in Istanbul (the first ones go then), else tomorrow's.
   var now = Date.now() + 108e5, day = Math.floor(now / 864e5) + (now % 864e5 >= 9 * 36e5 ? 1 : 0), items = [];
-  var stops = plan.stops.map(place).filter(Boolean);
-  if (stops.length) items.push({ title: t('pushPlanT'), body: t('pushPlanB', { p: stops.slice(0, 3).map(function (p) { return tx(p.name); }).join(', ') }), url: './#plan', once: true });   // once: not repeated when the list wraps (the plan may be old by then)
+  var stops = plan.stops.map(place).filter(function (p) { return p && !isVisited(p.id); }), sd = planStartDate(), planIn = Math.floor(Date.UTC(sd.getFullYear(), sd.getMonth(), sd.getDate()) / 864e5) - day;
+  if (stops.length) var planItem = { title: t('pushPlanT'), body: t('pushPlanB', { p: stops.slice(0, 3).map(function (p) { return tx(p.name); }).join(', ') }), url: './#plan', once: true };   // once: not repeated when the list wraps (the plan may be old by then)
   var pool = DATA.places.filter(function (p) { return sight(p) && !p.extra && p.cat !== 'otel' && p.note && !isVisited(p.id); }), used = {};
   for (var i = 0; items.length < 14 && i < pool.length; i++) {
     var p = pool[(day * 7 + i * 11) % pool.length];
@@ -3623,6 +3628,7 @@ function pushTexts() {
     used[p.id] = 1;
     items.push({ title: t('pushTipT', { p: tx(p.name) }), body: inviteLine(tx(p.note)), url: './?yer=' + encodeURIComponent(p.id) });
   }
+  if (planItem && planIn >= 0 && planIn < items.length) items.splice(planIn, 0, planItem);   // on the plan's own morning
   caches.open('rota-push').then(function (c) { return c.put('push.json', new Response(JSON.stringify({ day: day, items: items }), { headers: { 'Content-Type': 'application/json' } })); }).catch(function () {});
 }
 function pushPost(path, sub) {
@@ -3713,7 +3719,9 @@ function keepAwake() {
   if (trip.on && navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request('screen').then(function (w) { trip.wake = w; }).catch(function () {});
 }
 function startTrip(resume) {
+  if (trip.on) return;   // one position watch and one clock are enough
   if (!navigator.geolocation) { toast(t('noGeo')); return; }
+  $('nearby').hidden = true;   // the question about the old trip is answered by this one
   var r = resume && resume.start ? resume : null;
   trip.on = true; trip.start = r ? r.start : Date.now(); trip.meters = r ? r.meters || 0 : 0; trip.motionSteps = 0; trip.motionOK = false; trip.last = null; trip.dismissed = r && r.dismissed || {}; trip.fix = false; trip.follow = true;
   if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
@@ -3753,7 +3761,7 @@ function onTripPos(pos) {
   if (map && trip.follow) map.easeTo({ center: [p.lng, p.lat], padding: mapPadding(), duration: 600 });
   if (p.acc <= 60) checkNearby(p);
   // The plan's "from my location" leg and times follow the walker: redo them every 150 m.
-  if (plan.stops.length && currentTab === 'plan' && p.acc <= 60 && (!trip.planAt || haversineKm(trip.planAt, p) > 0.15)) { trip.planAt = p; renderPlan(); drawRoute(planRoute()); }
+  if (plan.stops.length && currentTab === 'plan' && p.acc <= 60 && (!trip.planAt || haversineKm(trip.planAt, p) > 0.15)) { trip.planAt = p; renderPlan(); if (!guide) drawRoute(planRoute(), true); }
   guideMoved(p);
   cat('pos', p);
   if (!trip.savedAt || p.at - trip.savedAt > 5000) { trip.savedAt = p.at; saveTrip(); }
@@ -4217,12 +4225,11 @@ function askServer(path, body) {
   return fetch(ASSIST_URL.replace(/\/$/, '') + path, {
     method: 'POST', headers: serverHeaders(path), body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined
   }).then(function (r) {
-    clearTimeout(timer);
     if (r.status === 402) licLost();
     if (r.status === 429) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(/^(busy|day)$/.test(b.error) ? b.error : 'limit'); });
     if (!r.ok) throw new Error('error');
-    return r.json();
-  }, function () { clearTimeout(timer); throw new Error('error'); });
+    return r.json();   // the time limit holds until the last byte
+  }).then(function (d) { clearTimeout(timer); return d; }, function (e) { clearTimeout(timer); throw /^(busy|limit|day)$/.test(e.message) ? e : new Error('error'); });
 }
 // The cat's question: the answer arrives in pieces. on(o) gets {t} text, {act, input}, {reset}.
 function askStream(body, on) {
@@ -4258,9 +4265,10 @@ function asstSend(text) {
   if (!text || asst.busy) return;
   var st = asstState();
   if (st === 'ready' && !aiWho()) { askAiWho(function () { asstSend(text); }, function () { var q = $('asst-q'); if (q && !q.value) q.value = text; }); return; }
+  if (st === 'ready' && !cooledDown()) { asstNote('asstWait'); renderAssistant(); return; }   // the words stay in the box
+  if ($('asst-q') && $('asst-q').value.trim() === text) $('asst-q').value = '';
   asst.msgs.push({ role: 'user', text: text });
   if (st !== 'ready') { asstNote(st === 'offline' ? 'asstOffline' : 'asstNoBackend'); renderAssistant(); return; }
-  if (!cooledDown()) { asst.msgs.pop(); asstNote('asstWait'); renderAssistant(); return; }
   asst.busy = true; renderAssistant();
   var history = asst.msgs.filter(function (m) { return m.role === 'user' || m.role === 'assistant'; }).slice(-10)
     .map(function (m) { return { role: m.role, content: m.text }; });
@@ -4375,7 +4383,7 @@ function onAsstChange(e) {
 }
 function onAsstSubmit(e) {
   e.preventDefault();
-  if (e.target.id === 'asst-form') { var q = $('asst-q').value; $('asst-q').value = ''; asstSend(q); }
+  if (e.target.id === 'asst-form') asstSend($('asst-q').value);
   if (e.target.id === 'tr-form') asstTranslate($('tr-text').value);
 }
 function onAsstKey(e) {
@@ -4392,7 +4400,7 @@ var railWait = null;
 function loadRail() {
   return railWait = railWait || fetch('data/rail.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (d) { fetch('data/rail-exits.json').then(function (r) { return r.json(); }).then(function (x) { EXITS = x.e; }).catch(function () {}); RAIL = d; buildRailIndex(); renderRail(); renderAir(); if (overlaysReady) addRailLayers(); renderPlan(); if (currentTab === 'plan') drawPlan(); })
-    .catch(function () { RAIL = null; railWait = null; renderRail(); });
+    .catch(function () { RAIL = null; railWait = null; renderRail(); setTimeout(function () { if (!RAIL) loadRail(); }, 15000); });   // "loading" stays true: it goes on trying
 }
 function railLine(id) { return railIdx.lines[id]; }
 function lineLabel(l) { return l.label || l.id; }
@@ -4862,14 +4870,17 @@ function onThemeChange() {
 }
 
 // ---------- Reports ----------
-function readReports() { try { return JSON.parse(localStorage.getItem('rota-reports') || '[]'); } catch (e) { return []; } }
+// Where the phone's storage is full or blocked, the waiting reports are kept in memory: they still go out while the app is open.
+var reportsMem = null;
+function readReports() { if (reportsMem) return reportsMem; try { return JSON.parse(localStorage.getItem('rota-reports') || '[]'); } catch (e) { return []; } }
+function keepReports(list) { try { localStorage.setItem('rota-reports', JSON.stringify(list)); reportsMem = null; } catch (e) { reportsMem = list; } }
 var REPORT_QUEUE = 20;
 function saveReport(text, contact) {
   var list = readReports();
   list.push({ text: text, place: reportPlaceId, at: new Date().toISOString(), v: appV || undefined, contact: contact || undefined });
   reportPlaceId = null;
   if (list.length > REPORT_QUEUE) { list = list.slice(-REPORT_QUEUE); toast(t('reportDropped')); }   // a phone offline for long must not fill its storage
-  try { localStorage.setItem('rota-reports', JSON.stringify(list)); } catch (e) {}
+  keepReports(list);
   return list.length;
 }
 var reportPlaceId = null, reportSending = false;
@@ -4896,7 +4907,7 @@ function sendReports() {
         // The server takes at most 1000 characters at a time: the rest of a long text goes next, nothing is cut off.
         cur = readReports(); var rest = all.slice(part.length).trim();
         if (rest) cur[0].text = rest; else cur.shift();
-        try { localStorage.setItem('rota-reports', JSON.stringify(cur)); } catch (e) {}
+        keepReports(cur);
         return next();
       });
   }
@@ -5116,6 +5127,7 @@ function startRest(firstOpen, deep, deepRoute, tour) {
   loadSavedMap().then(licEnforce).then(mapWhenSeen, mapWhenSeen);
   window.addEventListener('hashchange', renderPaywall);
   setInterval(function () { renderPaywall(); if (mapFile && !licOk()) licEnforce(); }, 60000);   // a plan that ends while the app is open
+  if (plan.stops.length) savePlan();   // a plan from an older version, or for a day gone by, gets its date
   loadRail();
   sendReports();   // reports written earlier while offline
   countUse('open');

@@ -1273,6 +1273,66 @@ test('YOL puan ve yorum: gezilmedi denen yerin puanı da anılarda görünür', 
   assert.deepEqual(r, { name: true, text: true, html: false });
 });
 
+// ---------- Plan day, morning notice, trip, downloads and forms that must not lose anything ----------
+test('PLAN: "yarın" bir tarihtir; gün geçince kaymaz, kapalı uyarısı doğru günde kalır', async () => {
+  await open(BASE + '?lang=tr#plan');
+  const r = await js(`const at = (iso) => { istNow = () => new Date(iso); }, wall = (d) => d.toLocaleString('sv').slice(0, 16), id = DATA.places.find((p) => (p.closedDays || []).join() === '1' && sight(p)).id;
+    const see = () => { renderPlan(); return [wall(planStartDate()), schedule().items[0].closed, document.querySelector('[data-start=tomorrow]').getAttribute('aria-pressed'), document.getElementById('plan-custom').value]; };
+    at('2026-12-20T18:00:00'); plan = { stops: [], start: 'tomorrow', modes: {} }; myPos = null; togglePlan(id); const out = { sunday: see() };
+    at('2026-12-21T08:30:00'); out.monday = see(); at('2026-12-21T14:10:00'); out.begun = see(); at('2026-12-23T10:00:00'); out.over = see();
+    plan.start = 'now'; out.now = see(); return out;`);
+  assert.deepEqual(r.sunday, ['2026-12-21 09:00', true, 'true', '2026-12-21T09:00']);
+  assert.deepEqual(r.monday, ['2026-12-21 09:00', true, 'false', '2026-12-21T09:00'], 'plan bir gün kaydı');
+  assert.equal(r.begun[0], '2026-12-21 14:10', 'gün başladıysa kalan yerler şimdiden sayılır');
+  assert.deepEqual(r.over, ['2026-12-24 09:00', false, 'true', '2026-12-24T09:00'], 'geçmiş gün için plan gösterilmez');
+  assert.equal(r.now[0], '2026-12-23 10:00');
+});
+test('BİLDİRİM: plan notu planın gününde ve yalnızca gezilmemiş yerlerle gelir', async () => {
+  await open(BASE + '?lang=tr&push2');
+  const r = await js(`const D = Date.now, iso = '2026-12-24T07:00:00Z'; Date.now = () => Date.parse(iso); istNow = () => new Date('2026-12-24T10:00:00'); Object.defineProperty(Notification, 'permission', { value: 'granted', configurable: true }); localStorage.setItem('rota-push', '1');
+    const list = async (start, stops, seen) => { plan = { stops, start, modes: {} }; const v = isVisited; isVisited = (id) => seen.includes(id); await caches.delete('rota-push'); pushTexts(); await new Promise((k) => setTimeout(k, 300)); isVisited = v; const d = await (await (await caches.open('rota-push')).match('push.json')).json(); return d.items.map((x, i) => x.once ? [i, x.body] : null).filter(Boolean); };
+    const a = await list('2026-12-27T09:00', ['ayasofya', 'galata'], ['ayasofya']), b = await list('2026-12-25T09:00', ['ayasofya'], ['ayasofya']), c = await list('2026-12-25T09:00', ['ayasofya'], []);
+    Date.now = D; localStorage.removeItem('rota-push'); return { a, b, c, galata: tx(place('galata').name), aya: tx(place('ayasofya').name) };`);
+  assert.equal(r.a.length, 1); assert.equal(r.a[0][0], 2, 'pazarın planı pazar sabahı söylenir'); assert.ok(r.a[0][1].includes(r.galata) && !r.a[0][1].includes(r.aya), r.a[0][1]);
+  assert.deepEqual(r.b, []); assert.equal(r.c[0][0], 0);
+});
+test('GEZİ: yürürken harita bütün plana uzaklaşmaz, kedi götürürken plan çizilmez; ikinci izleme başlamaz', async () => {
+  await open(BASE + '?lang=tr#plan'); await until('map && overlaysReady');
+  const r = await js(`plan = { stops: ['ayasofya', 'galata'], start: 'now', modes: {} }; let fits = 0, drawn = 0, watches = 0; const f = fitMap, d = drawRoute; fitMap = () => { fits++; }; drawRoute = (...a) => { drawn++; return d(...a); };
+    Object.defineProperty(navigator, 'geolocation', { value: { watchPosition: () => ++watches, clearWatch() {}, getCurrentPosition() {} }, configurable: true });
+    localStorage.setItem('rota-trip', JSON.stringify({ start: Date.now() - 6e5, meters: 10, at: Date.now() })); offerResume(); const asked = !document.getElementById('nearby').hidden;
+    startTrip(); const hidden = document.getElementById('nearby').hidden; startTrip(); currentTab = 'plan';
+    const go = (lat) => onTripPos({ coords: { latitude: lat, longitude: 28.977, accuracy: 10 }, timestamp: Date.now() });
+    drawn = fits = 0; go(41.004); go(41.007); const free = [drawn, fits]; guide = { id: 'galata', way: { mode: 'walk' }, steps: [], told: 0, at: Date.now() }; drawn = 0; go(41.010); const led = drawn;
+    guide = null; stopTrip(); fitMap = f; drawRoute = d; return { asked, hidden, watches, free, led };`);
+  assert.equal(r.asked, true); assert.equal(r.hidden, true, 'eski geziye dönme sorusu açık kaldı'); assert.equal(r.watches, 1);
+  assert.deepEqual(r.free, [2, 0]); assert.equal(r.led, 0);
+});
+test('HARİTA: indirme sürerken düğme yeniden açılmaz, ikinci indirme başlamaz', async () => {
+  await open(BASE + '?lang=tr#ayarlar');
+  const r = await js(`const f = window.fetch; let n = 0; window.fetch = (u, o) => String(u).includes('.pmtiles') ? (n++, Promise.resolve(new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array(1e6)); } })))) : f(u, o);
+    mapFile = null; downloadMap(); await new Promise((k) => setTimeout(k, 300)); updateOnline(); const b = document.getElementById('map-download'), s = document.getElementById('map-status').textContent; downloadMap(); await new Promise((k) => setTimeout(k, 100)); window.fetch = f;
+    return { n, off: b.disabled, s, online: t('mapOnline') };`);
+  assert.equal(r.off, true); assert.equal(r.n, 1); assert.notEqual(r.s, r.online);
+});
+test('KAYIP YOK: depolama doluysa bildirim yine gider; meşgulken yazılan soru kutuda kalır', async () => {
+  await open(BASE + '?lang=tr#ayarlar');
+  const r = await js(`const f = window.fetch, S = Storage.prototype.setItem, sent = []; window.fetch = (u, o) => String(u).endsWith('/report') ? (sent.push(JSON.parse(o.body).text), Promise.resolve(new Response('{}'))) : f(u, o); Storage.prototype.setItem = function (k, v) { if (k === 'rota-reports') throw new Error('full'); return S.call(this, k, v); };
+    document.getElementById('report-text').value = 'Kapı kapalıydı'; document.getElementById('report-form').requestSubmit(); await new Promise((k) => setTimeout(k, 300)); Storage.prototype.setItem = S; window.fetch = f; const said = document.getElementById('report-ok').textContent, left = readReports().length;
+    localStorage.setItem('rota-ai', 'g'); location.hash = '#asistan'; show(); const send = (busy, last) => { asst.busy = busy; asst.last = last; const q = document.getElementById('asst-q'); q.value = 'Hangi müzeler açık?'; document.getElementById('asst-form').requestSubmit(); return document.getElementById('asst-q').value; };
+    const busy = send(true, 0), soon = send(false, Date.now()); const ask = askServer; askServer = () => new Promise(() => {}); const sentQ = send(false, 0); askServer = ask; asst.busy = false; return { sent, said, ok: t('reportSent'), left, busy, soon, sentQ };`);
+  assert.deepEqual(r.sent, ['Kapı kapalıydı']); assert.equal(r.said, r.ok); assert.equal(r.left, 0);
+  assert.equal(r.busy, 'Hangi müzeler açık?'); assert.equal(r.soon, 'Hangi müzeler açık?'); assert.equal(r.sentQ, '');
+});
+test('YENİDEN DENE: metro verisi bir kez gelmezse sonra gelir; hiç bitmeyen cevap asistanı kilitlemez', async () => {
+  await open(BASE + '?lang=tr#ulasim');
+  const r = await js(`const f = window.fetch, T = window.setTimeout; let n = 0; window.setTimeout = (fn, ms, ...a) => T(fn, ms >= 15000 ? 60 : ms, ...a);
+    window.fetch = (u, o) => String(u).endsWith('rail.json') ? (n++ ? f(u, o) : Promise.reject(new Error('net'))) : String(u).endsWith('/chat') ? Promise.resolve(new Response(new ReadableStream({ start(c) { o.signal.addEventListener('abort', () => c.error(new Error('abort'))); } }))) : f(u, o);
+    RAIL = railIdx = railWait = null; await loadRail(); await new Promise((k) => T(k, 900)); const rail = !!RAIL;
+    const chat = await Promise.race([askServer('/chat', {}).then(() => 'ok', (e) => e.message), new Promise((k) => T(() => k('asılı kaldı'), 1500))]); window.fetch = f; window.setTimeout = T; return { rail, n, chat };`);
+  assert.equal(r.rail, true); assert.equal(r.n, 2); assert.equal(r.chat, 'error');
+});
+
 // ---------- No network or a slow one, in the real browser: what the service worker (sw.js) shows ----------
 // The worker makes its own requests, so the network setting goes to the worker as well as to the page.
 // Without Network.enable the worker ignores the setting and says nothing.
