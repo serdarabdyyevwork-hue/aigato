@@ -11,7 +11,7 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 # "on": AI answers, translation, stories and street routes need a subscription code. "off" opens them to everyone.
-PAYWALL = "off"   # "on" when subscriptions start (and PAYWALL in app.js true)
+PAYWALL = "off"   # "on" when subscriptions start. Order: first publish the app with PAYWALL = true in app.js and a new CACHE in sw.js, then this (the other way round, older apps get refusals without a lock screen)
 # Which free model answers (Gemini, free tier: about 15 questions a minute and 1000 a day for the whole app).
 # Change here and run "npx wrangler deploy" again. "gemini-flash-latest" answers better but allows fewer a day.
 MODEL = "gemini-flash-lite-latest"

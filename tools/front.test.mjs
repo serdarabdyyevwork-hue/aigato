@@ -1333,6 +1333,63 @@ test('YENİDEN DENE: metro verisi bir kez gelmezse sonra gelir; hiç bitmeyen ce
   assert.equal(r.rail, true); assert.equal(r.n, 2); assert.equal(r.chat, 'error');
 });
 
+test('GEZİ metro: tramvayda iyi konum tahmini kapatmaz, uzun sessizlikten sonraki ilk konum kapatır', async () => {
+  await open(BASE + '?lang=tr#plan');
+  const r = await js(`plan.stops = []; const T0 = Date.now(); trip.metro = { line: DATA.metro.lines[0].id, from: 0, to: 2, t0: T0, told: false };
+    const go = (s) => { onTripPos({ coords: { latitude: 41.0105, longitude: 28.95, accuracy: 10 }, timestamp: T0 + s * 1000 }); return !!trip.metro; };
+    const tram = [2, 10, 60, 120, 200].map(go), out = go(500); trip.metro = null; trip.last = null; return { tram, out };`);
+  assert.deepEqual(r.tram, [true, true, true, true, true]); assert.equal(r.out, false);
+});
+test('BİLGİ: geç gelen Vikipedi metni başka yerin kartına yazılmaz', async () => {
+  const r = await js(`const f = window.fetch, wait = (n) => new Promise((k) => setTimeout(k, n)); let go; const gate = new Promise((k) => { go = k; }); const all = await loadInfo(), other = DATA.places.find((p) => sight(p) && !((all[p.id] || {}).w)).id;
+    window.fetch = (u, o) => String(u).includes('wikipedia.org') ? gate.then(() => new Response(JSON.stringify({ extract: 'AYASOFYA METNİ' }))) : f(u, o); wikiMemo = {};
+    const see = async (id) => { openPlace(id); document.getElementById('place-more').open = true; await wait(150); }; await see('ayasofya'); await see(other); go(); await wait(150); const wrong = document.getElementById('more-text').textContent;
+    await see('ayasofya'); const right = document.getElementById('more-text').textContent; window.fetch = f; return { wrong, right };`);
+  assert.equal(r.wrong, ''); assert.ok(r.right.includes('AYASOFYA METNİ'));
+});
+test('GÜN: uygulama gece arkada kalınca sabah "bugün" yenilenir', async () => {
+  const r = await js(`const back = (iso) => { istNow = () => new Date(iso); document.dispatchEvent(new Event('visibilitychange')); return [document.querySelector('#markets .dayh.today').textContent, document.getElementById('plan-custom').value]; };
+    plan = { stops: ['ayasofya'], start: 'now', modes: {} }; const a = back('2026-12-21T20:00:00'), b = back('2026-12-22T09:00:00'); plan.stops = []; return { a, b };`);
+  assert.ok(r.a[0].includes('Pazartesi') && r.b[0].includes('Salı'), JSON.stringify(r)); assert.equal(r.b[1], '2026-12-22T09:00');
+});
+test('ÜCRET: adaya taksi ya da araba ücreti gösterilmez', async () => {
+  const r = await js(`const rows = (a, b) => { document.getElementById('from').value = a; document.getElementById('to').value = b; setDistanceFromSelection(); return document.querySelectorAll('#results .result').length; }; return [rows('taksim', 'galata'), rows('taksim', 'buyukada'), rows('heybeliada', 'taksim')];`);
+  assert.deepEqual(r, [3, 1, 1]);
+});
+test('PLAN sırası: gezilmiş yerler en kısa sırayı bozmaz', async () => {
+  const r = await js(`const v = visits; visits = { sultanahmet: { date: '2026-12-20T09:00:00Z' }, dolmabahce: { date: '2026-12-20T10:00:00Z' } }; myPos = place('sultanahmet'); plan.stops = ['camlica', 'sultanahmet', 'rumelihisari', 'dolmabahce', 'kadikoy-carsi']; optimizePlan(); const o = plan.stops.slice(); plan.stops = []; myPos = null; visits = v; planChanged(); return o;`);
+  assert.deepEqual(r, ['sultanahmet', 'dolmabahce', 'kadikoy-carsi', 'camlica', 'rumelihisari']);
+});
+test('DİL: art arda iki seçimde sonuncusu geçerli olur', async () => {
+  const r = await js(`const L = loadLang; let go; const gate = new Promise((k) => { go = k; }); loadLang = (l) => l === 'ru' ? gate.then(() => L(l)) : L(l); setLang('ru'); setLang('en'); await new Promise((k) => setTimeout(k, 300)); go(); await new Promise((k) => setTimeout(k, 600)); loadLang = L; const o = [lang, localStorage.getItem('rota-lang')]; localStorage.removeItem('rota-lang'); return o;`);
+  assert.deepEqual(r, ['en', 'en']);
+});
+test('BOZUK KAYIT: bozuk ziyaret ya da bildirim kaydı uygulamayı kapatmaz; Maltepe Asya\'dır; ziyaret günü İstanbul günüdür', async () => {
+  for (const reports of ['null', '[null]']) {
+    await js(`localStorage.setItem('rota-visits', '{"ayasofya":null}'); localStorage.setItem('rota-reports', '${reports}');`);
+    await open(BASE + '?lang=tr&bozuk=' + reports.length + '#anilar'); await until('document.querySelector("#view-anilar .badges, #view-anilar .stamps")');
+  }
+  await page('Emulation.setTimezoneOverride', { timezoneId: 'Asia/Tokyo' });
+  const r = await js(`localStorage.removeItem('rota-reports'); visits = { galata: { date: '2026-12-20T17:00:00Z' }, dragos: { date: '2026-12-20T17:00:00Z' } }; renderMemories(); const s = memStats(), day = document.querySelector('#view-anilar .vitem .d').textContent; visits = {}; localStorage.removeItem('rota-visits'); return { both: s.asia && s.europe, day };`);
+  await page('Emulation.setTimezoneOverride', { timezoneId: '' });
+  assert.equal(r.both, true); assert.ok(r.day.startsWith('20'), r.day);
+});
+test('ESKİ TELEFON: pencere açamayan tarayıcıda asistan Google\'a bir şey vermeden çalışır', async () => {
+  const r = await js(`localStorage.removeItem('rota-ai'); aiKept = ''; const M = HTMLDialogElement.prototype.showModal; delete HTMLDialogElement.prototype.showModal; let ran = 0; askAiWho(() => ran++); const who = aiWho(), left = document.querySelectorAll('dialog.aiwho').length; HTMLDialogElement.prototype.showModal = M; aiKept = ''; return { ran, who, left };`);
+  assert.deepEqual(r, { ran: 1, who: 'cf', left: 0 });
+});
+// PAYWALL is off today; these hold on the day it is switched on.
+test('LİSANS: kayıtlı harita yalnızca biten kodda ve internet varken silinir; tek yanlış 402 kodu düşürmez', async () => {
+  const r = await js(`const f = window.fetch, wait = (n) => new Promise((k) => setTimeout(k, n)), net = (v) => Object.defineProperty(navigator, 'onLine', { value: v, configurable: true }), put = () => { mapFile = new Blob(['x']); }, soon = () => Date.now() + 864e5; let ok = true;
+    window.fetch = (u, o) => String(u).endsWith('/license') ? Promise.resolve(new Response(JSON.stringify(ok ? { ok: true, exp: soon() } : { ok: false }))) : f(u, o); PAYWALL = true; const o = {};
+    licSet(null); put(); await licEnforce(); o.never = !!mapFile;
+    licSet({ code: 'K', exp: Date.now() - 1000, at: Date.now() }); net(false); await licEnforce(); o.offline = !!mapFile; net(true); await licEnforce(); o.over = !!mapFile;
+    licSet({ code: 'K', exp: soon(), at: Date.now() }); put(); licLost(); await wait(200); o.mistake = [licOk(), !!mapFile]; ok = false; licLost(); await wait(200); o.taken = licOk();
+    const S = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'rota-lic') throw new Error('blocked'); return S.call(this, k, v); }; ok = true; await licAsk('K2', true); o.blocked = licOk(); Storage.prototype.setItem = S;
+    licSet(null); PAYWALL = false; mapFile = null; window.fetch = f; delete navigator.onLine; renderMapStatus(); renderPaywall(); return o;`);
+  assert.deepEqual(r, { never: true, offline: true, over: false, mistake: [true, true], taken: false, blocked: true });
+});
+
 // ---------- No network or a slow one, in the real browser: what the service worker (sw.js) shows ----------
 // The worker makes its own requests, so the network setting goes to the worker as well as to the page.
 // Without Network.enable the worker ignores the setting and says nothing.

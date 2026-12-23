@@ -157,7 +157,7 @@
   "sumRoad": "por recorrer",
   "leave": "salida {t}",
   "stayMin": "~{m} min",
-  "closedWarn": "Este lugar cierra los {d}. Pásalo a otro día o quítalo.",
+  "closedWarn": "Este lugar cierra el {d}. Pásalo a otro día o quítalo.",
   "moveUp": "Subir",
   "moveDown": "Bajar",
   "remove": "Quitar",

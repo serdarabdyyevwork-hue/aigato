@@ -972,7 +972,7 @@ function openPlace(id) {
   var html = '<button type="button" class="back" id="place-back">' + esc(t('back')) + '</button>' +
     '<span class="cat" style="background:' + cat.color + '">' + esc(tx(cat)) + ' · ' + esc(p.district) + '</span>' +
     '<div class="head"><h2>' + esc(tx(p.name)) + '</h2></div><div id="place-photos"></div><div class="head"><p>' + esc(tx(p.note)) + '</p></div>' + factsHtml(p) +
-    (isVisited(id) ? '<p class="where" style="margin-top:8px">' + esc(t('visitedOn', { d: new Date(visits[id].date).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })) + '</p>' : '') +
+    (isVisited(id) ? '<p class="where" style="margin-top:8px">' + esc(t('visitedOn', { d: new Date(visits[id].date).toLocaleDateString(locale(), { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' }) })) + '</p>' : '') +
     '<div class="acts"><button type="button" class="btn" id="plan-toggle">' + esc(inPlan(id) ? t('inPlanRemove') : t('addToPlan')) + '</button>' +
     '<button type="button" class="btn" id="dir-here">' + esc(t('directions')) + '</button>' +
     '<button type="button" class="btn ghost" id="visit-toggle">' + esc(isVisited(id) ? t('visitedBtn') : t('visitBtn')) + '</button>' +
@@ -2985,10 +2985,11 @@ function alertSheet(msg) {
 // ---------- Offline map licence: {code, exp, at} in localStorage, checked with the server at most once a day ----------
 // shortcut: offline, the end date is compared with the phone's clock, so a clock set back keeps the map; the next
 // check online corrects it. Fine while codes are handed out by hand; a paid plan may want a signed token.
-function licGet() { try { var l = JSON.parse(localStorage.getItem('rota-lic') || 'null'); return l && typeof l.code === 'string' && isFinite(l.exp) ? l : null; } catch (e) { return null; } }
-function licSet(l) { try { if (l) localStorage.setItem('rota-lic', JSON.stringify(l)); else localStorage.removeItem('rota-lic'); } catch (e) {} }
-// The server refused the code (402): it ended or was taken back. Back to the lock screen at once.
-function licLost() { licSet(null); renderMapStatus(); if (mapFile) licEnforce(); }
+var licMem = null;   // the code while the phone's storage is blocked
+function licGet() { if (licMem) return licMem; try { var l = JSON.parse(localStorage.getItem('rota-lic') || 'null'); return l && typeof l.code === 'string' && isFinite(l.exp) ? l : null; } catch (e) { return null; } }
+function licSet(l) { licMem = null; try { if (l) localStorage.setItem('rota-lic', JSON.stringify(l)); else localStorage.removeItem('rota-lic'); } catch (e) { licMem = l; } }
+// The server refused the code (402): it ended or was taken back. One refusal can be a mistake, so the code itself is asked about first.
+function licLost() { var l = licGet(); (l ? licAsk(l.code).catch(function () {}) : Promise.resolve()).then(licEnforce); }
 // Subscriptions have not started yet: everything is open. Set true together with PAYWALL = "on" in server/wrangler.toml.
 var PAYWALL = false;
 function licOk() { if (!PAYWALL) return true; var l = licGet(); return !!l && l.exp > Date.now(); }
@@ -3000,13 +3001,13 @@ function licAsk(code, take) {
     return !!d.ok;
   }, function (e) { if (e.status === 400) { licSet(null); return false; } throw e; });   // other errors: no answer, keep what we have
 }
-// A saved map without a valid licence goes: the subscription has ended (or the code was taken back).
+// The saved map goes when a code this phone had is over and the map can be loaded again (online). Otherwise the lock screen is enough.
 function licEnforce() {
   var l = licGet();
   // A "checked" date in the future (set by hand in the browser) counts as never checked.
   var check = l && navigator.onLine && (Date.now() - (l.at || 0) > 864e5 || l.at > Date.now() + 6e4) ? licAsk(l.code).catch(function () {}) : Promise.resolve();
   return check.then(function () {
-    if (!mapFile || licOk()) { renderMapStatus(); return; }
+    if (!mapFile || licOk() || !l || !navigator.onLine) { renderMapStatus(); return; }
     return caches.open(MAP_CACHE).then(function (c) { return c.delete(absUrl(MAP_URL)); }).then(function () { mapFile = null; renderMapStatus(); resetMap(); toast(t('licEnded')); });
   });
 }
@@ -3404,14 +3405,15 @@ function drawPlan() {
 }
 function optimizePlan() {
   // Start at the visitor (or keep the first stop), then always go to the nearest remaining place.
-  if (plan.stops.length < (myPos ? 2 : 3)) return;
-  var rest = myPos ? plan.stops.slice() : plan.stops.slice(1), order = myPos ? [] : [plan.stops[0]];
+  var done = plan.stops.filter(isVisited), ahead = plan.stops.filter(function (id) { return !isVisited(id); });   // nobody goes back to a visited stop
+  if (ahead.length < (myPos ? 2 : 3)) return;
+  var rest = myPos ? ahead : ahead.slice(1), order = myPos ? [] : [ahead[0]];
   while (rest.length) {
     var last = order.length ? place(order[order.length - 1]) : myPos, bi = 0, bd = Infinity;
     rest.forEach(function (id, i) { var dd = haversineKm(last, place(id)); if (dd < bd) { bd = dd; bi = i; } });
     order.push(rest.splice(bi, 1)[0]);
   }
-  plan.stops = order;
+  plan.stops = done.concat(order);
   planChanged();
 }
 function icsDate(d) { var p = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + 'T' + p(d.getHours()) + p(d.getMinutes()) + '00'; }
@@ -3472,7 +3474,6 @@ var LEVELS = [
   { min: 150, name: { tr: 'Gezgin', en: 'Guide' } },
   { min: 300, name: { tr: 'İstanbul ustası', en: 'Istanbul master' } }
 ];
-var ASIA = ['Kadıköy', 'Üsküdar', 'Adalar', 'Beykoz', 'Şile', 'Kartal', 'Pendik', 'Ataşehir'];
 var BADGES = [
   { id: 'first', color: '#1D9E75', name: { tr: 'İlk adım', en: 'First step' }, desc: { tr: '1 yer gez', en: 'Visit 1 place' }, ok: function (s) { return s.count >= 1; } },
   { id: 'five', color: '#185FA5', name: { tr: 'Beş durak', en: 'Five stops' }, desc: { tr: '5 yer gez', en: 'Visit 5 places' }, ok: function (s) { return s.count >= 5; } },
@@ -3492,7 +3493,7 @@ function memStats() {
     var p = place(id); if (!p) return;
     s.count++;
     s.cat[p.cat] = (s.cat[p.cat] || 0) + 1;
-    if (ASIA.indexOf(p.district) >= 0) s.asia = true; else s.europe = true;
+    if (ASIA_DISTRICTS.test(p.district)) s.asia = true; else s.europe = true;
   });
   DATA.routes.forEach(function (r) { if (routeStopIds(r).every(isVisited)) s.routes.push(r.id); });
   s.points = s.count * 10 + s.routes.length * 50;
@@ -3582,10 +3583,10 @@ function renderMemories() {
   // Rated but not marked as visited, or a sight of the map without an id of ours: shown too, else the rating looks lost.
   var revs = window.RotaCat && RotaCat.reviews ? RotaCat.reviews() : {};
   var rated = Object.keys(revs).filter(function (id) { return !(visits[id] && place(id)); }).map(function (id) { return '<div class="vitem"><b>' + esc(place(id) ? tx(place(id).name) : revs[id].name || '') + '</b></div>' + reviewHtml(id); }).join('');
-  var list = Object.keys(visits).filter(function (id) { return place(id); }).sort(function (a, b) { return visits[b].date < visits[a].date ? -1 : 1; });
+  var list = Object.keys(visits).filter(function (id) { return visits[id] && place(id); }).sort(function (a, b) { return visits[b].date < visits[a].date ? -1 : 1; });
   html += '<div class="section"><h3>' + esc(t('historyH')) + '</h3>' + (list.length ? '<div class="vlist">' + list.map(function (id) {
     var p = place(id), d = new Date(visits[id].date);
-    return '<div class="vitem"><span class="d">' + esc(d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })) + '</span>' +
+    return '<div class="vitem"><span class="d">' + esc(d.toLocaleDateString(locale(), { day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' })) + '</span>' +
       '<button type="button" class="open" data-open="' + esc(id) + '" style="border:0;background:transparent;text-align:start;padding:0;cursor:pointer;color:inherit;font-weight:600">' + esc(tx(p.name)) + '</button>' +
       '<button type="button" class="tool" style="width:auto;padding:0 8px" data-unvisit="' + esc(id) + '">' + esc(t('undo')) + '</button></div>' + reviewHtml(id);
   }).join('') + '</div>' : '<p class="where">' + esc(t('noVisits')) + '</p>') + rated + '</div><p class="where">' + esc(t('memNote')) + '</p>';
@@ -3752,7 +3753,8 @@ function stopTrip() {
 function onTripPos(pos) {
   var p = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy || 999, at: pos.timestamp || Date.now() };
   myPos = p; trip.fix = true;
-  if (trip.metro && p.acc < 50) { trip.metro = null; toast(t('metroExit')); }
+  // A good position at the entrance or on a tram is no way out: only the first one after a silence underground is.
+  if (trip.metro && p.acc < 50) { if (p.at - (trip.metro.seen || trip.metro.t0) > 9e4) { trip.metro = null; toast(t('metroExit')); } else trip.metro.seen = p.at; }
   // Count distance only from good fixes and real moves (ignore GPS jitter and jumps). After a gap (screen off, a tunnel)
   // a longer move still counts if it fits walking speed (under 3 m/s); a ride on a tram, ferry or car does not.
   if (trip.last && p.acc <= 30) { var dm = haversineKm(trip.last, p) * 1000, secs = (p.at - (trip.last.at || p.at)) / 1000; if (dm >= 5 && (dm < 200 || dm <= secs * 3)) trip.meters += dm; }
@@ -3952,6 +3954,7 @@ function bindInfo(p) {
   var opened = false;
   $('place-more').addEventListener('toggle', function () {
     if (opened) return; opened = true;
+    var linkBox = $('more-links'), box = $('more-text');   // of this card: another place may be open when the answer comes
     loadInfo().then(function (all) {
       var x = all[p.id] || {}, w = x.w || {}, l = w[lang] ? lang : w.en && lang !== 'tr' ? 'en' : w.tr ? 'tr' : w.en ? 'en' : null, links = '';
       var a = function (href, txt) { return '<a class="btn ghost small" target="_blank" rel="noopener" href="' + esc(href) + '">' + esc(txt) + '</a>'; };
@@ -3959,13 +3962,12 @@ function bindInfo(p) {
       var page = l ? 'https://' + l + '.wikipedia.org/wiki/' + encodeURIComponent(w[l].replace(/ /g, '_')) : null;
       if (page) links += a(page, t('inWiki'));
       links += a('https://www.google.com/search?q=' + encodeURIComponent(tx(p.name) + ' İstanbul'), t('inSearch'));
-      if (!$('more-links')) return;
-      $('more-links').innerHTML = links;
+      linkBox.innerHTML = links;
       if (!l) return;
-      if (!navigator.onLine) { $('more-text').innerHTML = '<p class="where">' + esc(t('inNet')) + '</p>'; return; }
+      if (!navigator.onLine) { box.innerHTML = '<p class="where">' + esc(t('inNet')) + '</p>'; return; }
       var key = l + w[l];
       (wikiMemo[key] = wikiMemo[key] || fetch('https://' + l + '.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(w[l].replace(/ /g, '_'))).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }))
-        .then(function (d) { var box = $('more-text'); if (box && d.extract) box.innerHTML = '<p lang="' + l + '" dir="auto">' + esc(d.extract) + '</p><p class="where">' + esc(t('inCredit')) + '</p>'; },
+        .then(function (d) { if (d.extract) box.innerHTML = '<p lang="' + l + '" dir="auto">' + esc(d.extract) + '</p><p class="where">' + esc(t('inCredit')) + '</p>'; },
           function () { delete wikiMemo[key]; });
     });
   });
@@ -4194,6 +4196,7 @@ function needAi(then, no) { if (aiWho()) then(); else askAiWho(then, no); }
 function askAiWho(then, no) {
   if (document.querySelector('dialog.aiwho')) { if (no) no(); return; }
   var d = document.createElement('dialog'), done = false;
+  if (!d.showModal) { aiKept = 'cf'; if (then) then(); return; }   // iPhones before iOS 15.4 cannot ask: the choice that gives Google nothing
   d.className = 'aiwho'; d.setAttribute('aria-labelledby', 'aiwho-h');
   d.innerHTML = '<h2 id="aiwho-h">' + esc(t('aiWhoH')) + '</h2><p><b>Google Gemini:</b> ' + esc(t('aiWhoG')) + '</p><p><b>Cloudflare:</b> ' + esc(t('aiWhoC')) + '</p>' +
     '<div class="aiwho-b"><button type="button" class="btn ghost" data-who="g">' + esc(t('aiYesG')) + '</button><button type="button" class="btn ghost" data-who="cf">' + esc(t('aiYesC')) + '</button></div>' +
@@ -4775,10 +4778,11 @@ function calc() {
   $('km-val').textContent = km; $('wait-val').textContent = wait;
   var taxi = Math.max(f.taxi.min, f.taxi.start + km * f.taxi.perKm + (wait / 60) * f.taxi.perHourWait);
   var car = km * (f.car.litersPer100km / 100) * fuel;
-  $('results').innerHTML =
+  var ends = [pointFor($('from').value), pointFor($('to').value)], boat = ends.some(function (p) { return p && onIsland(p); });   // no road to the islands, no cars on them
+  $('results').innerHTML = (boat ? '' :
     '<div class="result main"><strong>' + esc(t('taxi')) + '</strong><span class="amt">≈ ' + money(taxi) + '</span><span class="how">' +
       esc(t('taxiHow', { s: num(f.taxi.start, 2), k: num(f.taxi.perKm, 2), w: num(f.taxi.perHourWait, 2), m: num(f.taxi.min) })) + '</span></div>' +
-    '<div class="result"><strong>' + esc(t('car')) + '</strong><span class="amt">≈ ' + money(car) + '</span><span class="how">' + esc(t('carHow', { l: f.car.litersPer100km })) + '</span></div>' +
+    '<div class="result"><strong>' + esc(t('car')) + '</strong><span class="amt">≈ ' + money(car) + '</span><span class="how">' + esc(t('carHow', { l: f.car.litersPer100km })) + '</span></div>') +
     '<div class="result"><strong>' + esc(t('transit')) + '</strong>' +
       (f.transit ? '<span class="amt">' + num(f.transit.fullFare, 2) + ' TL <span style="font-size:13px">' + esc(t('perRide')) + '</span></span>'
                  : '<span class="amt" style="font-size:15px">' + esc(t('transitAmt')) + '</span>') +
@@ -4872,7 +4876,7 @@ function onThemeChange() {
 // ---------- Reports ----------
 // Where the phone's storage is full or blocked, the waiting reports are kept in memory: they still go out while the app is open.
 var reportsMem = null;
-function readReports() { if (reportsMem) return reportsMem; try { return JSON.parse(localStorage.getItem('rota-reports') || '[]'); } catch (e) { return []; } }
+function readReports() { if (reportsMem) return reportsMem; try { return JSON.parse(localStorage.getItem('rota-reports')).filter(Boolean); } catch (e) { return []; } }
 function keepReports(list) { try { localStorage.setItem('rota-reports', JSON.stringify(list)); reportsMem = null; } catch (e) { reportsMem = list; } }
 var REPORT_QUEUE = 20;
 function saveReport(text, contact) {
@@ -4974,14 +4978,17 @@ function renderText() {
   renderRoutes(); renderExplore(); renderPlan(); renderTrip(); renderMemories(); renderHelp(); renderAssistant(); renderRail(); renderAir(); renderTransportOptions(); calc(); renderMarkets(); renderSettings(); renderMapStatus();
   if (!$('view-yer').hidden) showView(currentTab);
 }
+var langWant = '';
 function setLang(l) {
+  langWant = l;
   // Extra languages are loaded first; if that fails (e.g. offline before the first visit), keep the current one.
   loadLang(l).then(function () {
+    if (langWant !== l) return;   // another one was picked while this one was loading
     lang = l;
     try { localStorage.setItem('rota-lang', l); } catch (e) {}
     renderText();
     if (map) resetMap();   // map labels follow the chosen language
-  }, function () { $('lang-sel').value = lang; toast(UI.loadError[lang] || UI.loadError.en); });
+  }, function () { if (langWant !== l) return; $('lang-sel').value = lang; toast(UI.loadError[lang] || UI.loadError.en); });
 }
 function updateOnline() { if (navigator.onLine) licEnforce(); $('offline').hidden = navigator.onLine; if (navigator.onLine && mapFails) { mapFails = 0; resetMap(); } renderMapStatus(); renderAssistant(); sendReports(); sendUse(); }
 
@@ -5041,7 +5048,14 @@ function bind() {
   $('trip-panel').addEventListener('change', onTripChange);
   $('nearby').addEventListener('click', onNearbyClick);
   // Last moment before the phone may close the app: keep where the trip stands.
-  document.addEventListener('visibilitychange', function () { if (document.hidden) saveTrip(); else keepAwake(); });
+  var seenDay = istNow().toDateString();
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { saveTrip(); return; }
+    keepAwake();
+    var day = istNow().toDateString(), next = day !== seenDay;   // left open overnight: "today" is another day now
+    if (next) { seenDay = day; renderMarkets(); renderExplore(); }
+    if (next || plan.start === 'now') renderPlan();
+  });
   window.addEventListener('pagehide', saveTrip);
   Array.prototype.forEach.call(document.querySelectorAll('[data-start]'), function (b) {
     b.addEventListener('click', function () { plan.start = b.getAttribute('data-start'); planChanged(); });
@@ -5124,7 +5138,7 @@ function startRest(firstOpen, deep, deepRoute, tour) {
   loadFerry();
   if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.addEventListener('voiceschanged', loadVoices); }
   // Map first: open it right away (from the saved offline copy when the phone has one).
-  loadSavedMap().then(licEnforce).then(mapWhenSeen, mapWhenSeen);
+  loadSavedMap().then(function () { licEnforce(); }).then(mapWhenSeen, mapWhenSeen);   // the map does not wait for the licence answer
   window.addEventListener('hashchange', renderPaywall);
   setInterval(function () { renderPaywall(); if (mapFile && !licOk()) licEnforce(); }, 60000);   // a plan that ends while the app is open
   if (plan.stops.length) savePlan();   // a plan from an older version, or for a day gone by, gets its date
