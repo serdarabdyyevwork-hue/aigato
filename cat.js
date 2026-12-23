@@ -1177,7 +1177,7 @@
     // Arrived: the stories go on about the next stop of the plan.
     if (haversineKm(p, place(tour.id)) < 0.08) {
       var next = plan.stops.filter(function (id) { return id !== tour.id && !isVisited(id); })[0];
-      if (next) { tour.mode = chosenWay(place(tour.id), place(next)).mode; tour.id = next; tour.last = Date.now(); }
+      if (next) { tour.mode = forNow(function () { return chosenWay(place(tour.id), place(next)); }).mode; tour.id = next; tour.last = Date.now(); }
     }
     if (Date.now() - tour.last < 40000) return;
     var mode = guide && guide.id === tour.id ? guide.way.mode : tour.mode, ride = mode && mode !== 'walk' ? mode : null, tip = ride && RIDE_TIP[ride];
@@ -1421,7 +1421,7 @@
     }
     function saveReview(id, r) {
       var o = S.reviews[id] = S.reviews[id] || {}, first = !o.stars;
-      o.stars = r.stars; if (r.photo) o.photo = r.photo; o.at = new Date().toISOString();
+      o.stars = r.stars; if (r.photo) o.photo = r.photo; if (r.text) o.text = r.text; if (r.name) o.name = r.name; o.at = new Date().toISOString();
       if (first) { S.coins += 1; drawBasket(); say('thanks_rating'); mood0('joy', 2500); }
       save(); if (typeof renderMemories === 'function') renderMemories();
     }
@@ -1459,7 +1459,7 @@
     // Only what is inside .k-all changes: the touch listeners and its label stay.
     pick: function (id) { prefs.breed = id; savePrefs(); if (!box) return; var d = document.createElement('div'); d.innerHTML = draw(breed()); box.querySelector('.k-all').innerHTML = d.querySelector('.k-all').innerHTML;
       var hi = line('hello_' + breed()); if (hi && prefs.on) { show(hi); playLine(hi); keepLines(); } },
-    prefs: prefs, relabel: relabel, place: function () { if (box) settle(); }, packRow: packRow, review: function (id) { return game.review(id); }, saveReview: function (id, r) { game.saveReview(id, r); }, basket: function () { game.basket(); },
+    prefs: prefs, relabel: relabel, place: function () { if (box) settle(); }, packRow: packRow, review: function (id) { return game.review(id); }, reviews: function () { return game.state.reviews; }, saveReview: function (id, r) { game.saveReview(id, r); }, basket: function () { game.basket(); },
     toggle: function (k, v) { prefs[k] = v; savePrefs(); if (k === 'sound' && !v) { hush(); purr(false); rest(); } if (k === 'on' && !v && !panel.hidden) close(); settle(); },
     _: { ready: function () { return !!LINES; }, moods: MOODS, pack: pack, chatter: chatter, save: keepLines, act: act, temper: function (id) { return TEMPER[id]; }, hop: hop, mew: mew, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }
   };

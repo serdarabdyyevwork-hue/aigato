@@ -969,6 +969,73 @@ test('YENI renk karşıtlığı: metin 4,5, çerçeve ve simge 3 katından az de
   assert.deepEqual(bad, []);
 });
 
+// ---- Directions at odd hours and places. The app's clock is set, the data is the real one.
+const clockAt = (iso) => `istNow = () => new Date('${iso}'); wayMemo = {}; transitMemo = {}; plan = { stops: [], start: 'tomorrow', modes: {} }; myPos = null; dirOpen = false;`;
+const listFor = `const listFor = (from, to) => { dirFrom = from; dirOpen = false; openDirections(to, from); return [...document.querySelectorAll('#dir-result [data-way]')].map((b) => ({ way: b.dataset.way, on: b.getAttribute('aria-pressed') === 'true', text: b.textContent.replace(/[\u2066-\u2069]/g, '') })); };`;
+
+test('YOL gece: kapalı hat önerilmez, seçilen yol o saatte gerçekten var', async () => {
+  await open(BASE + '?lang=tr#rotalar'); await js('await Promise.all([loadRail(), loadTransit(), loadFerry(), loadAir()])');
+  const r = await js(`${clockAt('2026-12-23T00:40:00')} ${listFor}
+    const P = DATA.places.filter((p) => sight(p) && p.district !== 'Adalar').map((p) => p.id), bad = []; let n = 0;
+    for (let i = 0; i < P.length; i += 6) for (let j = (i * 5) % 23; j < P.length; j += 23) { if (i === j) continue; n++; const on = listFor(P[i], P[j]).find((x) => x.on); if (!on || on.text.includes(t('wLate'))) bad.push(P[i] + '>' + P[j] + ' ' + (on ? on.way : 'yok')); }
+    return { n, bad };`);
+  assert.ok(r.n > 80, 'az çift: ' + r.n); assert.deepEqual(r.bad, []);
+  // Going back to the hotel at 01:30: the same rule.
+  const h = await js(`${clockAt('2026-12-23T01:30:00')} ${listFor} const p = place('pera-palace-hotel'); prefs.hotel = { id: p.id, name: 'Pera', lat: p.lat, lng: p.lng };
+    const out = ['taksim', 'sultanahmet', 'ortakoy', 'kapalicarsi'].filter((x) => place(x)).map((x) => listFor(x, p.id).find((y) => y.on)); delete prefs.hotel; return out.filter((x) => !x || x.text.includes(t('wLate'))).length;`);
+  assert.equal(h, 0);
+});
+
+test('YOL bugünün tarifesi: "şimdi" yol tarifi yarınki planın gününü değil bugünü kullanır', async () => {
+  // A Sunday: line 143 does not run. The plan's start is still "tomorrow" (a Monday).
+  const r = await js(`${clockAt('2026-12-20T14:00:00')} ${listFor} const l = listFor('kucukcekmece-golu', 'yerebatan'); return { n: l.length, bus143: l.filter((x) => /(^|\\D)143(\\D|$)/.test(x.text)).length, plan: serviceDay() }`);
+  assert.ok(r.n > 2); assert.equal(r.bus143, 0, 'pazar günü çalışmayan 143 önerildi'); assert.equal(r.plan, 'w', 'planın günü değişmemeli');
+});
+
+test('YOL ada: adada duran kişiye taksi değil yürüme ve vapur gösterilir', async () => {
+  const r = await js(`${clockAt('2026-12-22T13:00:00')} const me = { lat: 40.8738, lng: 29.1262 }; return { on: wayOptions(me, place('yorukali')).map((o) => o.mode), off: wayOptions(me, place('sultanahmet')).map((o) => o.mode), shore: onIsland({ lat: 40.9195, lng: 29.133 }) }`);
+  assert.ok(r.on.includes('walk') && !r.on.includes('taxi'), r.on.join()); assert.deepEqual(r.off, ['ferry']); assert.equal(r.shore, false, 'Maltepe kıyısı ada sayıldı');
+});
+
+test('YOL köprü: karşı yakaya taksi yolu köprüden veya tünelden hesaplanır', async () => {
+  const r = await js(`${clockAt('2026-12-22T13:00:00')} const x = (a, b) => { const o = wayOptions(place(a), place(b)).find((y) => y.mode === 'taxi'); return [o.km, o.price]; }; $('from').value = 'eminonu'; $('to').value = 'kizkulesi'; setDistanceFromSelection(); return { far: x('eminonu', 'kizkulesi'), same: x('sultanahmet', 'taksim'), hav: haversineKm(place('sultanahmet'), place('taksim')), slider: +$('km').value }`);
+  assert.ok(r.far[0] >= 9 && r.far[1] >= 500, 'Eminönü - Kız Kulesi: ' + r.far.join(' km, ')); assert.ok(r.slider >= 9, 'taksi hesabı: ' + r.slider + ' km');
+  assert.ok(Math.abs(r.same[0] - r.hav * 1.35) < 0.6, 'aynı yakada yol değişmemeli');
+});
+
+test('YOL vapur saatleri iskele çiftinin tüm seferlerinden, gece yarısından sonra otobüs dünkü tarifeden', async () => {
+  const r = await js(`${clockAt('2026-12-22T13:00:00')} const o = ferryWay(place('eminonu'), place('buyukada')); const l = TRANSIT.lines.find((x) => x.kind === 'b' && x.no === '34BZ' && x.times.w[2] > 1500);
+    return { note: wayNote(o).replace(/[\\u2066-\\u2069]/g, ''), first: l ? busTimes({ l, k1: 0, k2: 4, km: 5 }, 30, 'w')[0] : -1 }`);
+  assert.match(r.note, /06:50/); assert.match(r.note, /23:00/);
+  assert.ok(r.first >= 30 && r.first < 120, '34BZ 00:30 sonrası ilk sefer: ' + r.first);
+});
+
+test('YOL minibüs uyarısı yalnız gece, "toplu taşıma" karma yolu da seçer, halka tramvay durakları doğru', async () => {
+  const r = await js(`${clockAt('2026-12-22T13:00:00')} const P = DATA.places.filter((p) => sight(p) && p.district !== 'Adalar'), out = { cards: 0, warned: 0 };
+    for (let i = 0; i < P.length; i += 4) for (let j = (i * 3) % 13; j < P.length; j += 13) { if (i === j) continue; const o = wayOptions(P[i], P[j]);
+      const m = o.find((x) => x.mode === 'mini'); if (m) { out.cards++; if (wayPlan(m, P[i], P[j], 780).rides.some((z) => z.bus && z.bus.l.kind !== 'b' && z.late)) out.warned++; }
+      const mx = o.find((x) => x.mode === 'mix'), best = o.filter((x) => /^(rail|bus|mini|ferry|air)$/.test(x.mode)).sort((x, y) => x.min - y.min)[0];
+      if (!out.mix && mx && best && o[0].mode !== 'walk' && mx.min < best.min - 5) { plan.stops = [P[i].id, P[j].id]; out.mix = planBy('pt'); plan.stops = []; plan.modes = {}; } }
+    const K = DATA.places.filter((p) => p.district === 'Kadıköy');
+    for (const x of K) for (const y of K) { if (x === y || out.loop) continue; const o = wayOptions(x, y).find((z) => z.mode === 'rail'), s = o && o.rail.steps.find((z) => z.ride && z.line === 'T3'); if (!s) continue; const N = railLine('T3').stations.length, n = (s.to - s.from + N) % N; if (n > 1) out.loop = [n, wayPlanHtml(o, x, y, 780, 'a', 'b').replace(/[\\u2066-\\u2069]/g, '').includes(t('railStopsN', { n, min: Math.max(1, Math.round(s.min)) }).replace(/[\\u2066-\\u2069]/g, ''))]; }
+    return out`);
+  assert.ok(r.cards > 5); assert.equal(r.warned, 0, r.warned + '/' + r.cards + ' minibüs öğlen "çalışmayabilir" diyor');
+  assert.equal(r.mix, 'mix'); assert.ok(r.loop && r.loop[1], 'halka tramvay: ' + JSON.stringify(r.loop));
+});
+
+test('YOL geç gelen konum hatası açık listeyi silmez; U dönüşü söylenir', async () => {
+  const r = await js(`${clockAt('2026-12-22T13:00:00')} let fail; const geo = navigator.geolocation.getCurrentPosition; navigator.geolocation.getCurrentPosition = (ok, no) => { fail = no; };
+    openDirections('topkapi', 'me'); const s = document.getElementById('dir-from'); s.value = 'taksim'; s.dispatchEvent(new Event('change')); const n = document.querySelectorAll('#dir-result [data-way]').length; fail({ code: 3 }); navigator.geolocation.getCurrentPosition = geo;
+    return { n, after: document.querySelectorAll('#dir-result [data-way]').length, turn: carTurn(9), said: !!UI['wt_' + carTurn(9)] && carTurn(9) !== 'straight' }`);
+  assert.ok(r.n > 2); assert.equal(r.after, r.n); assert.equal(r.said, true, r.turn);
+});
+
+test('YOL puan ve yorum: gezilmedi denen yerin puanı da anılarda görünür', async () => {
+  const r = await js(`visits = {}; saveVisits(); openPlace('galata'); document.getElementById('rate-here').click(); document.querySelector('[data-rstar="4"]').click(); document.getElementById('rate-text').value = 'Merdiven çok <b>dik</b>'; document.getElementById('rate-save').click();
+    location.hash = '#anilar'; show(); renderMemories(); const v = document.getElementById('view-anilar'); return { name: v.textContent.includes(tx(place('galata').name)), text: v.textContent.includes('Merdiven çok <b>dik</b>'), html: v.innerHTML.includes('<b>dik</b>') }`);
+  assert.deepEqual(r, { name: true, text: true, html: false });
+});
+
 let failed = 0;
 try {
   for (const [name, fn] of tests) {
