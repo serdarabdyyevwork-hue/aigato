@@ -119,7 +119,7 @@
       },
       {
         "q": "Où vont ma position et mes données ?",
-        "a": "Vos réglages, votre plan, les lieux visités et vos badges restent uniquement sur votre téléphone. Votre position est utilisée sur votre téléphone. Le serveur reçoit seulement les questions posées au chat, les textes que vous traduisez, les signalements et avis que vous envoyez, et l'adresse de la notification du matin si vous activez les notifications."
+        "a": "Vos réglages, votre plan, les lieux visités et vos badges sont enregistrés uniquement sur votre téléphone. Votre position est utilisée sur votre téléphone ; elle n'est envoyée au serveur, de façon approximative, que si vous choisissez de la partager avec le chat. Le serveur reçoit aussi d'autres données, par exemple les questions posées au chat, les textes que vous faites traduire ou lire à voix haute, et les signalements et avis que vous envoyez. La liste complète est sur la page de confidentialité."
       }
     ]
   },

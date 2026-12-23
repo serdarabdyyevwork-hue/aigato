@@ -119,7 +119,7 @@
       },
       {
         "q": "Where do my location and data go?",
-        "a": "Your settings, plan, visited places and badges stay only on your phone. Your location is used on your phone. The server receives only the questions you ask the cat, the text you translate, the reports and reviews you send, and the morning-notification address if you turn notifications on."
+        "a": "Your settings, plan, visited places and badges are stored only on your phone. Your location is used on your phone; it goes to the server, rounded, only if you choose to share it with the cat. Other things go to the server too, such as the questions you ask the cat, text you translate or have read aloud, and the reports and reviews you send. The privacy page has the full list."
       }
     ]
   },

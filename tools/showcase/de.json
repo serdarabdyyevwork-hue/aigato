@@ -119,7 +119,7 @@
       },
       {
         "q": "Wohin gehen mein Standort und meine Daten?",
-        "a": "Deine Einstellungen, dein Plan, besuchte Orte und Abzeichen bleiben nur auf deinem Handy. Dein Standort wird auf dem Handy verwendet. Der Server erhält nur die Fragen an die Katze, die Texte, die du übersetzt, die Meldungen und Bewertungen, die du sendest, und die Adresse für die Morgenbenachrichtigung, wenn du Benachrichtigungen einschaltest."
+        "a": "Deine Einstellungen, dein Plan, besuchte Orte und Abzeichen werden nur auf deinem Handy gespeichert. Dein Standort wird auf dem Handy verwendet; an den Server geht er nur ungefähr und nur, wenn du ihn mit der Katze teilst. Der Server erhält auch andere Daten, zum Beispiel deine Fragen an die Katze, Texte, die du übersetzen oder vorlesen lässt, und die Meldungen und Bewertungen, die du sendest. Die vollständige Liste steht auf der Datenschutzseite."
       }
     ]
   },

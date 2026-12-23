@@ -119,7 +119,7 @@
       },
       {
         "q": "Konumum ve bilgilerim nereye gidiyor?",
-        "a": "Ayarların, planın, gezdiğin yerler ve rozetlerin yalnızca kendi telefonunda saklanır. Konumun telefonunda kullanılır. Sunucuya yalnızca kediye sorduğun sorular, çeviri metinleri, gönderdiğin hata bildirimleri ve yorumlar, bir de bildirimleri açarsan sabah bildirimi adresi gider."
+        "a": "Ayarların, planın, gezdiğin yerler ve rozetlerin yalnızca kendi telefonunda saklanır. Konumun telefonunda kullanılır; sunucuya yalnızca kediyle paylaşmayı açarsan, yaklaşık olarak gider. Sunucuya başka bilgiler de gider: örneğin kediye sorduğun sorular, çevrilen veya sesli okunan metinler, gönderdiğin bildirimler ve yorumlar. Tam liste gizlilik sayfasında."
       }
     ]
   },

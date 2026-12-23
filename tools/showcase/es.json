@@ -119,7 +119,7 @@
       },
       {
         "q": "¿Adónde van mi ubicación y mis datos?",
-        "a": "Tus ajustes, tu plan, los lugares visitados y tus insignias se quedan solo en tu teléfono. Tu ubicación se usa en tu teléfono. El servidor recibe únicamente las preguntas que haces al gato, los textos que traduces, los avisos y reseñas que envías y la dirección de la notificación matinal si activas las notificaciones."
+        "a": "Tus ajustes, tu plan, los lugares visitados y tus insignias se guardan solo en tu teléfono. Tu ubicación se usa en tu teléfono; solo llega al servidor, de forma aproximada, si decides compartirla con el gato. El servidor recibe también otros datos, por ejemplo las preguntas que haces al gato, los textos que traduces o escuchas en voz alta y los avisos y reseñas que envías. La lista completa está en la página de privacidad."
       }
     ]
   },
