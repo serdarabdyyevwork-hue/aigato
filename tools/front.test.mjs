@@ -844,6 +844,24 @@ test('tanıtım sayfası: hareketi azalt açıkken kedi durur', async () => {
     assert.equal(await js('return document.querySelector(".kat").className'), a);
   } finally { await page('Emulation.setEmulatedMedia', { features: [] }); }
 });
+// The page is plain HTML with no code of its own, so this checks it against the app: button names, map size, offline list.
+test('SSS sayfası: Ayarlar\'dan açılır, düğme adları uygulamayla aynı', async () => {
+  await open(BASE + '?lang=tr#ayarlar');
+  const link = 'document.getElementById("faq-link")';
+  assert.deepEqual(await js(`return [${link}.textContent, ${link}.getAttribute('href')]`), ['Sık sorulan sorular', 'sss.html']);
+  assert.ok((await js('return (await fetch("sw.js")).text()')).includes("'sss.html',"), 'internetsiz listede yok');
+  const names = {};
+  for (const l of ['tr', 'en']) names[l] = await js(`return ['reportPlace', 'reportH', 'reportSend', 'reportWant', 'wBus', 'checkedOn'].map((k) => UI[k].${l}.replace(':', '')).concat(MAP_MB + ' MB')`);
+  await js('setLang("de")'); await until(`${link}.textContent === 'Häufige Fragen (Englisch)'`);
+  assert.equal(await js(`return ${link}.getAttribute('href')`), 'sss.html#en');
+  await js('setLang("tr")');
+  await openStatic(BASE + 'sss.html');
+  for (const l of ['tr', 'en']) {
+    const s = await js(`const e = document.getElementById('${l}'); return { q: e.querySelectorAll('h2').length, text: e.textContent, privacy: !!e.querySelector('a[href^="gizlilik.html"]') }`);
+    assert.equal(s.q, 12, l); assert.ok(s.privacy, l + ': gizlilik bağlantısı yok');
+    for (const n of names[l]) assert.ok(s.text.includes(n), l + ': ' + n);
+  }
+});
 test('tanıtım sayfası: JS kapalıyken metin okunur', async () => {
   await page('Emulation.setScriptExecutionDisabled', { value: true });
   try {

@@ -576,6 +576,7 @@
   "installed": "The app is installed.",
   "reportH": "Report a mistake or send feedback",
   "privacyLink": "Privacy: what data goes where",
+  "faqLink": "FAQ",
   "reportLabel": "What is missing or wrong? Ideas are welcome too. (e.g. \"This market is on Thursdays\")",
   "reportSend": "Save",
   "reportCopy": "Copy",
@@ -588,7 +589,7 @@
   "reportWant": "I would like an answer",
   "reportContact": "Email, WhatsApp or Telegram. Used only to answer you, kept for 90 days at most.",
   "reportDropped": "At most 20 reports can wait on this phone. The oldest one was removed.",
-  "about": "Info checked on {d}. Map data: © OpenStreetMap contributors, Protomaps.",
+  "about": "Info last updated on {d}. Map data: © OpenStreetMap contributors, Protomaps.",
   "loadError": "Could not load the city info. Check your connection and reload."
  },
  "content": [

@@ -657,6 +657,7 @@ var UI = {
   installed: { tr: 'Uygulama telefonda yüklü.', en: 'The app is installed.' },
   reportH: { tr: 'Hata bildir ya da fikrini yaz', en: 'Report a mistake or send feedback' },
   privacyLink: { tr: 'Gizlilik: hangi bilgi nereye gider', en: 'Privacy: what data goes where' },
+  faqLink: { tr: 'Sık sorulan sorular', en: 'FAQ' },
   reportLabel: { tr: 'Ne eksik ya da yanlış? Fikrini de yazabilirsin. (örnek: "Kirazlı pazarı perşembe kuruluyor")', en: 'What is missing or wrong? Ideas are welcome too. (e.g. "This market is on Thursdays")' },
   reportSend: { tr: 'Kaydet', en: 'Save' },
   reportCopy: { tr: 'Kopyala', en: 'Copy' },
@@ -669,7 +670,7 @@ var UI = {
   reportWant: { tr: 'Cevap istiyorum', en: 'I would like an answer' },
   reportContact: { tr: 'E-posta, WhatsApp veya Telegram. Yalnızca sana cevap vermek için kullanılır, en fazla 90 gün saklanır.', en: 'Email, WhatsApp or Telegram. Used only to answer you, kept for 90 days at most.' },
   reportDropped: { tr: 'Bu telefonda en fazla 20 bildirim bekleyebilir. En eskisi silindi.', en: 'At most 20 reports can wait on this phone. The oldest one was removed.' },
-  about: { tr: 'Bilgiler {d} tarihinde kontrol edildi. Harita verisi: © OpenStreetMap katkıcıları, Protomaps.', en: 'Info checked on {d}. Map data: © OpenStreetMap contributors, Protomaps.' },
+  about: { tr: 'Bilgiler en son {d} tarihinde güncellendi. Harita verisi: © OpenStreetMap katkıcıları, Protomaps.', en: 'Info last updated on {d}. Map data: © OpenStreetMap contributors, Protomaps.' },
   loadError: { tr: 'Şehir bilgileri yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.', en: 'Could not load the city info. Check your connection and reload.' }
 };
 // Weekday names: built in for Turkish and English, from the phone's own calendar for the other languages.
@@ -4768,7 +4769,7 @@ function renderText() {
   $('t-push-h').textContent = t('pushH'); renderPush(); pushTexts();
   $('t-package').textContent = t('package'); $('t-package-name').textContent = t('packageName'); $('t-package-note').textContent = t('packageNote');
   $('t-install-h').textContent = t('installH'); $('install').textContent = t('install');
-  $('t-report-h').textContent = t('reportH'); $('privacy-link').textContent = t('privacyLink'); $('privacy-link').href = 'gizlilik.html' + (lang === 'tr' ? '' : '#' + lang); $('t-report-label').textContent = t('reportLabel');
+  $('t-report-h').textContent = t('reportH'); $('privacy-link').textContent = t('privacyLink'); $('privacy-link').href = 'gizlilik.html' + (lang === 'tr' ? '' : '#' + lang); $('faq-link').textContent = t('faqLink'); $('faq-link').href = 'sss.html' + (lang === 'tr' ? '' : '#en'); $('t-report-label').textContent = t('reportLabel');
   $('report-hint').textContent = t('reportHint'); $('t-report-want').textContent = t('reportWant'); $('t-report-contact').textContent = t('reportContact');
   $('t-report-send').textContent = t('reportSend'); $('report-copy').textContent = t('reportCopy');
   $('lang-sel').value = lang;
