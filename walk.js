@@ -224,7 +224,9 @@
     r.path.forEach(function (p) { pts.push([g.x[p[0]], g.y[p[0]]]); names.push(p[1][2].name); st.push(p[1][2].stairs); if (p[1][2].stairs) stairs += p[1][1] * mpu; len += p[1][1]; });
     for (var i = 1; i < pts.length; i++) {
       var d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]), cur = steps[steps.length - 1];
-      if (!cur || (names[i] && names[i] !== cur.name) || (st[i] && !cur.stairs && d * mpu > 4)) steps.push({ name: names[i], m: 0, turn: steps.length ? turn(pts, i - 1) : '', i: i - 1, stairs: st[i] });
+      // Off a named street into one without a name: said only when the way turns there.
+      var off = cur && cur.name && !names[i] && turn(pts, i - 1) !== 'straight';
+      if (!cur || off || (names[i] && names[i] !== cur.name) || (st[i] && !cur.stairs && d * mpu > 4)) steps.push({ name: names[i], m: 0, turn: steps.length ? turn(pts, i - 1) : '', i: i - 1, stairs: st[i] });
       steps[steps.length - 1].m += d * mpu;
     }
     // Very short pieces belong to the street before them.
@@ -270,6 +272,6 @@
     var i = r * E.w + c, u = x - c, w = y - r, d = E.d;
     return ((d[i] * (1 - u) + d[i + 1] * u) * (1 - w) + (d[i + E.w] * (1 - u) + d[i + E.w + 1] * u) * w) / 2;
   }
-  var api = { route: route, elevAt: elevAt, MAX_KM: MAX_KM };
+  var api = { route: route, elevAt: elevAt, MAX_KM: MAX_KM, _describe: describe };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RotaWalk = api;
 })(typeof self !== 'undefined' ? self : this);

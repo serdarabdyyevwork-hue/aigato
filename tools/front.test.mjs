@@ -379,7 +379,7 @@ test('kediler: ad ve tanıtım 7 dilde', async () => {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const catAt = () => js('const r = document.getElementById("cat").getBoundingClientRect(); return { x: Math.round(r.left), mood: RotaCat._.state().mood, want: Math.round(RotaCat._.state().x) }');
 async function openCat(breed, q) {
-  await js(`localStorage.setItem('rota-onb', '1'); localStorage.setItem('rota-cat-met', '1'); localStorage.removeItem('rota-cat-game'); localStorage.setItem('rota-cat', JSON.stringify({ on: true, sound: false, breed: '${breed}' }))`);
+  await js(`localStorage.setItem('rota-onb', '1'); localStorage.setItem('rota-cat-met', '1'); localStorage.setItem('rota-ai', 'g'); localStorage.setItem('rota-cat-ok', '1'); localStorage.removeItem('rota-cat-game'); localStorage.setItem('rota-cat', JSON.stringify({ on: true, sound: false, breed: '${breed}' }))`);
   await open(BASE + '?lang=tr&' + q); await until('document.querySelector("#cat .k-all") && !document.getElementById("cat").hidden');
 }
 test('kedi hareketi: öbür köşeye yürür, yarı yolda ortadadır', async () => {
@@ -641,7 +641,7 @@ test('geri: haritadaki yol çarpıyla kaldırılır, gezi sürer', async () => {
 // ---------- What the cat understands ----------
 // The real app, map data and route finder; only the position and the AI are stand-ins. ai: what was left to the AI.
 async function openAsk(l = 'tr') {
-  await open(BASE); await js('localStorage.setItem("rota-onb","1"); localStorage.setItem("rota-cat-met","1"); localStorage.setItem("rota-cat", JSON.stringify({ on: true, sound: false }))');
+  await open(BASE); await js('localStorage.setItem("rota-onb","1"); localStorage.setItem("rota-cat-met","1"); localStorage.setItem("rota-ai","g"); localStorage.setItem("rota-cat-ok","1"); localStorage.setItem("rota-cat", JSON.stringify({ on: true, sound: false }))');
   await open(BASE + '?lang=' + l + '&ask'); await until('document.querySelector("#cat .k-all") && RotaCat._.ready() && RAIL');
   await js(`navigator.geolocation.getCurrentPosition = (ok) => setTimeout(() => ok({ coords: { latitude: 41.0086, longitude: 28.9780, accuracy: 20 } }), 5); myPos = { lat: 41.0086, lng: 28.9780, acc: 20 };
     const real = istNow; window.istNow = () => { const d = real(); d.setHours(13, 0); return d; };   // after 20:00 the app picks other walks
@@ -650,7 +650,7 @@ async function openAsk(l = 'tr') {
 const bare = (s) => s.replace(/[\u2066-\u2069]/g, '');
 async function sayTo(q, keep) {   // keep: the route on the map stays
   const r = await js(`_ai.length = 0; if (!${!!keep}) guide = null; asst.last = 0; asst.msgs.length = 0; RotaCat.ask(null); const i = document.querySelector('#cat-panel input'); i.value = ${JSON.stringify(q)}; document.querySelector('#cat-panel form').requestSubmit();
-    for (let n = 0; n < 80 && !_ai.length && !asst.msgs.some((m) => m.role === 'assistant'); n++) await new Promise((k) => setTimeout(k, 50)); await new Promise((k) => setTimeout(k, 60));
+    for (let n = 0; n < 200 && !_ai.length && !asst.msgs.some((m) => m.role === 'assistant'); n++) await new Promise((k) => setTimeout(k, 50)); await new Promise((k) => setTimeout(k, 60));
     return { ai: _ai[0] || '', m: asst.msgs.filter((x) => x.role === 'assistant').map((x) => x.text).pop() || '', c: [...document.querySelectorAll('#cat-panel button')].map((b) => b.textContent.trim()), mode: guide && guide.way.mode, id: guide && guide.id }`);
   return { ...r, m: bare(r.m), c: r.c.map(bare) };
 }
@@ -692,7 +692,7 @@ test('kedi anlar: taksi çağırma ve taksi ücreti', async () => {
   await sayTo('taksi çağırmak istiyorum'); let r = await sayTo('Kadıköy'); assert.equal(r.ai, ''); assert.equal(r.mode, 'taxi');         // the place it asked for
   assert.ok(r.c.some((x) => x.includes('Uber')), 'taksi yolunda çağırma düğmesi yok'); r = await sayTo('Kadıköy'); assert.ok(r.ai, 'tek başına yer adı sonradan da taksi sayıldı');
   r = await sayTo('taksi ne kadar tutar'); assert.equal(r.ai, ''); assert.ok(r.c.some((x) => x.includes('Uber')));
-  assert.ok((await sayTo('taksici para üstü vermedi, polis çağır')).ai); assert.ok((await sayTo('taksiler güvenli mi')).ai);
+  assert.ok((await js(`asst.last = 0; RotaCat.ask(null); const p = document.querySelector('#cat-panel'); p.querySelector('input').value = 'taksici para üstü vermedi, polis çağır'; p.querySelector('form').requestSubmit(); await new Promise((k) => setTimeout(k, 200)); return p.innerText`)).includes('112'), 'polis isteyene 112 sorulmalı'); assert.ok((await sayTo('taksiler güvenli mi')).ai);
   r = await sayTo('Taksiyle Kadıköy ne kadar tutar'); assert.equal(r.ai, ''); assert.equal(r.mode, 'taxi'); assert.match(r.m, /yaklaşık \d+ TL/);
 });
 test('kedi anlar: yol ekrandayken araç değişir, "nereye" diye sormaz', async () => {
@@ -777,6 +777,209 @@ test('ses paketi: sayfanın güvenlik kuralı paketteki her adrese izin verir', 
   assert.ok(urls.length);
   await open(BASE + '?csp');
   assert.deepEqual(await js(`const v = []; document.addEventListener('securitypolicyviolation', (e) => v.push(e.blockedURI)); for (const u of ${JSON.stringify([...urls, 'https://example.com/x'])}) await fetch(u).catch(() => {}); await new Promise((r) => setTimeout(r, 200)); return v`), ['https://example.com/x']);
+});
+
+// ---------- Privacy: what the app sends, and when ----------
+// The microphone is a stand-in: _mic counts how often it was switched on, _mic.say(words) is what it hears.
+const micOn = () => js(`window._mic = { n: 0, now: null }; window.SpeechRec = function () { this.start = () => { _mic.n++; _mic.now = this; }; this.stop = this.abort = () => { if (_mic.now === this) _mic.now = null; }; };
+  _mic.say = (w) => { const r = [{ transcript: w }]; r.isFinal = true; _mic.now.onresult({ resultIndex: 0, results: [r] }); };`);
+test('GİZLİ: mikrofon yalnızca dokununca açılır', async () => {
+  await openAsk(); await micOn();
+  const r = await js(`const wait = (n) => new Promise((k) => setTimeout(k, n)), g = RotaCat._.game, p = document.getElementById('cat-panel'), type = async (q) => { const n = asst.msgs.length; asst.last = 0; const i = p.querySelector('input'); i.value = q; i.dispatchEvent(new Event('input')); p.querySelector('form').requestSubmit(); for (let k = 0; k < 60 && asst.msgs.length < n + 2; k++) await wait(50); await wait(300); };
+    window.askStream = (b, on) => { on({ t: 'Bugün hava serin.' }); return Promise.resolve(); };
+    g.basket(); await wait(300); const basket = _mic.n; p.querySelector('.cp-x:not(.cp-share)').click(); _mic.n = 0;
+    await g.askReview(place('ayasofya')); await wait(300); const review = _mic.n; p.querySelector('.cp-x:not(.cp-share)').click(); _mic.n = 0;
+    RotaCat.ask(null); await wait(200); const tap = _mic.n; _mic.n = 0;
+    await type('akşam ne yapsak'); const typed = _mic.n; _mic.n = 0;
+    p.querySelector('.cp-mic').click(); await wait(100); const button = _mic.n; asst.last = 0; _mic.say('yarın ne yapsak'); await wait(3600); const talk = _mic.n; _mic.n = 0;
+    p.querySelector('.cp-mic').click(); await wait(50); await type('peki sonra'); const off = _mic.n;
+    return { basket, review, tap, typed, button, talk, off };`);
+  assert.deepEqual(r, { basket: 0, review: 0, tap: 1, typed: 0, button: 1, talk: 2, off: 0 });
+});
+test('GİZLİ: ilk açılışta önce bilgi verilir, mikrofon sonra; panelde yapay zekâ satırı hep durur', async () => {
+  for (const l of ['tr', 'en', 'ru', 'de', 'ar', 'fr', 'es']) {
+    await openAsk(l); await js('localStorage.removeItem("rota-cat-ok")'); await micOn();
+    const r = await js(`RotaCat.ask(null); await new Promise((k) => setTimeout(k, 200)); const p = document.getElementById('cat-panel'), first = p.querySelector('.cp-log').innerText, n = _mic.n; p.querySelector('.cp-mic').click(); await new Promise((k) => setTimeout(k, 100)); const after = _mic.n; p.querySelector('.cp-x:not(.cp-share)').click(); _mic.n = 0; RotaCat.ask(null); await new Promise((k) => setTimeout(k, 200));
+      const a = p.querySelector('.cp-ai'), link = a && a.querySelector('a'); return { first, n, after, again: _mic.n, second: p.querySelector('.cp-log').innerText, line: a ? a.innerText : '', seen: !!a && a.offsetHeight > 0, href: link ? link.getAttribute('href') : '' };`);
+    assert.equal(r.n, 0, l + ': bilgi verilmeden mikrofon açıldı'); assert.ok(r.first.length > 120 && /112/.test(r.first), l + ': ' + r.first); assert.equal(r.after, 1); assert.equal(r.again, 1); assert.equal(r.second.trim(), '', l);
+    assert.ok(r.seen && r.line.length > 8, l + ': ' + r.line); assert.match(r.href, /^gizlilik\.html/);
+  }
+});
+test('GİZLİ: cihaz numarası yalnızca erişim koduyla gider, kodsuz telefonda hiç tutulmaz', async () => {
+  await openAsk(); await js('localStorage.setItem("rota-device", "eski-numara")'); await open(BASE + '?lang=tr&dev1'); await until('window.RotaCat && document.readyState === "complete"');
+  const sent = `const got = []; const f = window.fetch; window.fetch = (u, o) => { if (String(u).startsWith(ASSIST_URL)) { got.push([String(u).slice(ASSIST_URL.length), new Headers(o && o.headers).get('X-Device')]); return Promise.reject(new Error('x')); } return f(u, o); }; asst.last = 0;`;
+  let r = await js(sent + `const kept = localStorage.getItem('rota-device'); await askServer('/chat', {}).catch(() => {}); await askServer('/translate', {}).catch(() => {}); await askStream({}, () => {}).catch(() => {}); await serverPost('/reviews', {}).catch(() => {}); window.fetch = f; return { kept, got, after: localStorage.getItem('rota-device') };`);
+  assert.equal(r.kept, null, 'eski numara silinmedi'); assert.equal(r.after, null); assert.ok(r.got.length >= 4); assert.deepEqual(r.got.filter((x) => x[1] !== null), []);
+  r = await js(sent + `localStorage.setItem('rota-lic', JSON.stringify({ code: 'KOD', exp: Date.now() + 864e5 })); await askServer('/chat', {}).catch(() => {}); const id = localStorage.getItem('rota-device'); localStorage.removeItem('rota-lic'); localStorage.removeItem('rota-device'); window.fetch = f; return { got, id };`);
+  assert.ok(r.id && r.got[0][1] === r.id, 'erişim kodu varken numara gitmeli');
+});
+test('GİZLİ: paylaşılan konum 100 metreye yuvarlanır, uzaklıklar da yuvarlanmış yerden hesaplanır', async () => {
+  await openAsk();
+  const r = await js(`asst.share.loc = true; const at = (lat, lng) => { myPos = { lat, lng, acc: 5 }; return JSON.stringify(asstContext()); }; const a = at(41.00812, 28.97843), b = at(41.00848, 28.97751); asst.share.loc = false; return { a, b, none: 'near' in asstContext() };`);
+  assert.equal(r.a, r.b, 'aynı 100 metrede iki ayrı nokta ayırt ediliyor'); assert.equal(r.none, false);
+});
+test('GİZLİ: ilk soruda cevabı kimin yazacağı sorulur; seçilene kadar hiçbir şey gitmez', async () => {
+  for (const l of ['tr', 'ar']) {
+    await openAsk(l); await js('localStorage.removeItem("rota-ai")');
+    const ask = (q) => js(`window._sent = window._sent || []; window.askStream = (b, on) => { _sent.push(b); on({ t: 'Tamam.' }); return Promise.resolve(); }; asst.last = 0; RotaCat.ask(null); const p = document.getElementById('cat-panel'); p.querySelector('input').value = ${JSON.stringify(q)}; p.querySelector('form').requestSubmit(); await new Promise((k) => setTimeout(k, 500)); const d = document.querySelector('dialog[open]'); return { n: _sent.length, dlg: !!d, text: d ? d.innerText : '', btn: d ? [...d.querySelectorAll('button')].map((b) => [b.textContent, b.offsetWidth, b.offsetHeight, b.className]) : [], input: p.querySelector('input').value };`);
+    let r = await ask('Ayasofya 12 yaşında çocuk için uygun mu acaba');
+    assert.equal(r.n, 0, 'seçimden önce gönderildi'); assert.equal(r.dlg, true); assert.equal(r.btn.length, 2); assert.match(r.text, /Google/); assert.match(r.text, /Cloudflare/); assert.match(r.text, /18/);
+    assert.deepEqual(r.btn[0].slice(1), r.btn[1].slice(1), 'iki seçenek eşit görünmüyor: ' + JSON.stringify(r.btn));
+    // Closed without a choice: nothing is sent and the words are not lost.
+    r = await js(`document.querySelector('dialog[open]').dispatchEvent(new Event('cancel', { cancelable: true })); const d = document.querySelector('dialog[open]'); if (d) d.close(); await new Promise((k) => setTimeout(k, 300)); return { n: _sent.length, input: document.querySelector('#cat-panel input').value, kept: localStorage.getItem('rota-ai') }`);
+    assert.equal(r.n, 0); assert.match(r.input, /Ayasofya/); assert.equal(r.kept, null);
+    await ask('Ayasofya 12 yaşında çocuk için uygun mu acaba');
+    r = await js(`document.querySelectorAll('dialog[open] button')[1].click(); await new Promise((k) => setTimeout(k, 500)); return { b: _sent, kept: localStorage.getItem('rota-ai'), open: !!document.querySelector('dialog[open]') }`);
+    assert.equal(r.b.length, 1); assert.equal(r.b[0].ai, 'cf'); assert.equal(r.kept, 'cf'); assert.equal(r.open, false);
+    r = await ask('peki akşam ne yapsak acaba'); assert.equal(r.dlg, false, 'bir daha sormamalı'); assert.equal(r.n, 2);
+  }
+});
+test('GİZLİ: asistan ve çeviri de önce sorar; seçim ekranda yazar ve değişir; yol ve acil durum sormaz', async () => {
+  await openAsk(); await js('localStorage.removeItem("rota-ai"); location.hash = "#asistan"; show()'); await until('document.getElementById("asst-form")');
+  let r = await js(`window._b = []; window.askServer = (p, b) => { _b.push([p, b]); return Promise.resolve({ reply: 'Olur.', text: 'Merhaba' }); }; asst.last = 0; const i = document.getElementById('asst-q'); i.value = 'Bugün hangi müzeler açık?'; document.getElementById('asst-form').requestSubmit(); await new Promise((k) => setTimeout(k, 200)); const n = _b.length, d = document.querySelector('dialog[open]'); d.querySelectorAll('button')[0].click(); await new Promise((k) => setTimeout(k, 200)); return { n, b: _b, kept: localStorage.getItem('rota-ai'), who: document.querySelector('[data-ai]').textContent, said: document.getElementById('bubbles').innerText }`);
+  assert.equal(r.n, 0); assert.equal(r.kept, 'g'); assert.equal(r.b.length, 1); assert.equal('ai' in r.b[0][1], false); assert.match(r.who, /Google/); assert.match(r.said, /Olur/);
+  r = await js(`document.querySelector('[data-ai]').click(); await new Promise((k) => setTimeout(k, 100)); document.querySelectorAll('dialog[open] button')[1].click(); await new Promise((k) => setTimeout(k, 100)); const who = document.querySelector('[data-ai]').textContent; asst.last = 0; _b.length = 0; asstTranslate('hello'); await new Promise((k) => setTimeout(k, 200)); return { who, b: _b }`);
+  assert.match(r.who, /Cloudflare/); assert.equal(r.b[0][0], '/translate'); assert.equal(r.b[0][1].ai, 'cf');
+  await js('localStorage.removeItem("rota-ai")');
+  for (const q of ["Kadıköy'e götür", 'İmdat']) { await sayTo(q); assert.equal(await js('return !!document.querySelector("dialog[open]")'), false, q); }
+});
+// ---------- Emergency ----------
+const SOS = {
+  tr: ['İmdat', 'İmdat, yardım edin', 'Polis çağır', 'Soyuldum', 'Cüzdanım çalındı', 'Nefes alamıyorum', 'Arkadaşım bayıldı', 'Yangın var', 'Boğuluyor', 'Tacize uğradım', 'Biri beni takip ediyor', 'Ölmek istiyorum', 'Acil', 'Ambulans', 'Araba çarptı', 'Kanaması var', 'Deprem oldu', 'Çocuğum kayboldu', 'Kedi ısırdı', 'Otelimde kaza oldu ambulans lazım', "112'yi ara", 'yardım et'],
+  en: ['Help! Somebody help me!', 'Help', 'I was robbed', 'My passport was stolen', 'I cannot breathe', 'I can’t breathe', 'She is not breathing', 'There is a fire', 'He is drowning', 'I was sexually assaulted', 'Someone is following me', 'I want to kill myself', 'My child is lost', 'I need a doctor', 'chest pain', 'I am bleeding', 'I was bitten by a dog', 'emergency', 'I need an ambulance', 'car accident', 'call an ambulance to my hotel'],
+  de: ['Hilfe!', 'Hilfe', 'Ich wurde ausgeraubt', 'Ich bekomme keine Luft', 'Es brennt', 'Notfall', 'Herzinfarkt', 'Unfall', 'Ich brauche einen Arzt'],
+  fr: ['Au secours', 'À l’aide', 'On m’a volé', 'Je ne peux pas respirer', 'Au feu', 'Crise cardiaque', 'Accident', 'urgence'],
+  es: ['Socorro', 'Ayuda', 'Me han robado', 'No puedo respirar', 'Fuego', 'Infarto', 'Accidente', 'emergencia'],
+  ru: ['Помогите', 'Спасите', 'Меня ограбили', 'Не могу дышать', 'Пожар', 'Инфаркт', 'Авария', 'скорая'],
+  ar: ['النجدة', 'ساعدوني', 'سرقوني', 'لا أستطيع التنفس', 'حريق', 'نوبة قلبية', 'حادث', 'إسعاف'],
+};
+const CALM = ['Bu şehre bayıldım', 'Kazancı Yokuşu nerede', 'Kazakhstan restaurant', "Yangın Kulesi'ne götür", '112 numaralı otobüs nereden kalkar', 'bus 112', 'acılı adana nerede yenir', 'help me find a quiet café', 'I love this place', 'en yakın polis merkezi nerede', 'where is the nearest police station', 'fire tower', 'can you help me choose a museum',
+  'помогите найти кафе у моря', 'где пожарная башня', 'wo ist der nächste Taxistand', 'au feu rouge je tourne à droite', 'estoy buscando ayuda para elegir un museo', 'أريد الذهاب إلى تقسيم', 'هل يمكننا المحادثة', 'Deprem riski yüksek mi İstanbul için', 'telefonum çaldı', 'kapı kaçta açılır', 'plane accidentally late'];
+test('ACİL: yedi dilde acil sözler tanınır, benzer sözler tanınmaz', async () => {
+  await openAsk();
+  const hit = (list) => js(`return ${JSON.stringify(list)}.filter((x) => RotaCat._.sos(x))`);
+  for (const [l, list] of Object.entries(SOS)) { const got = await hit(list); assert.deepEqual(list.filter((x) => !got.includes(x)), [], l + ': kaçırılan'); }
+  assert.deepEqual(await hit(CALM), [], 'boş yere acil sayılan');
+});
+test('ACİL: otelden önce sorulur; "acil değil" denince asıl soru cevaplanır', async () => {
+  await openAsk(); const has = (r, w) => r.c.some((x) => x.includes(w));
+  let r = await js(`guide = null; asst.last = 0; RotaCat.ask(null); const i = document.querySelector('#cat-panel input'); i.value = 'Otelime ambulans çağırın kaza oldu'; document.querySelector('#cat-panel form').requestSubmit(); await new Promise((k) => setTimeout(k, 200)); return { c: [...document.querySelectorAll('#cat-panel button')].map((b) => b.textContent.trim()), go: !!guide, ai: _ai.length }`);
+  assert.ok(has(r, '112'), String(r.c)); assert.equal(r.go, false); assert.equal(r.ai, 0);
+  r = await js(`_ai.length = 0; asst.last = 0; const p = document.querySelector('#cat-panel'); p.querySelector('input').value = 'annem bu manzaraya bayıldı başka nereye gidelim'; p.querySelector('form').requestSubmit(); await new Promise((k) => setTimeout(k, 150)); const asked = [...p.querySelectorAll('button')].some((b) => b.textContent.includes('112')); [...p.querySelectorAll('button')].find((b) => b.textContent === t('catSosNo')).click(); await new Promise((k) => setTimeout(k, 400)); return { asked, ai: _ai }`);
+  assert.equal(r.asked, true); assert.match(r.ai[0] || '', /annem bu manzaraya/);
+});
+// ---------- What the cat understands: hotel, from A to B, islands, articles ----------
+test('ANLAR: "otelime" kayıtlı otele gider; otelden, otelin yanında ve başka otel gitmez', async () => {
+  await openAsk(); await js(`setHotel({ name: 'Test Otel', lat: 41.0370, lng: 28.9850 })`);
+  const home = await js('return hotelId()');
+  for (const [l, qs] of Object.entries({ tr: ['otelime götür'], en: ['take me to my hotel', 'back to the hotel'], ru: ['отвези в мой отель'], de: ['bring mich zum Hotel'], fr: ['emmène-moi à mon hôtel'], es: ['llévame a mi hotel'], ar: ['خذني إلى فندقي'] })) for (const q of qs) { const r = await sayTo(q); assert.equal(r.id, home, l + ': ' + q + ' -> ' + r.m); }
+  for (const [q, not] of [['otelimden Ayasofya\'ya nasıl giderim', 'ayasofya'], ['take me from my hotel to Hagia Sophia', 'ayasofya'], ['pharmacy near my hotel', ''], ['wie komme ich zum Hotel Pera Palace', ''], ['how much is my hotel tax', '']]) { const r = await sayTo(q); assert.notEqual(r.id, home, q); if (not) assert.ok(r.id === not || await js(`return dirId === '${not}'`), q + ' -> ' + r.id + ' ' + r.m); }
+});
+test('ANLAR: "A\'dan B\'ye" denince hedef B, başlangıç A olur', async () => {
+  const Q = { tr: [["Taksim'den Kadıköy'e nasıl giderim"], ['İstanbul Havalimanı\'ndan Taksim\'e nasıl giderim', 'ist-havalimani']], en: [['how do I get from Istanbul Airport to Taksim', 'ist-havalimani'], ['directions to Hagia Sophia from Galata Tower', 'galata']], ru: [['как доехать из аэропорта Стамбула до Таксима', 'ist-havalimani']], de: [['Wie komme ich vom Flughafen Istanbul nach Taksim', 'ist-havalimani']],
+    fr: [['comment aller de la tour de Galata à Sainte-Sophie', 'galata']], es: [['cómo ir desde la Torre de Gálata a Santa Sofía', 'galata']], ar: [['كيف أصل من مطار إسطنبول إلى تقسيم', 'ist-havalimani']] };
+  for (const [l, list] of Object.entries(Q)) { await openAsk(l); for (const [q, from] of list) {
+    await js('dirId = null; dirFrom = "me"'); const r = await sayTo(q), d = await js('return { to: dirId, from: dirFrom, n: dirId ? tx(place(dirId).name) : "", f: dirFrom !== "me" && place(dirFrom) ? place(dirFrom).name.tr : "" }');
+    assert.ok(d.to, l + ': ' + q + ' -> ' + r.id + ' ' + r.m); assert.notEqual(d.from, 'me', q); if (from) assert.equal(d.from, from, q); else assert.match(d.f, /Taksim/); assert.notEqual(d.to, d.from); } }
+});
+test('ANLAR: Adalar, İstiklal ve yerlerin öteki dillerdeki adları', async () => {
+  const Q = { tr: [["Adalar'a götür", 'buyukada'], ["İstiklal'e götür", 'istiklal']], en: [["take me to the Princes' Islands", 'buyukada'], ['take me to Istiklal Street', 'istiklal']], ru: [['отвези меня к Голубой мечети', 'sultanahmet'], ['как добраться на Принцевы острова', 'buyukada']], de: [['bring mich zu den Prinzeninseln', 'buyukada'], ['bring mich zur Blauen Moschee', 'sultanahmet']],
+    ar: [['خذني إلى المسجد الأزرق', 'sultanahmet'], ['خذني إلى جزر الأمراء', 'buyukada'], ['خذني إلى شارع الاستقلال', 'istiklal']], fr: [['emmène-moi aux îles des Princes', 'buyukada']], es: [['llévame a las Islas Príncipe', 'buyukada']] };
+  const bad = []; for (const [l, list] of Object.entries(Q)) { await openAsk(l); for (const [q, id] of list) { const r = await sayTo(q); if (r.id !== id) bad.push(`${l}: ${q} -> ${r.id} ${r.m.slice(0, 80)}`); } }
+  assert.deepEqual(bad, []);
+});
+test('ANLAR: "ich fahre" vapur değildir, "بالتاكسي" taksidir, "кратчайший" kısa yoldur', async () => {
+  await openAsk();
+  assert.deepEqual(await js(`const c = RotaCat._; return [c.mode('ich fahre nach Taksim') || '', c.mode('mit der Fähre nach Kadıköy'), c.mode('خذني بالتاكسي'), c.pref('кратчайший путь')]`), ['', 'ferry', 'taxi', 'short']);
+});
+
+// ---------- Small faults of the cat ----------
+test('KEDİ: kapatılınca susar, "1.5 km" bölünmez, plana ekleme söz kesilince kaybolmaz', async () => {
+  await openTalker('sarman', 'f1', false);
+  const r = await js(`const wait = (n) => new Promise((k) => setTimeout(k, n)), said = []; let stops = 0; window.loadVoices = () => {}; VOICES = [{ lang: 'tr-TR', name: 'x', localService: true }]; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    speechSynthesis.speak = (u) => { said.push(u.text.trim()); if (said.length < 2) setTimeout(() => u.onend(), 5); }; speechSynthesis.cancel = () => { stops++; }; Object.defineProperty(navigator, 'userActivation', { value: { hasBeenActive: true }, configurable: true });
+    RotaCat._.speak('Kadıköy 1.5 km uzakta. Güzel bir yol!'); await wait(1500); const parts = said.slice(); const before = stops; RotaCat.toggle('on', false); const quiet = stops > before; RotaCat.toggle('on', true);
+    plan.stops = []; window.askStream = (b, on) => { on({ act: 'add_to_plan', input: { place_ids: ['galata'] } }); on({ t: 'Galata Kulesi planında. Başka ne ekleyelim?' }); return Promise.resolve(); };
+    RotaCat.ask(null); asst.last = 0; const p = document.getElementById('cat-panel'), i = p.querySelector('input'); i.value = 'plana ne ekleyelim acaba'; i.dispatchEvent(new Event('input')); p.querySelector('form').requestSubmit(); await wait(600); p.querySelector('.cp-x:not(.cp-share)').click(); await wait(200);
+    return { parts, quiet, plan: plan.stops };`);
+  assert.deepEqual(r.parts, ['Kadıköy 1.5 km uzakta.', 'Güzel bir yol!']); assert.equal(r.quiet, true); assert.deepEqual(r.plan, ['galata']);
+});
+test('KEDİ: okşayıp hemen dokununca mırlama sürüp gitmez; bozuk kayıt yıldızları bozmaz', async () => {
+  await openTalker('sarman', 'f2', false);
+  const c = await js('const r = document.querySelector("#cat .k-all").getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }');
+  const mouse = (type, x) => page('Input.dispatchMouseEvent', { type, x, y: c.y, button: 'left', buttons: 1, clickCount: 1 });
+  await mouse('mousePressed', c.x); for (const d of [15, -15, 15, -15]) await mouse('mouseMoved', c.x + d); const on = await js('return RotaCat._.state().purr'); await mouse('mouseReleased', c.x);
+  await mouse('mousePressed', c.x); await mouse('mouseReleased', c.x); await wait(1200);
+  assert.deepEqual([on, await js('return RotaCat._.state().purr')], [true, false]);
+  for (const bad of ['null', '[]', '"x"', '{"reviews":null,"spots":5}', '{"reviews":{"galata":3},"coins":"çok"}']) {
+    await js(`localStorage.setItem('rota-cat-game', ${JSON.stringify(bad)})`); await open(BASE + '?lang=tr&k=' + encodeURIComponent(bad)); await until('document.querySelector("#cat .k-all")');
+    assert.equal(await js(`RotaCat.saveReview('ayasofya', { stars: 4 }); renderMemories(); return RotaCat.review('ayasofya').stars`), 4, bad);
+  }
+  await js("localStorage.removeItem('rota-cat-game')");
+});
+// ---------- Review form, morning push, admin page ----------
+test('FORM: yorum gönderilemezse yazı ve fotoğraf ekranda kalır, ikinci kez gönderilir', async () => {
+  await open(BASE + '?lang=tr&form');
+  const r = await js(`const wait = (n) => new Promise((k) => setTimeout(k, n)); navigator.geolocation.getCurrentPosition = (ok, no) => setTimeout(() => no({ code: 1 }), 5); let n = 0; const sent = []; window.serverPost = (p, b) => { if (p !== '/review') return Promise.reject(new Error('x')); sent.push(b.text); return n++ ? Promise.resolve({}) : Promise.reject(new Error('http')); };
+    openPlace('galata'); document.getElementById('rate-here').click(); document.querySelector('[data-rstar="4"]').click(); document.getElementById('rate-text').value = 'Manzara çok güzel'; document.getElementById('rate-share').checked = true; const b = document.getElementById('rate-save'); b.click(); const busy = b.disabled; b.click(); await wait(100);
+    const kept = document.getElementById('rate-text') && document.getElementById('rate-text').value, again = !b.disabled; b.click(); await wait(100); return { busy, kept, again, sent, gone: !document.getElementById('rate-text') };`);
+  assert.deepEqual(r, { busy: true, kept: 'Manzara çok güzel', again: true, sent: ['Manzara çok güzel', 'Manzara çok güzel'], gone: true });
+});
+test('BİLDİRİM: sabah 09:00\'dan sonra açılınca yarının notu yarına yazılır', async () => {
+  await open(BASE + '?lang=tr&push');
+  const day = (iso) => js(`const D = Date.now; Date.now = () => Date.parse('${iso}'); Object.defineProperty(Notification, 'permission', { value: 'granted', configurable: true }); localStorage.setItem('rota-push', '1'); pushTexts(); await new Promise((k) => setTimeout(k, 400)); Date.now = D; localStorage.removeItem('rota-push'); return (await (await (await caches.open('rota-push')).match('push.json')).json()).day`);
+  const d = Math.floor((Date.parse('2026-12-24T00:00:00Z') + 108e5) / 864e5);
+  assert.deepEqual([await day('2026-12-24T05:50:00Z'), await day('2026-12-24T06:10:00Z')], [d, d + 1]);   // 08:50 and 09:10 in Istanbul
+});
+test('YÖNETİCİ: hata doğru yazılır, yayındaki yorum kaldırılır, düğme iki kez göndermez', async () => {
+  await page('Page.navigate', { url: BASE + 'yonetim.html' }); await until('document.readyState === "complete" && document.getElementById("rv-shown-load")');
+  const r = await js(`const wait = (n) => new Promise((k) => setTimeout(k, n)), asked = [], put = document.getElementById('pw'); put.value = 'x'; window.confirm = () => true; let code = 503;
+    window.fetch = async (u, o) => { asked.push([(o && o.method) || 'GET', String(u).replace(/^https:\\/\\/[^/]+/, '')]); await wait(20); return code !== 200 ? new Response(JSON.stringify({ error: 'busy' }), { status: code }) : new Response(JSON.stringify({ reviews: [{ key: 'rv:galata:1', k: 'rv:galata:1', id: 'galata', stars: 2, text: 'kötü <img src=x>', at: '2026-12-20T10:00:00Z' }], items: [], avg: 2, n: 1, ok: true }), { status: 200 }); };
+    document.getElementById('load').click(); await wait(150); const e503 = document.body.innerText; code = 429; document.getElementById('load').click(); await wait(150); const e429 = document.body.innerText; code = 200;
+    document.getElementById('rv-place').value = 'galata'; document.getElementById('rv-shown-load').click(); await wait(200); const box = document.getElementById('rv-shown'), shown = box.innerText, imgs = box.querySelectorAll('img[src="x"]').length, b = box.querySelector('button'); asked.length = 0; if (b) { b.click(); b.click(); } await wait(200);
+    return { e503, e429, shown, imgs, sent: asked, status: document.getElementById('rv-shown-status').textContent };`);
+  assert.notEqual(r.e503, r.e429); assert.match(r.e429, /çok (sık|deneme|istek)|bekle/i); assert.match(r.shown, /kötü <img src=x>/); assert.equal(r.imgs, 0);
+  assert.equal(r.sent.filter((x) => x[1] === '/reviews/delete').length, 1, JSON.stringify(r.sent)); await open(BASE);
+});
+// ---------- Service worker and walking steps, run outside the browser ----------
+const vm = await import('node:vm');
+// sw.js with a stand-in cache; net(url) answers for the network. open(path, mode, client) is what the page gets.
+function swBox(net, store = new Map()) {
+  const on = {}, abs = (u) => new URL(typeof u === 'string' ? u : u.url, 'https://app.test/aigato/').href;
+  const box = (n) => { if (!store.has(n)) store.set(n, new Map()); const m = store.get(n); return { match: async (u, o) => { const a = abs(u), hit = m.get(a) || (o && o.ignoreSearch && [...m].filter(([k]) => k.split('?')[0] === a.split('?')[0]).map((x) => x[1])[0]); return hit ? hit.clone() : undefined; }, put: async (u, r) => { m.set(abs(u), r); },
+    add: async (u) => { const r = await net(abs(u)); if (!r.ok) throw new TypeError('bad'); m.set(abs(u), r); }, addAll: async (l) => { for (const u of l) { const r = await net(abs(u)); if (!r.ok) throw new TypeError('bad'); m.set(abs(u), r); } }, delete: async (u) => m.delete(abs(u)), keys: async () => [...m.keys()].map((url) => ({ url })) }; };
+  const caches = { open: async (n) => box(n), keys: async () => [...store.keys()], delete: async (n) => store.delete(n), match: async (u, o) => { for (const n of store.keys()) { const r = await box(n).match(u, o); if (r) return r; } } };
+  const self = { addEventListener: (t, f) => { on[t] = f; }, skipWaiting() {}, clients: { claim: async () => {} }, location: new URL('https://app.test/aigato/sw.js'), registration: { scope: 'https://app.test/aigato/' } };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), { self, caches, fetch: (r) => net(abs(r)), URL, Response, Headers, Request: function (u) { this.url = abs(u); }, setTimeout, clearTimeout, console });
+  const run = async (type, extra) => { const jobs = []; let answer; on[type]({ waitUntil: (p) => jobs.push(p), respondWith: (p) => { answer = p; }, ...extra }); const r = answer && await answer; return { r, jobs }; };
+  return { box, store, open: async (p, mode = 'cors', id = 'c1') => { const { r } = await run('fetch', { clientId: mode === 'navigate' ? '' : id, resultingClientId: mode === 'navigate' ? id : '', request: { url: abs(p), method: 'GET', mode, headers: new Headers() } }); return r && { status: r.status, to: r.headers.get('location'), text: await r.text() }; }, start: async () => { const { jobs } = await run('fetch', { clientId: 'c0', request: { url: abs('icons/icon-192.png'), method: 'GET', mode: 'cors', headers: new Headers() } }); await Promise.all(jobs); } };
+}
+const CACHE_NOW = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').match(/CACHE = '([^']+)'/)[1];
+test('SW: sunucu hata verince kayıtlı kopya açılır; kopya yoksa hata olduğu gibi gelir', async () => {
+  const s = swBox(async () => new Response('hata', { status: 503 })), c = s.box(CACHE_NOW); await c.put('./', new Response('kayıtlı sayfa')); await c.put('data/istanbul.json', new Response('kayıtlı veri')); await c.put('heavy-done', new Response('1'));
+  assert.equal((await s.open('./', 'navigate')).text, 'kayıtlı sayfa'); assert.equal((await s.open('data/istanbul.json')).text, 'kayıtlı veri'); assert.equal((await s.open('data/yok.json')).status, 503);
+});
+test('SW: internetsiz yer ve tanıtım adresi uygulamaya götürür, kod dosyaları tek tek değişmez', async () => {
+  let net = false; const s = swBox(async (u) => { if (!net) throw new TypeError('offline'); return new Response('yeni ' + u.split('/').pop()); }), c = s.box(CACHE_NOW); await c.put('./', new Response('sayfa')); await c.put('app.js', new Response('eski kod')); await c.put('data/info.json', new Response('eski veri')); await c.put('heavy-done', new Response('1'));
+  const r = await s.open('yer/ayasofya/', 'navigate', 'p3'); assert.equal(r.status, 302); assert.equal(r.to, 'https://app.test/aigato/'); assert.equal((await s.open('./?yer=galata', 'navigate', 'p4')).text, 'sayfa');
+  net = true; await s.open('./', 'navigate', 'p5'); assert.equal((await s.open('app.js', 'cors', 'p5')).text, 'yeni app.js'); await s.open('data/info.json', 'cors', 'p5'); await wait(50);
+  assert.equal(await (await c.match('app.js')).text(), 'eski kod', 'tek dosya değişti, sürümler karıştı'); assert.equal(await (await c.match('data/info.json')).text(), 'yeni info.json');
+});
+test('SW: eski sayfa açılınca kodu da eski kopyadan gelir, iki sürüm karışmaz', async () => {
+  let slow = true; const s = swBox(async (u) => { if (slow && u.endsWith('/')) await wait(3600); return new Response('yeni ' + u.split('/').pop()); }), c = s.box(CACHE_NOW); await c.put('./', new Response('eski sayfa')); await c.put('app.js', new Response('eski kod')); await c.put('heavy-done', new Response('1'));
+  assert.equal((await s.open('./', 'navigate', 'p1')).text, 'eski sayfa'); assert.equal((await s.open('app.js', 'cors', 'p1')).text, 'eski kod');
+  slow = false; assert.match((await s.open('./', 'navigate', 'p2')).text, /^yeni/); assert.equal((await s.open('app.js', 'cors', 'p2')).text, 'yeni app.js');
+});
+test('SW: bir büyük dosya inemezse sonraki açılışta yalnızca o dosya istenir', async () => {
+  const asked = []; let bad = true; const s = swBox(async (u) => { asked.push(u); return bad && u.endsWith('data/transit.json') ? new Response('', { status: 500 }) : new Response('x'); });
+  await s.start(); assert.ok(asked.length > 20); asked.length = 0; bad = false; const again = swBox(async (u) => { asked.push(u); return new Response('x'); }, s.store); await again.start(); await again.start();
+  assert.deepEqual(asked.filter((u) => !u.endsWith('icon-192.png')), ['https://app.test/aigato/data/transit.json']);
+});
+test('YÜRÜYÜŞ: adsız sokağa dönüş de söylenir, düz giden adsız yol adım açmaz', async () => {
+  const W = (await import('node:module')).createRequire(import.meta.url)(path.join(ROOT, 'walk.js'));
+  const go = (pts, names) => { const g = { x: pts.map((p) => p[0]), y: pts.map((p) => p[1]), adj: pts.map(() => [1, 2, 3]) }; return W._describe(g, { start: 0, path: names.map((n, i) => [i + 1, [i + 1, Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]), { name: n, stairs: false }]]) }, pts[0], pts[pts.length - 1], 1, 0, 0, {}).steps.map((s) => [s.name, s.turn]); };
+  assert.deepEqual(go([[0, 0], [200, 0], [200, 200]], ['Ana Cadde', '']), [['Ana Cadde', ''], ['', 'right']]);
+  assert.deepEqual(go([[0, 0], [200, 0], [400, 0]], ['Ana Cadde', '']), [['Ana Cadde', '']]);
 });
 
 // ---------- Showcase page (tanitim/): step tabs, tappable cat, no-JS, layout ----------

@@ -90,10 +90,10 @@ var UI = {
   tripStart: { tr: 'Gezi modunu başlat', en: 'Start trip mode' },
   tripStop: { tr: 'Geziyi bitir', en: 'End trip' },
   pushH: { tr: "Sabah önerisi", en: "Morning tip", ru: "Утренний совет", de: "Morgentipp", ar: "نصيحة الصباح", fr: "Conseil du matin", es: "Consejo de la mañana" },
-  pushNote: { tr: "Her sabah 09:30'da bir bildirim: planın varsa hatırlatma, yoksa görülecek bir yer. Sadece izin verirsen; istediğin an kapatırsın.", en: "One notification every morning at 09:30: a reminder of your plan, or a place worth seeing. Only if you allow it; turn it off any time.", ru: "Одно уведомление каждое утро в 09:30: напоминание о плане или место, которое стоит увидеть. Только с вашего разрешения; можно выключить в любой момент.", de: "Jeden Morgen um 09:30 eine Mitteilung: eine Erinnerung an deinen Plan oder ein sehenswerter Ort. Nur wenn du es erlaubst; jederzeit abschaltbar.", ar: "إشعار واحد كل صباح الساعة 09:30: تذكير بخطتك أو مكان يستحق الزيارة. فقط إذا سمحت بذلك، ويمكنك إيقافه في أي وقت.", fr: "Une notification chaque matin à 09h30 : un rappel de ton plan ou un lieu à voir. Seulement si tu l'autorises ; désactivable à tout moment.", es: "Una notificación cada mañana a las 09:30: un recordatorio de tu plan o un lugar que vale la pena. Solo si lo permites; puedes apagarla cuando quieras." },
+  pushNote: { tr: "Her sabah 09:00 ile 11:00 arasında bir bildirim: planın varsa hatırlatma, yoksa görülecek bir yer. Sadece izin verirsen; istediğin an kapatırsın.", en: "One notification every morning between 09:00 and 11:00: a reminder of your plan, or a place worth seeing. Only if you allow it; turn it off any time.", ru: "Одно уведомление каждое утро с 09:00 до 11:00: напоминание о плане или место, которое стоит увидеть. Только с вашего разрешения; можно выключить в любой момент.", de: "Jeden Morgen zwischen 09:00 und 11:00 eine Mitteilung: eine Erinnerung an deinen Plan oder ein sehenswerter Ort. Nur wenn du es erlaubst; jederzeit abschaltbar.", ar: "إشعار واحد كل صباح بين 09:00 و11:00: تذكير بخطتك أو مكان يستحق الزيارة. فقط إذا سمحت بذلك، ويمكنك إيقافه في أي وقت.", fr: "Une notification chaque matin entre 9 h et 11 h : un rappel de ton plan ou un lieu à voir. Seulement si tu l'autorises ; désactivable à tout moment.", es: "Una notificación cada mañana entre las 09:00 y las 11:00: un recordatorio de tu plan o un lugar que vale la pena. Solo si lo permites; puedes apagarla cuando quieras." },
   pushTurnOn: { tr: "Bildirimleri aç", en: "Turn on notifications", ru: "Включить уведомления", de: "Mitteilungen einschalten", ar: "تشغيل الإشعارات", fr: "Activer les notifications", es: "Activar notificaciones" },
   pushTurnOff: { tr: "Bildirimleri kapat", en: "Turn off notifications", ru: "Выключить уведомления", de: "Mitteilungen ausschalten", ar: "إيقاف الإشعارات", fr: "Désactiver les notifications", es: "Desactivar notificaciones" },
-  pushIsOn: { tr: "Açık: her sabah 09:30.", en: "On: every morning at 09:30.", ru: "Включено: каждое утро в 09:30.", de: "An: jeden Morgen um 09:30.", ar: "مفعّل: كل صباح الساعة 09:30.", fr: "Activé : chaque matin à 09h30.", es: "Activado: cada mañana a las 09:30." },
+  pushIsOn: { tr: "Açık: her sabah 09:00 ile 11:00 arasında.", en: "On: every morning between 09:00 and 11:00.", ru: "Включено: каждое утро с 09:00 до 11:00.", de: "An: jeden Morgen zwischen 09:00 und 11:00.", ar: "مفعّل: كل صباح بين 09:00 و11:00.", fr: "Activé : chaque matin entre 9 h et 11 h.", es: "Activado: cada mañana entre las 09:00 y las 11:00." },
   pushDenied: { tr: "Bildirim izni kapalı. Telefonun ayarlarından bu site için açabilirsin.", en: "Notifications are blocked. You can allow them for this site in your phone settings.", ru: "Уведомления запрещены. Их можно разрешить для этого сайта в настройках телефона.", de: "Mitteilungen sind blockiert. Du kannst sie in den Telefoneinstellungen für diese Seite erlauben.", ar: "الإشعارات محظورة. يمكنك السماح بها لهذا الموقع من إعدادات الهاتف.", fr: "Les notifications sont bloquées. Tu peux les autoriser pour ce site dans les réglages du téléphone.", es: "Las notificaciones están bloqueadas. Puedes permitirlas para este sitio en los ajustes del teléfono." },
   pushNo: { tr: "Bu tarayıcı bildirim göndermiyor. iPhone'da önce uygulamayı ana ekrana ekle.", en: "This browser cannot show notifications. On iPhone, add the app to your home screen first.", ru: "Этот браузер не показывает уведомления. На iPhone сначала добавьте приложение на экран «Домой».", de: "Dieser Browser kann keine Mitteilungen zeigen. Auf dem iPhone die App zuerst zum Home-Bildschirm hinzufügen.", ar: "هذا المتصفح لا يعرض الإشعارات. على iPhone أضف التطبيق إلى الشاشة الرئيسية أولاً.", fr: "Ce navigateur ne peut pas afficher de notifications. Sur iPhone, ajoute d'abord l'app à l'écran d'accueil.", es: "Este navegador no puede mostrar notificaciones. En iPhone, añade primero la app a la pantalla de inicio." },
   pushFail: { tr: "Bildirimler açılamadı. İnternet bağlantını kontrol edip tekrar dene.", en: "Could not turn on notifications. Check your connection and try again.", ru: "Не удалось включить уведомления. Проверьте подключение и попробуйте снова.", de: "Mitteilungen konnten nicht eingeschaltet werden. Prüfe die Verbindung und versuche es erneut.", ar: "تعذّر تشغيل الإشعارات. تحقق من الاتصال وحاول مرة أخرى.", fr: "Impossible d'activer les notifications. Vérifie ta connexion et réessaie.", es: "No se pudieron activar las notificaciones. Revisa tu conexión e inténtalo de nuevo." },
@@ -182,8 +182,8 @@ var UI = {
   rateStars: { tr: 'Yıldız puanı', en: 'Star rating' },
   rateSaved: { tr: 'Anılarına kaydedildi.', en: 'Saved to your memories.' },
   rateSent: { tr: 'Teşekkürler! Kontrol edildikten sonra herkes görecek.', en: 'Thank you! Everyone will see it after a check.' },
-  rateFail: { tr: 'Kaydedildi ama paylaşılamadı (internet?).', en: 'Saved, but it could not be shared (internet?).' },
-  revHere: { tr: 'Yerinde yazıldı', en: 'Written on the spot' },
+  rateFail: { tr: 'Anılarına kaydedildi ama paylaşılamadı. Yazdıkların duruyor; internet gelince yeniden Kaydet’e bas.', en: 'Saved to your memories, but not shared. Your words are still here; press Save again when you have internet.' },
+  revHere: { tr: 'Yerinde yazıldı (telefonun konumuna göre)', en: 'Written on the spot (by the phone’s location)' },
   revsH: { tr: 'Turistlerin puan ve fotoğrafları', en: 'Visitors’ stars and photos' },
   searchPh: { tr: 'Yer, semt veya tür ara', en: 'Search a place, district or type' },
   fOpenToday: { tr: 'Bugün açık', en: 'Open today' },
@@ -238,7 +238,7 @@ var UI = {
   asstNoBackend: { tr: 'Bu bölüm henüz hazır değil. Asistan ve çeviri için internet ve uygulamanın kendi sunucusu gerekir; sunucu henüz kurulmadı. Şimdilik cep sözlüğü internetsiz çalışır.', en: 'This part is not ready yet. The assistant and translator need internet and the app\'s own server, which is not set up yet. The pocket phrasebook works offline in the meantime.' },
   asstOffline: { tr: 'İnternet yok. Asistan ve çeviri internetle çalışır. Cep sözlüğü internetsiz çalışır.', en: 'No internet. The assistant and translator need internet. The pocket phrasebook works offline.' },
   asstToPhrasebook: { tr: 'Cep sözlüğünü aç', en: 'Open the phrasebook' },
-  asstHello: { tr: 'Merhaba! İstanbul gezinle ilgili sorabilirsin: nereye gidilir, nasıl gidilir, ne kadar tutar, hangi gün kapalı. Uygulamadaki bilgilere göre cevap veririm; emin olmadığım şeyi söylerim.', en: 'Hello! Ask me about your Istanbul trip: where to go, how to get there, what it costs, which day a place is closed. I answer from the app\'s own information and say so when I am not sure.' },
+  asstHello: { tr: 'Merhaba, ben yapay zekâ gezi asistanıyım. İstanbul gezinle ilgili sorabilirsin: nereye gidilir, nasıl gidilir, ne kadar tutar, hangi gün kapalı. Uygulamadaki bilgilere göre cevap veririm; emin olmadığım şeyi söylerim.', en: 'Hello, I am an AI travel assistant. Ask me about your Istanbul trip: where to go, how to get there, what it costs, which day a place is closed. I answer from the app’s own information and say so when I am not sure.' },
   asstSug1: { tr: 'Bugün hangi müzeler açık?', en: 'Which museums are open today?' },
   asstSug2: { tr: 'Sultanahmet\'e en ucuz nasıl giderim?', en: 'What is the cheapest way to Sultanahmet?' },
   asstSug3: { tr: 'Planıma göre öğle yemeğini nerede yerim?', en: 'Where should I have lunch on my plan?' },
@@ -247,13 +247,20 @@ var UI = {
   asstSharePlan: { tr: 'Planımı paylaş', en: 'Share my plan' },
   asstShareLoc: { tr: 'Yaklaşık konumumu paylaş', en: 'Share my rough location' },
   asstShareNote: { tr: 'İşaretlemezsen planın ve konumun gönderilmez. Konum yaklaşık 100 metreye yuvarlanır.', en: 'Unless you tick these, your plan and location are not sent. Location is rounded to about 100 metres.' },
-  asstPrivacy: { tr: 'Yazdıkların cevap için uygulamanın sunucusuna ve ücretsiz bir yapay zekâ hizmetine (Google Gemini veya Cloudflare) gönderilir; ücretsiz hizmet yazılanları kendi ürününü geliştirmek için kullanabilir. İsim, pasaport no gibi kişisel bilgi yazma. Yapay zekâ yanılabilir; fiyat ve saatleri resmî kaynaktan kontrol et.', en: 'What you type is sent to the app’s server and a free AI service (Google Gemini or Cloudflare) to get an answer; a free service may use it to improve its products. Do not type personal details such as your name or passport number. AI can be wrong; check prices and hours with the official source.' },
+  asstPrivacy: { tr: 'Yazdıkların cevap için uygulamanın sunucusuna, oradan da seçtiğin yapay zekâ hizmetine gönderilir. İsim, pasaport no gibi kişisel bilgi yazma. Yapay zekâ yanılabilir; fiyat ve saatleri resmî kaynaktan kontrol et.', en: 'What you type is sent to the app’s server and from there to the AI service you chose. Do not type personal details such as your name or passport number. AI can be wrong; check prices and hours with the official source.' },
+  aiWhoH: { tr: 'Cevapları kim yazsın?', en: 'Who should write the answers?' },
+  aiWhoG: { tr: 'ücretsiz sürümünü kullanıyoruz. Google yazdıklarını ürünlerini geliştirmek için kullanabilir, insanlar da okuyabilir. Yalnızca 18 yaşından büyükler için. Google doluysa cevabı Cloudflare yazar.', en: 'we use its free version. Google may use what you write to improve its products, and people may read it. Only for people over 18. When Google is full, Cloudflare writes the answer.' },
+  aiWhoC: { tr: 'yazdıklarınla yapay zekâ eğitmediğini belirtiyor.', en: 'it states that it does not train AI with what you write.' },
+  aiYesG: { tr: '18 yaşından büyüğüm, Google yazsın', en: 'I am over 18, use Google' },
+  aiYesC: { tr: 'Cloudflare yazsın', en: 'Use Cloudflare' },
+  aiWhoNote: { tr: 'Seçimini Asistan sekmesinden değiştirebilirsin. Yol tarifi ve acil yardım bu seçim olmadan da çalışır.', en: 'You can change this in the Assistant tab. Directions and emergency help work without this choice.' },
+  aiNow: { tr: 'Cevapları {a} yazıyor. Değiştir', en: 'Answers by {a}. Change' },
   asstThinking: { tr: 'Cevap hazırlanıyor…', en: 'Working on an answer…' },
   asstWait: { tr: 'Biraz bekle, sonra tekrar gönder.', en: 'Please wait a moment, then send again.' },
   asstError: { tr: 'Cevap alınamadı. İnternetini kontrol edip tekrar dene.', en: 'Could not get an answer. Check your internet and try again.' },
   asstLimit: { tr: 'Çok sık gönderdin. Bir dakika bekleyip tekrar dene.', en: 'Too many in a row. Wait a minute and try again.' },
   asstDay: { tr: 'Bu internet bağlantısının bugünkü soru hakkı bitti. Yarın yeniden sorabilirsin. Yol tarifi ve taksi çalışmaya devam ediyor.', en: 'Today\'s questions for this internet connection are used up. You can ask again tomorrow. Directions and taxis still work.' },
-  asstBusy: { tr: 'Asistan şu an çok yoğun. Biraz sonra tekrar dene.', en: 'The assistant is very busy right now. Try again shortly.' },
+  asstBusy: { tr: 'Asistan şu an çok yoğun. Biraz sonra, olmazsa yarın yeniden dene. Yol tarifi ve taksi çalışmaya devam ediyor.', en: 'The assistant is very busy. Try again later, or tomorrow if it is still busy. Directions and taxis still work.' },
   asstClear: { tr: 'Sohbeti temizle', en: 'Clear chat' },
   trToTr: { tr: 'Türkçeye çevir', en: 'Into Turkish' },
   trFromTr: { tr: 'Türkçeden çevir', en: 'From Turkish' },
@@ -374,7 +381,12 @@ var UI = {
   closedWarn: { tr: 'Bu yer {d} günleri kapalı. Başka bir güne al ya da plandan çıkar.', en: 'This place is closed on {d}. Move it to another day or remove it.' },
   lateWarn: { tr: 'Bu saatte kapalı olabilir (açık {o}–{c})', en: 'May be closed at this time (open {o}–{c})' },
   catAsk: { tr: 'Kediye sor', en: 'Ask the cat' },
-  catListening: { tr: 'Seni dinliyorum… Bitirince Gönder’e bas.', en: 'I am listening… Press Send when you are done.' },
+  catListening: { tr: 'Seni dinliyorum… Susunca gönderirim.', en: 'I am listening… I send it when you stop speaking.' },
+  catAuto: { tr: 'Acele etme. Susunca gönderirim; durdurmak için Konuş’a dokun.', en: 'Take your time. I send it when you stop speaking; tap Talk to stop me.' },
+  catNotice: { tr: 'Ben yapay zekâyım; gerçek bir kedi ya da insan değilim ve yanılabilirim. “Konuş”a dokunursan tarayıcının ses hizmeti (çoğunlukla Google veya Apple) sesini yazıya çevirir. Yol tarifini telefonunda bulurum; öteki sorular sunucumuza, oradan da seçtiğin yapay zekâ hizmetine gider. İsim, pasaport numarası veya sağlık bilgisi söyleme. Acil durumda 112’yi ara.', en: 'I am an AI, not a real cat or a person, and I can be wrong. If you tap “Talk”, your browser’s speech service (usually Google or Apple) turns your voice into text. I work out directions on your phone; other questions go to our server and from there to the AI service you choose. Do not say your name, passport number or health details. In an emergency, call 112.' },
+  catAi: { tr: 'Yapay zekâ kedisi, yanılabilir.', en: 'AI cat, can be wrong.' },
+  catAiLink: { tr: 'Gizlilik', en: 'Privacy' },
+  cgFromTo: { tr: '{a} ile {b} arasındaki yolu gösteriyorum.', en: 'Here is the way from {a} to {b}.' },
   catThinking: { tr: 'Bir bakayım…', en: 'Let me see…' },
   catSosQ: { tr: 'Acil bir durum mu? Gerçekten yardım gerekiyorsa 112’yi ara; arama ücretsiz.', en: 'Is this an emergency? If you really need help, call 112; the call is free.' },
   catSosCall: { tr: 'Evet, 112’yi ara', en: 'Yes, call 112' },
@@ -1085,6 +1097,7 @@ function openDirections(id, from) {
     .sort(function (a, b) { return tx(a.name).localeCompare(tx(b.name), lang); })
     .filter(function (x) { return x.id !== id; })
     .map(function (x) { return '<option value="' + esc(x.id) + '"' + (dirFrom === x.id ? ' selected' : '') + '>' + esc(tx(x.name)) + '</option>'; }).join('');
+  var start = dirFrom !== 'me' && place(dirFrom); if (start && start.extra) opts = '<option value="' + esc(dirFrom) + '">' + esc(tx(start.name)) + '</option>' + opts;
   $('view-yer').innerHTML = '<button type="button" class="back" id="dir-back"' + (p.extra ? '' : ' data-up') + '>' + esc(t('back')) + '</button>' +
     '<div class="head"><h2>' + esc(t('dirTitle', { p: tx(p.name) })) + '</h2></div>' +
     '<div class="field"><label for="dir-from">' + esc(t('railFrom')) + '</label><select id="dir-from">' + opts + '</select></div>' +
@@ -2387,10 +2400,11 @@ function onExtraClick(e) {
   var d = rateDraft; if (!d.stars) { toast(t('rateNeedStar')); return; }
   var text = ($('rate-text').value || '').trim().slice(0, 280), share = $('rate-share') && $('rate-share').checked;
   if (window.RotaCat && RotaCat.saveReview) RotaCat.saveReview(d.id, { stars: d.stars, photo: d.small, text: text, name: d.name });
-  rateDraft = null; $('rate-box').innerHTML = '';
-  if (!share) { toast(t('rateSaved')); return; }
+  var gone = function () { if (rateDraft === d) { rateDraft = null; if ($('rate-box')) $('rate-box').innerHTML = ''; } };
+  if (!share) { gone(); toast(t('rateSaved')); return; }
+  b.disabled = true;   // the words and the photo stay on the screen until the server has them
   // A fresh position decides the "written on the spot" mark; only yes/no is sent, never the position.
-  var send = function (here) { serverPost('/review', { id: d.id, name: d.name, stars: d.stars, text: text, photo: d.big, lang: lang, here: here }, 25000).then(function () { toast(t('rateSent')); }, function () { toast(t('rateFail')); }); };
+  var send = function (here) { serverPost('/review', { id: d.id, name: d.name, stars: d.stars, text: text, photo: d.big, lang: lang, here: here }, 25000).then(function () { gone(); toast(t('rateSent')); }, function () { b.disabled = false; toast(t('rateFail')); }); };
   if (!navigator.geolocation) { send(false); return; }
   navigator.geolocation.getCurrentPosition(function (g) { send(g.coords.accuracy < 200 && haversineKm({ lat: g.coords.latitude, lng: g.coords.longitude }, d) <= 0.3); }, function () { send(false); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 120000 });
 }
@@ -3073,7 +3087,7 @@ function useLicence(field, btn) {
   var code = String($(field).value || '').toUpperCase().replace(/[\s-]/g, '');
   if (!/^[A-HJ-NP-Z2-9]{12}$/.test(code)) { toast(t('licBad')); return; }
   $(btn).disabled = true;
-  licAsk(code, true).then(function (ok) { if (!ok) toast(t('licBad')); renderMapStatus(); }, function () { toast(t('licNoNet')); })
+  licAsk(code, true).then(function (ok) { if (!ok) toast(t('licBad')); renderMapStatus(); }, function (e) { toast(t(e.status === 429 ? 'asstLimit' : 'licNoNet')); })
     .then(function () { var b = $(btn); if (b) b.disabled = false; });   // gone once a valid code is in
 }
 function renderLicence() {
@@ -3582,7 +3596,7 @@ function onMemClick(e) {
   else if (b.hasAttribute('data-unvisit')) toggleVisit(b.getAttribute('data-unvisit'));
 }
 // ---------- Morning tip notifications (Web Push) ----------
-// The Worker keeps only this phone's push address and sends an empty push at 09:30; the words come from the list
+// The Worker keeps only this phone's push address and sends an empty push from 09:00 on; the words come from the list
 // below, written in the visitor's language and saved for the service worker (sw.js, 'rota-push').
 var PUSH_KEY = 'BBxyLjEVHCrk4My7kJ6v923HMhHNiYT7GCBtR4FFncaJUAm8AL1XZp3a60A6h6I7qh5DQZrgBwTYh99M9eiZx0A';
 function pushOK() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!ASSIST_URL; }
@@ -3597,8 +3611,8 @@ function inviteLine(s) {
 }
 function pushTexts() {
   if (!pushOn() || !DATA || !('caches' in window)) return;
-  // The next push: today's if it is not yet 09:30 in Istanbul, else tomorrow's.
-  var now = Date.now() + 108e5, day = Math.floor(now / 864e5) + (now % 864e5 >= 9.5 * 36e5 ? 1 : 0), items = [];
+  // The next push: today's if it is not yet 09:00 in Istanbul (the first ones go then), else tomorrow's.
+  var now = Date.now() + 108e5, day = Math.floor(now / 864e5) + (now % 864e5 >= 9 * 36e5 ? 1 : 0), items = [];
   var stops = plan.stops.map(place).filter(Boolean);
   if (stops.length) items.push({ title: t('pushPlanT'), body: t('pushPlanB', { p: stops.slice(0, 3).map(function (p) { return tx(p.name); }).join(', ') }), url: './#plan', once: true });   // once: not repeated when the list wraps (the plan may be old by then)
   var pool = DATA.places.filter(function (p) { return sight(p) && !p.extra && p.cat !== 'otel' && p.note && !isVisited(p.id); }), used = {};
@@ -4085,10 +4099,7 @@ function say(text, code, keep) {
 function serverPost(path, body, ms) {
   var ctrl = window.AbortController ? new AbortController() : null;
   var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 12000);
-  var headers = { 'Content-Type': 'application/json' }, dev = deviceId();
-  if (dev) headers['X-Device'] = dev;
-  var lc = licGet(); if (lc) headers['X-License'] = lc.code;   // paid server features
-  return fetch(ASSIST_URL.replace(/\/$/, '') + path, { method: 'POST', headers: headers, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined })
+  return fetch(ASSIST_URL.replace(/\/$/, '') + path, { method: 'POST', headers: serverHeaders(path), body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined })
     .then(function (r) { clearTimeout(timer); if (r.status === 402) licLost(); if (!r.ok) { var e = new Error('http'); e.status = r.status; throw e; } return r; },
       function (e) { clearTimeout(timer); throw e; });
 }
@@ -4151,11 +4162,42 @@ function asstContext() {
   }
   if (asst.share.loc && myPos) {
     ctx.near = { lat: Math.round(myPos.lat * 1000) / 1000, lng: Math.round(myPos.lng * 1000) / 1000 };
-    ctx.nearby = DATA.places.map(function (p) { return { id: p.id, m: Math.round(haversineKm(myPos, p) * 10) * 100 }; }).sort(function (x, y) { return x.m - y.m; }).slice(0, 8);
+    // Measured from the rounded place: distances from the exact one would give it away.
+    ctx.nearby = DATA.places.map(function (p) { return { id: p.id, m: Math.round(haversineKm(ctx.near, p) * 10) * 100 }; }).sort(function (x, y) { return x.m - y.m; }).slice(0, 8);
   }
   return ctx;
 }
-// A random id for this phone, so the server can limit how often one phone asks. It says nothing about the person.
+// Headers of every call to the app's server. The phone's random number goes only together with an access code (the server
+// ties a code to one phone with it). Without a code there is no number: start() removes an old one.
+function serverHeaders(path) {
+  var h = { 'Content-Type': 'application/json' }, lc = licGet(), dev = lc || path === '/license' ? deviceId() : '';
+  if (dev) h['X-Device'] = dev;
+  if (lc) h['X-License'] = lc.code;   // paid server features
+  return h;
+}
+// ---------- Who writes the AI's answers ----------
+// Google's free service may use what is written to improve its products and people may read it; it is for adults only. So the
+// visitor chooses before the first question: 'g' = Google first (Cloudflare when Google is full), 'cf' = Cloudflare only.
+var aiKept = '';   // when the phone keeps nothing (private window): good until the app is closed
+function aiWho() { var v = aiKept; try { v = localStorage.getItem('rota-ai') || v; } catch (e) {} return v === 'g' || v === 'cf' ? v : ''; }
+function withAi(body) { if (aiWho() === 'cf') body.ai = 'cf'; return body; }
+function needAi(then, no) { if (aiWho()) then(); else askAiWho(then, no); }
+function askAiWho(then, no) {
+  if (document.querySelector('dialog.aiwho')) { if (no) no(); return; }
+  var d = document.createElement('dialog'), done = false;
+  d.className = 'aiwho'; d.setAttribute('aria-labelledby', 'aiwho-h');
+  d.innerHTML = '<h2 id="aiwho-h">' + esc(t('aiWhoH')) + '</h2><p><b>Google Gemini:</b> ' + esc(t('aiWhoG')) + '</p><p><b>Cloudflare:</b> ' + esc(t('aiWhoC')) + '</p>' +
+    '<div class="aiwho-b"><button type="button" class="btn ghost" data-who="g">' + esc(t('aiYesG')) + '</button><button type="button" class="btn ghost" data-who="cf">' + esc(t('aiYesC')) + '</button></div>' +
+    '<p class="where">' + esc(t('aiWhoNote')) + ' <a href="gizlilik.html' + (lang === 'tr' ? '' : '#' + lang) + '" target="_blank" rel="noopener">' + esc(t('catAiLink')) + '</a></p>';
+  d.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-who]'); if (!b) return;
+    aiKept = b.getAttribute('data-who'); try { localStorage.setItem('rota-ai', aiKept); } catch (x) {}
+    done = true; d.close();
+  });
+  d.addEventListener('close', function () { d.remove(); if (done) { if (then) then(); } else if (no) no(); });
+  document.body.appendChild(d); d.showModal();
+}
+// A random id for this phone, sent only with an access code (serverHeaders). It says nothing about the person.
 function deviceId() {
   try {
     var id = localStorage.getItem('rota-device');
@@ -4171,11 +4213,8 @@ function askServer(path, body) {
   if (path === '/chat') countUse('ask');
   var ctrl = window.AbortController ? new AbortController() : null;
   var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 30000);
-  var headers = { 'Content-Type': 'application/json' }, dev = deviceId();
-  if (dev) headers['X-Device'] = dev;
-  var lc = licGet(); if (lc) headers['X-License'] = lc.code;   // paid server features
   return fetch(ASSIST_URL.replace(/\/$/, '') + path, {
-    method: 'POST', headers: headers, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined
+    method: 'POST', headers: serverHeaders(path), body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined
   }).then(function (r) {
     clearTimeout(timer);
     if (r.status === 402) licLost();
@@ -4188,10 +4227,7 @@ function askServer(path, body) {
 function askStream(body, on) {
   countUse('ask');
   var ctrl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 40000);
-  var headers = { 'Content-Type': 'application/json' }, dev = deviceId();
-  if (dev) headers['X-Device'] = dev;
-  var lc = licGet(); if (lc) headers['X-License'] = lc.code;   // paid server features
-  return fetch(ASSIST_URL.replace(/\/$/, '') + '/chat', { method: 'POST', headers: headers, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
+  return fetch(ASSIST_URL.replace(/\/$/, '') + '/chat', { method: 'POST', headers: serverHeaders('/chat'), body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
     if (r.status === 402) licLost();
     if (r.status === 429) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(/^(busy|day)$/.test(b.error) ? b.error : 'limit'); });
     if (!r.ok) throw new Error('error');
@@ -4200,7 +4236,7 @@ function askStream(body, on) {
     var reader = r.body.getReader(), td = new TextDecoder(), rest = '', ended = false;
     function lines(last) {
       var p = rest.split('\n'); rest = last ? '' : p.pop();
-      p.forEach(function (s) { if (!s.trim()) return; var o = JSON.parse(s); if (o.err) throw new Error('error'); if (o.end) ended = true; else on(o); });
+      p.forEach(function (s) { if (!s.trim()) return; var o = JSON.parse(s); if (o.err) throw new Error(o.err === 'busy' ? 'busy' : 'error'); if (o.end) ended = true; else on(o); });
     }
     return (function pump() {
       return reader.read().then(function (x) {
@@ -4220,13 +4256,16 @@ function asstSend(text) {
   text = (text || '').trim();
   if (!text || asst.busy) return;
   var st = asstState();
+  if (st === 'ready' && !aiWho()) { askAiWho(function () { asstSend(text); }, function () { var q = $('asst-q'); if (q && !q.value) q.value = text; }); return; }
   asst.msgs.push({ role: 'user', text: text });
   if (st !== 'ready') { asstNote(st === 'offline' ? 'asstOffline' : 'asstNoBackend'); renderAssistant(); return; }
   if (!cooledDown()) { asst.msgs.pop(); asstNote('asstWait'); renderAssistant(); return; }
   asst.busy = true; renderAssistant();
   var history = asst.msgs.filter(function (m) { return m.role === 'user' || m.role === 'assistant'; }).slice(-10)
     .map(function (m) { return { role: m.role, content: m.text }; });
-  askServer('/chat', { messages: history, context: asstContext() }).then(function (r) {
+  // The name of the place asked about, so the server sends its checked facts along.
+  if (window.RotaCat && text.length < 520) history[history.length - 1].content += RotaCat.hint(text);
+  askServer('/chat', withAi({ messages: history, context: asstContext() })).then(function (r) {
     asst.msgs.push({ role: 'assistant', text: String(r.reply || '') }); srSay(String(r.reply || '').replace(/\*\*/g, ''));
   }, function (err) { asstNote(asstErrKey(err)); }).then(function () {
     asst.busy = false; renderAssistant();
@@ -4235,6 +4274,7 @@ function asstSend(text) {
 function asstTranslate(text) {
   text = (text || '').trim();
   if (!text) { asst.tr = { text: '', err: 'trEmpty' }; renderAssistant(); return; }
+  if (asstState() === 'ready' && !aiWho()) { askAiWho(function () { asstTranslate(text); }); return; }
   var from = asst.dir === 'to' ? asst.from : 'tr', to = asst.dir === 'to' ? 'tr' : asst.to;
   // The phrasebook match runs on the phone, so there is always something useful offline.
   var tr = asst.tr = { text: text, from: from, to: to, matches: phraseMatches(text, 3), result: null, err: null };
@@ -4242,7 +4282,7 @@ function asstTranslate(text) {
   if (st !== 'ready') { asst.tr.err = st === 'offline' ? 'asstOffline' : 'asstNoBackend'; renderAssistant(); return; }
   if (!cooledDown()) { asst.tr.err = 'asstWait'; renderAssistant(); return; }
   asst.busy = true; renderAssistant();
-  askServer('/translate', { text: text, from: from, to: to }).then(function (r) {
+  askServer('/translate', withAi({ text: text, from: from, to: to })).then(function (r) {
     tr.result = String(r.text || '');
   }, function (err) { tr.err = asstErrKey(err); }).then(function () {
     asst.busy = false; renderAssistant();
@@ -4297,15 +4337,16 @@ function renderAssistant() {
       }
     }
   }
-  html += '<p class="where asst-privacy">' + esc(t('asstPrivacy')) + '</p>';
+  html += '<p class="where asst-privacy">' + esc(t('asstPrivacy')) + '</p><button type="button" class="back" data-ai>' + esc(aiWho() ? t('aiNow', { a: aiWho() === 'g' ? 'Google Gemini' : 'Cloudflare' }) : t('aiWhoH')) + '</button>';
   v.innerHTML = html;
   if ($('asst-q')) $('asst-q').value = keep.q;
   if ($('tr-text')) $('tr-text').value = keep.tx;
   var bub = $('bubbles'); if (bub && asst.msgs.length) bub.lastElementChild.scrollIntoView({ block: 'nearest' });
 }
 function onAsstClick(e) {
-  var el = e.target.closest('[data-amode],[data-sug],[data-dir],[data-aclear],[data-trsay],[data-say],[data-big],[data-goto]');
+  var el = e.target.closest('[data-amode],[data-sug],[data-dir],[data-aclear],[data-trsay],[data-say],[data-big],[data-goto],[data-ai]');
   if (!el) return;
+  if (el.hasAttribute('data-ai')) { askAiWho(renderAssistant); return; }
   if (el.hasAttribute('data-goto')) {   // the link itself opens #yardim; then jump to the phrasebook
     bigPhrase = null; phraseQ = '';
     setTimeout(function () { renderHelp(); var pb = $('phrasebook'); if (pb) pb.scrollIntoView({ block: 'start' }); }, 0);
@@ -4840,15 +4881,12 @@ function sendReports() {
   var list = readReports();
   if (!ASSIST_URL || !navigator.onLine || reportSending || !list.length) return Promise.resolve(list.length);
   reportSending = true;
-  var dev = deviceId(), headers = { 'Content-Type': 'application/json' };
-  if (dev) headers['X-Device'] = dev;
-  var lc = licGet(); if (lc) headers['X-License'] = lc.code;   // paid server features
   function next() {
     var cur = readReports();
     if (!cur.length) return Promise.resolve(0);
     var r = cur[0], all = String(r.text), at = all.lastIndexOf(' ', 1000), part = all.length > 1000 ? all.slice(0, at > 0 ? at : 1000) : all, ctl = window.AbortController ? new AbortController() : null, timer = ctl && setTimeout(function () { ctl.abort(); }, 20000);
     // A bad mobile connection must not leave the queue stuck at "Sending…" until the app is closed.
-    return fetch(ASSIST_URL.replace(/\/$/, '') + '/report', { method: 'POST', headers: headers, signal: ctl ? ctl.signal : undefined,
+    return fetch(ASSIST_URL.replace(/\/$/, '') + '/report', { method: 'POST', headers: serverHeaders('/report'), signal: ctl ? ctl.signal : undefined,
       body: JSON.stringify({ text: part, lang: lang, place: r.place || undefined, at: r.at || r.date, v: r.v || appV || undefined, contact: r.contact ? String(r.contact).slice(0, 120) : undefined }) })
       .then(function (res) {
         clearTimeout(timer);
@@ -5039,6 +5077,7 @@ function bind() {
 function start() {
   // Tour first (LCP): paint it before the rest of the start-up work, which runs after a yield.
   var firstOpen = !['rota-hits', 'rota-device', 'rota-visits'].some(function (k) { try { return localStorage.getItem(k) !== null; } catch (e) { return true; } });
+  if (!licGet()) try { localStorage.removeItem('rota-device'); } catch (e) {}   // older versions made one for every phone
   var qs = new URLSearchParams(location.search), deep = qs.get('yer'), deepRoute = qs.get('rota');
   // New phones get the tour; '0' = left half way (closed the app), so it shows again.
   var tour = !(deep && place(deep)) && !DATA.routes.some(function (r) { return r.id === deepRoute; }) && location.hash !== '#yardim' && onbFlag() !== '1' && (firstOpen || onbFlag() === '0');

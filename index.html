@@ -386,6 +386,11 @@ details.hsec[open] > summary::after { content: "–"; }
 .tr-big { font-size: 22px; line-height: 1.35; font-weight: 600; white-space: pre-wrap; }
 .tr-matches { margin-top: 14px; }
 .asst-privacy { margin-top: 16px; }
+.aiwho { width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; border: 1px solid var(--line); border-radius: 20px; padding: 20px; background: var(--surface); color: var(--ink); }
+.aiwho::backdrop { background: rgba(8, 16, 40, .55); }
+.aiwho h2 { margin: 0 0 10px; font-size: 20px; }
+.aiwho p { margin: 0 0 10px; }
+.aiwho-b { display: grid; grid-auto-rows: 1fr; gap: 8px; margin: 14px 0; }
 @media (max-width: 420px) { .brand span { display: none; } .brand { padding: 4px; } }
 .rail-panel { margin-bottom: 14px; }
 .search-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }

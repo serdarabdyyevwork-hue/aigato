@@ -65,15 +65,14 @@ const HEAVY = [
 ];
 let heavyRun = null;
 // Big files are fetched fresh once per version, one at a time; a failed file keeps the copy carried over from the
-// old version (see activate) and is tried again when the worker next starts. HEAVY_DONE marks a complete run.
+// old version (see activate) and is tried again when the worker next starts. HEAVY_DONE lists the ones already fetched.
 const HEAVY_DONE = 'heavy-done';
 function saveHeavy() {
   if (!heavyRun) {
-    heavyRun = caches.open(CACHE).then((c) => c.match(HEAVY_DONE).then((done) => {
-      if (done) return;
-      let ok = true;
-      return HEAVY.reduce((prev, u) => prev.then(() => c.add(new Request(u, { cache: 'reload' })).catch(() => { ok = false; })), Promise.resolve())
-        .then(() => ok && c.put(HEAVY_DONE, new Response('1')));
+    heavyRun = caches.open(CACHE).then((c) => c.match(HEAVY_DONE).then((r) => (r ? r.json() : [])).catch(() => []).then((done) => {
+      if (!Array.isArray(done)) return;   // older mark: everything is there
+      return HEAVY.filter((u) => !done.includes(u)).reduce((prev, u) => prev.then(() => c.add(new Request(u, { cache: 'reload' }))
+        .then(() => { done.push(u); return c.put(HEAVY_DONE, new Response(JSON.stringify(done))); }).catch(() => {})), Promise.resolve());
     }));
   }
   return heavyRun;
@@ -92,6 +91,11 @@ function isolated(res) {
   h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'credentialless');
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
 }
+// The page and its code are saved together at install and never one by one, so the saved set is always one version.
+const CODE = new Set(SHELL.filter((u) => u === './' || /\.(html|js)$/.test(u)).map((u) => new URL(u, self.location).pathname));
+// Pages opened from the saved copy (slow or broken network): their code comes from there too. (A fresh page whose code
+// file hangs still gets the saved one after 3 s; that can only differ in the minutes after a release.)
+const oldPages = new Set();
 self.addEventListener('install', (event) => {
   // cache: 'reload' skips the browser's own HTTP cache, so a new version never saves old files.
   event.waitUntil(
@@ -135,22 +139,26 @@ self.addEventListener('fetch', (event) => {
   const sameOrigin = url.origin === self.location.origin;
   const isAppFile = req.mode === 'navigate' || (sameOrigin && (url.pathname.endsWith('/') || /\.(html|js|json|webmanifest)$/.test(url.pathname)));
   if (isAppFile) {
+    const nav = req.mode === 'navigate', page = nav ? event.resultingClientId : event.clientId;
     const network = fetch(req, { cache: 'no-store' });
     // Registered before the response below, so the copy is made before the page reads the body.
     event.waitUntil(network.then((res) => {
-      if (res && res.ok) {
+      if (res && res.ok && !CODE.has(url.pathname)) {
         const copy = res.clone();
         // Kept without the query (?yer=...): one copy per file, not one per shared link. Reads ignore the query anyway.
         return caches.open(CACHE).then((c) => c.put(url.origin + url.pathname, copy));
       }
     }).catch(() => {}));
-    const saved = () => caches.match(req, { ignoreSearch: true })
-      .then((cached) => cached || (req.mode === 'navigate' ? caches.match('index.html') : undefined));
+    const saved = () => caches.match(req, { ignoreSearch: true }).then((cached) => { if (cached && nav) oldPages.add(page); return cached; });
+    // No network and nothing saved for this address (a place or showcase page): the app itself opens instead.
+    const home = () => (nav ? Response.redirect(new URL('./', self.location).href) : Response.error());
     event.respondWith(new Promise((resolve) => {
+      if (!nav && oldPages.has(page)) { saved().then((cached) => (cached ? resolve(cached) : network.then(resolve, () => resolve(home())))); return; }
       // Hanging network (one bar, captive Wi-Fi): after 3 s use the saved copy if there is one, else keep waiting.
       const timer = setTimeout(() => saved().then((cached) => { if (cached) resolve(cached); }), 3000);
-      network.then((res) => { clearTimeout(timer); resolve(res); },
-        () => { clearTimeout(timer); saved().then(resolve); });
+      // A server error is no page: the saved copy is better, if there is one.
+      network.then((res) => { clearTimeout(timer); if (res.ok || res.type === 'opaqueredirect') resolve(res); else saved().then((cached) => resolve(cached || res)); },
+        () => { clearTimeout(timer); saved().then((cached) => resolve(cached || home())); });
     }).then(isolated));
     return;
   }

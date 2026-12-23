@@ -98,7 +98,7 @@ namespace_id = "7104"
   limit = 20
   period = 60
 
-# Morning tip push: 06:30 UTC = 09:30 Istanbul.
+# Morning tip push: from 06:00 UTC = 09:00 Istanbul.
 [triggers]
 crons = ["*/5 6-7 * * *"]   # every 5 min, 09:00-10:55 Istanbul: 45 phones per run (see pushDaily)
 
