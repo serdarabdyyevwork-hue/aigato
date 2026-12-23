@@ -27,7 +27,8 @@ function load(more) {
   $('status').textContent = 'Yükleniyor…';
   fetch(SERVER + '/reports' + (more && cursor ? '?cursor=' + encodeURIComponent(cursor) : ''), { headers: headers() }).then(function (r) {
     if (r.status === 401) throw new Error('Şifre yanlış.');
-    if (r.status === 503) throw new Error('Sunucuda bildirim deposu henüz kurulmamış.');
+    if (r.status === 503) throw new Error('Sunucu şu an cevap veremiyor. Biraz sonra tekrar dene.');
+    if (r.status === 429) throw new Error('Çok fazla deneme oldu. Bir dakika bekle; sürerse yarın tekrar dene.');
     if (!r.ok) throw new Error('Sunucu hatası (' + r.status + ').');
     return r.json();
   }).then(function (d) {
@@ -103,9 +104,34 @@ $('rv-list').addEventListener('click', function (e) {
     return;
   }
   var b = e.target.closest('[data-ok],[data-no]'); if (!b) return;
-  var ok = b.hasAttribute('data-ok'), r = revs[+b.getAttribute(ok ? 'data-ok' : 'data-no')];
+  var ok = b.hasAttribute('data-ok'), r = revs[+b.getAttribute(ok ? 'data-ok' : 'data-no')], both = b.parentNode.querySelectorAll('button');
+  both.forEach(function (x) { x.disabled = true; });   // a second tap would publish it twice
   fetch(SERVER + (ok ? '/reviews/approve' : '/reviews/delete'), { method: 'POST', headers: headers(), body: JSON.stringify({ key: r.key }) })
-    .then(function (x) { if (!x.ok) throw new Error(); rvLoad(); }, function () { $('rv-status').textContent = 'Olmadı, tekrar dene.'; });
+    .then(function (x) { if (!x.ok) throw new Error(); rvLoad(); })
+    .catch(function () { both.forEach(function (x) { x.disabled = false; }); $('rv-status').textContent = 'Olmadı, tekrar dene.'; });
+});
+// Published ones of a place: a visitor who changes their mind can have a review taken down (gizlilik.html promises it).
+function rvShown() {
+  var id = $('rv-place').value.trim().toLowerCase(), say = function (s) { $('rv-shown-status').textContent = s; };
+  if (!id) { say('Yerin kodunu yaz (örnek: galata). Kod, bekleyen yorumda parantez içinde görünür.'); return; }
+  say('Yükleniyor…');
+  fetch(SERVER + '/reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: id }) })
+    .then(function (x) { if (!x.ok) throw new Error(); return x.json(); })
+    .then(function (d) {
+      say((d.reviews || []).length + ' yayında');
+      $('rv-shown').innerHTML = (d.reviews || []).map(function (r) {
+        return '<div class="item"><span class="meta">' + esc(new Date(r.at).toLocaleString('tr-TR')) + ' · ' + '★'.repeat(r.stars || 0) + (r.photo ? ' · fotoğraflı' : '') + '</span><span class="text">' + esc(r.text || '') +
+          '</span><div><button class="ghost" data-rm="' + esc(r.at) + '" data-id="' + esc(id) + '">Yayından kaldır</button></div></div>';
+      }).join('');
+    }).catch(function () { say('Yüklenemedi.'); });
+}
+$('rv-shown-load').addEventListener('click', rvShown);
+$('rv-shown').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-rm]'); if (!b || !confirm('Bu yorum kalıcı olarak silinecek. Emin misin?')) return;
+  b.disabled = true;
+  fetch(SERVER + '/reviews/delete', { method: 'POST', headers: headers(), body: JSON.stringify({ id: b.getAttribute('data-id'), at: b.getAttribute('data-rm') }) })
+    .then(function (x) { if (!x.ok) throw new Error(x.status === 401 ? 'Şifre yanlış.' : 'Kaldırılamadı.'); rvShown(); })
+    .catch(function (err) { b.disabled = false; $('rv-shown-status').textContent = err.message; });
 });
 
 // ---------- Usage: daily totals from /stats ----------
@@ -146,7 +172,7 @@ function lcList() {
     return fetch(SERVER + '/license/list' + (cursor ? '?cursor=' + encodeURIComponent(cursor) : ''), { headers: headers() }).then(lcFail)
       .then(function (d) { all = all.concat(d.licenses || []); return d.more && d.cursor ? page(d.cursor) : { licenses: all }; });
   };
-  page(null).then(function (d) {
+  return page(null).then(function (d) {
     var now = Date.now();
     $('lc-list').innerHTML = (d.licenses || []).sort(function (a, b) { return (b.exp || 9e15) - (a.exp || 9e15); }).map(function (l) {
       return '<div class="item" style="grid-template-columns:1fr auto"><span><b>' + esc(l.code) + '</b> · ' + (!l.exp ? 'henüz kullanılmadı · ' + esc(String(l.days || '?')) + ' gün' : (l.exp > now ? 'bitiş ' : 'BİTTİ ') + esc(new Date(l.exp).toLocaleDateString('tr-TR'))) +   // the plan starts on first use
@@ -159,8 +185,9 @@ $('lc-load').addEventListener('click', lcList);
 $('lc-new').addEventListener('click', function () {
   try { sessionStorage.setItem('rota-admin', $('pw').value.trim()); } catch (e) {}
   fetch(SERVER + '/license/new', { method: 'POST', headers: headers(), body: JSON.stringify({ days: Number($('lc-days').value), note: $('lc-note').value }) }).then(lcFail).then(function (d) {
-    $('lc-status').textContent = 'Yeni kod: ' + d.code + ' (' + d.days + ' gün; süre ilk kullanımda başlar)';
-    $('lc-note').value = ''; lcList();
+    $('lc-note').value = '';
+    // Said after the list is drawn: the list clears this line.
+    return lcList().then(function () { $('lc-status').textContent = 'Yeni kod: ' + d.code + ' (' + d.days + ' gün; süre ilk kullanımda başlar)'; });
   }).catch(function (e) { $('lc-status').textContent = e.message; });
 });
 $('lc-list').addEventListener('click', function (e) {

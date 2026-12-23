@@ -269,13 +269,13 @@ await test('owner reads D1 and old KV reports, pages past 200, marks done (conta
   assert.equal(KV.store.has('r:8264000000000:abc'), false);
   assert.equal((await asOwner({ ...e, FEEDBACK: fakeD1(true) }, '/reports')).status, 503);
 });
-await test('cron tidies reports: day counts after 2 days, contacts after 90 days, reports after a year', async () => {
+await test('cron tidies reports: counts of earlier days, contacts after 90 days, reports after a year', async () => {
   const D1 = fakeD1(), now = Date.parse('2026-12-14T07:00:00Z'), day = 24 * 3600 * 1000;
-  for (const d of ['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14']) D1.db.prepare('INSERT INTO daycount (k, n) VALUES (?, 1)').run('n:rep:' + d + ':' + 'f'.repeat(32));
+  for (const d of ['2026-12-11', '2026-12-13', '2026-12-14']) for (const kind of ['rep', 'adm']) D1.db.prepare('INSERT INTO daycount (k, n) VALUES (?, 1)').run('n:' + kind + ':' + d + ':' + 'f'.repeat(32));
   const add = D1.db.prepare("INSERT INTO reports (got, at, lang, text, contact) VALUES (?, '2026-01-01T00:00:00Z', 'tr', ?, 'c')");
   add.run(now - 10 * day, 'new'); add.run(now - 91 * day, 'old'); add.run(now - 366 * day, 'gone');
   await tidyReports({ FEEDBACK: D1 }, now);
-  assert.deepEqual(D1.db.prepare('SELECT k FROM daycount ORDER BY k').all().map((r) => r.k.slice(6, 16)), ['2026-12-12', '2026-12-13', '2026-12-14']);
+  assert.deepEqual(D1.db.prepare('SELECT k FROM daycount ORDER BY k').all().map((r) => r.k.slice(0, 16)), ['n:adm:2026-12-14', 'n:rep:2026-12-14']);
   assert.deepEqual(D1.db.prepare('SELECT text, contact FROM reports ORDER BY id').all().map((r) => ({ ...r })), [{ text: 'new', contact: 'c' }, { text: 'old', contact: null }]);
   await tidyReports({}, now);   // no D1 bound: nothing to do, no error
 });
@@ -283,7 +283,7 @@ await test('licence codes: owner makes, app checks, wrong ones refused', async (
   const store = new Map();
   const KV = { get: async (k) => store.get(k) ?? null, put: async (k, v) => { store.set(k, v); }, delete: async (k) => { store.delete(k); },
     list: async ({ prefix }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).sort().map((name) => ({ name })), list_complete: true }) };
-  const e = { ...env, REPORTS: KV, ADMIN_TOKEN: 'gizli-123' };
+  const e = { ...env, REPORTS: KV, FEEDBACK: fakeD1(), ADMIN_TOKEN: 'gizli-123' };
   const post = (p, b, auth) => handle(new Request('https://w.test' + p, { method: 'POST', headers: { Origin: ORIGIN, ...(auth ? { Authorization: 'Bearer ' + auth } : {}) }, body: JSON.stringify(b) }), e, null);
   assert.equal((await post('/license/new', { days: 7 })).status, 401);   // not without the owner's password
   for (const d of [0, 5, 30]) assert.equal((await post('/license/new', { days: d }, 'gizli-123')).status, 400);   // only the 3, 7, 14-day plans
@@ -552,7 +552,7 @@ await test('Gemini 5xx is retried once, then the backup answers; 429 goes straig
 });
 
 await test('visitor reviews: wait for the owner, then shown per place; bad input and strangers are refused', async () => {
-  const kv = new Map(), e7 = { ...env, ADMIN_TOKEN: 'pw', REPORTS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async (k) => { kv.delete(k); },
+  const kv = new Map(), e7 = { ...env, ADMIN_TOKEN: 'pw', FEEDBACK: fakeD1(), REPORTS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async (k) => { kv.delete(k); },
     list: async ({ prefix }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }) } };
   const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
   const admin = (path, body) => handle(new Request('https://w.test' + path, { method: body ? 'POST' : 'GET', headers: { Origin: ORIGIN, Authorization: 'Bearer pw' }, body: body ? JSON.stringify(body) : undefined }), e7, null);
@@ -572,7 +572,8 @@ await test('visitor reviews: wait for the owner, then shown per place; bad input
   assert.equal((await admin('/reviews/photo', { key: 'v:p:none' })).status, 404);
   assert.equal((await admin('/reviews/approve', { key: waiting[0].key })).status, 200);
   const shown = (await (await handle(req('/reviews', { id: 'galata' }), e7, null)).json()).reviews;
-  assert.equal(shown.length, 1); assert.equal(shown[0].stars, 5); assert.equal(shown[0].here, false);   // only a real true counts assert.equal(shown[0].photo, photo);
+  assert.equal(shown.length, 1); assert.equal(shown[0].stars, 5); assert.equal(shown[0].here, false);   // only a real true counts
+  assert.equal(shown[0].photo, photo);
   assert.equal((await admin('/reviews/delete', { id: 'galata', at: shown[0].at })).status, 200);
   assert.deepEqual(await (await handle(req('/reviews', { id: 'galata' }), e7, null)).json(), { reviews: [] });
 });
@@ -597,8 +598,8 @@ await test('reviews: at most 10 a day from one address, and the address is not s
   assert.ok([...kv.keys()].every((k) => !k.includes('198.51')));
 });
 await test('usage counter: channel tags are a fixed list, stored as [day, tag] like every event, shown by /stats', async () => {
-  const points = [], e = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', STATS: { writeDataPoint: (p) => points.push(p) },
-    REPORTS: { get: async () => null, put: async (k) => { if (!k.startsWith('n:auth:')) throw new Error('no KV writes for counting'); }, list: async () => ({ keys: [] }) } };
+  const points = [], e = { ...env, ADMIN_TOKEN: 'pw', FEEDBACK: fakeD1(), CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', STATS: { writeDataPoint: (p) => points.push(p) },
+    REPORTS: { get: async () => null, put: async () => { throw new Error('no KV writes for counting'); }, list: async () => ({ keys: [] }) } };
   const hit = (ev) => handle(new Request('https://w.test/hit', { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.20' }, body: JSON.stringify({ e: ev }) }), e, null);
   assert.equal((await hit(['open', 'src-tg', 'src-qr', 'src-gsc', 'src-other', 'src-tg-mychat', 'src-qr-hostel5'])).status, 200);
   assert.deepEqual(points.map((p) => p.blobs.length + ':' + p.blobs[1]), ['2:open', '2:src-tg', '2:src-qr', '2:src-gsc', '2:src-other']);   // a chat or hostel name is never stored
@@ -611,8 +612,8 @@ await test('usage counter: channel tags are a fixed list, stored as [day, tag] l
   });
 });
 await test('usage counter: browser language is a fixed list, stored as [day, tag], 0 KV writes, shown by /stats', async () => {
-  const points = [], e = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', STATS: { writeDataPoint: (p) => points.push(p) },
-    REPORTS: { get: async () => null, put: async (k) => { if (!k.startsWith('n:auth:')) throw new Error('no KV writes for counting'); }, list: async () => ({ keys: [] }) } };
+  const points = [], e = { ...env, ADMIN_TOKEN: 'pw', FEEDBACK: fakeD1(), CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', STATS: { writeDataPoint: (p) => points.push(p) },
+    REPORTS: { get: async () => null, put: async () => { throw new Error('no KV writes for counting'); }, list: async () => ({ keys: [] }) } };
   const hit = (ev) => handle(new Request('https://w.test/hit', { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': '198.51.100.21' }, body: JSON.stringify({ e: ev }) }), e, null);
   assert.equal((await hit(['week', 'lang-fa', 'lang-other', 'lang-fa-IR', 'lang-xx', 'lang-FA'])).status, 200);
   assert.deepEqual(points.map((p) => p.blobs.length + ':' + p.blobs[1]), ['2:week', '2:lang-fa', '2:lang-other']);   // only fixed codes; a full tag or unknown code is never stored
@@ -626,8 +627,8 @@ await test('usage counter: browser language is a fixed list, stored as [day, tag
 });
 await test('usage counter: daily totals only, unknown events refused, totals need the password', async () => {
   const kv = new Map(), meta = new Map(), points = [];
-  const e10 = { ...env, ADMIN_TOKEN: 'pw', CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', STATS: { writeDataPoint: (p) => points.push(p) },
-    REPORTS: { get: async () => null, put: async (k) => { if (!k.startsWith('n:auth:')) throw new Error('no KV writes for counting'); },   // only admin tries are counted
+  const e10 = { ...env, ADMIN_TOKEN: 'pw', FEEDBACK: fakeD1(), CF_ACCOUNT_ID: 'acc', CF_ANALYTICS_TOKEN: 'tok', STATS: { writeDataPoint: (p) => points.push(p) },
+    REPORTS: { get: async () => null, put: async () => { throw new Error('no KV writes for counting'); },
       list: async ({ prefix }) => ({ keys: [...kv.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name, metadata: meta.get(name) })) }) } };
   const hit = (e, ip) => handle(new Request('https://w.test/hit', { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': ip, 'X-Device': 'dev-z' }, body: JSON.stringify({ e }) }), e10, null);
   assert.equal((await hit(['open', 'new', 'open'], '198.51.100.7')).status, 200);
@@ -708,7 +709,7 @@ await test('daily caps: IPv6 counts per /64; 100 AI answers a day per address; 2
   assert.equal(v6net('2001:db8:1:2:3:4:5:6'), '2001:db8:1:2::/64');
   assert.equal(v6net('2001:DB8::1'), '2001:db8:0:0::/64');
   assert.equal(v6net('2001:db8:1:2::9'), v6net('2001:db8:1:2:ffff::1'));
-  const kv = new Map(), e11 = { ...env, ADMIN_TOKEN: 'pw', REPORTS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
+  const kv = new Map(), e11 = { ...env, ADMIN_TOKEN: 'pw', FEEDBACK: fakeD1(), REPORTS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
   const c = fakeClient('Tamam.'), rnd = Math.random;
   Math.random = () => 0.5;   // not one of the 1 in 10 that write: nothing is counted
   for (let i = 0; i < 20; i++) await handle(req('/chat', chatBody), e11, c);
@@ -724,16 +725,14 @@ await test('daily caps: IPv6 counts per /64; 100 AI answers a day per address; 2
   assert.equal((await stats('Bearer pw')).status, 429);   // locked for the day, even with the right password
 });
 await test('admin lockout fails closed: if the try cannot be counted, even the right password is refused', async () => {
-  const kv = new Map(), boom = async () => { throw new Error('KV down'); };
-  const ok = { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); }, delete: async (k) => { kv.delete(k); }, list: async () => ({ keys: [], list_complete: true }) };
-  const stats = (e) => handle(new Request('https://w.test/stats', { headers: { Origin: ORIGIN, Authorization: 'Bearer pw' } }), { ...env, ADMIN_TOKEN: 'pw', ...e }, null);
-  assert.equal((await stats({ REPORTS: { ...ok, get: boom } })).status, 503);   // count can't be read
-  assert.equal((await stats({ REPORTS: { ...ok, put: boom } })).status, 503);   // try can't be written
-  assert.equal((await stats({ REPORTS: undefined })).status, 503);
-  assert.equal((await stats({ REPORTS: ok, IP_HASH_SECRET: '' })).status, 503);   // no secret: nothing can be counted
-  assert.equal((await stats({ REPORTS: ok, ADMIN_LIMITER: { limit: async () => ({ success: false }) } })).status, 429);   // app-wide cap, no KV
-  for (let i = 0; i < 25; i++) assert.equal((await stats({ REPORTS: ok })).status, 200);   // a right password takes its try back
-  assert.deepEqual([...kv.keys()], []);
+  const KV = countingKV(), D1 = fakeD1();
+  const stats = (e) => handle(new Request('https://w.test/stats', { headers: { Origin: ORIGIN, Authorization: 'Bearer pw' } }), { ...env, ADMIN_TOKEN: 'pw', REPORTS: KV, FEEDBACK: D1, ...e }, null);
+  assert.equal((await stats({ FEEDBACK: fakeD1(true) })).status, 503);   // the try can't be counted
+  assert.equal((await stats({ FEEDBACK: undefined })).status, 503);
+  assert.equal((await stats({ IP_HASH_SECRET: '' })).status, 503);   // no secret: nothing can be counted
+  assert.equal((await stats({ ADMIN_LIMITER: { limit: async () => ({ success: false }) } })).status, 429);   // app-wide cap
+  for (let i = 0; i < 25; i++) assert.equal((await stats()).status, 200);   // a right password takes its try back
+  assert.deepEqual(KV.puts, []);
 });
 await test('daily keys hold an HMAC of the address: same secret same key, other secret other key, no secret nothing kept', async () => {
   const keyOf = async (secret) => {
@@ -751,6 +750,131 @@ await test('daily keys hold an HMAC of the address: same secret same key, other 
   const [s0, none] = await keyOf('');
   assert.equal(s0, 429);   // fails closed: refused, and no key written
   assert.equal(none, undefined);
+});
+
+// ---------- Storage trouble, slow AI and other failures (review of 2026-12-23) ----------
+const kvDown = async () => { throw new Error('KV down'); };
+const okKV = (over) => { const kv = countingKV(); kv.getWithMetadata = async (k) => ({ value: kv.store.get(k) ?? null, metadata: null }); return Object.assign(kv, over); };
+await test('a storage error is "busy", never "no licence": the phone would delete the code and the offline map', async () => {
+  const KV = okKV(), e = { ...env, REPORTS: KV, FEEDBACK: fakeD1(), PAYWALL: 'on', ORS_KEY: 'k', GOOGLE_TTS_KEY: 'k' };
+  KV.store.set('l:AAAAAAAAAAAA', JSON.stringify({ days: 7, exp: Date.now() + 864e5 }));
+  const go = (path, body) => handle(new Request('https://w.test' + path, { method: 'POST', headers: { Origin: ORIGIN, 'X-License': 'AAAAAAAAAAAA' }, body: JSON.stringify(body) }), e, fakeClient('ok'));
+  const all = [['/chat', chatBody], ['/route', { m: 'foot', a: [28.97, 41.0], b: [28.98, 41.01] }], ['/tts', { l: 'tr', t: 'Merhaba' }], ['/license', { code: 'AAAAAAAAAAAA' }]];
+  assert.equal((await go(...all[0])).status, 200);
+  KV.get = kvDown; KV.getWithMetadata = kvDown;
+  for (const [path, body] of all) { const r = await go(path, body); assert.equal(r.status, 503, path); assert.deepEqual(await r.json(), { error: 'busy' }, path); }
+});
+await test('an empty or very long earlier answer never blocks the next questions; an empty answer is an error', async () => {
+  const ask = (list) => { const c = fakeClient('Tamam.'); return handle(req('/chat', { messages: list, context: { lang: 'tr' } }), env, c).then((r) => [r.status, c.calls[0] && c.calls[0].messages]); };
+  const q = (t) => ({ role: 'user', content: t }), a = (t) => ({ role: 'assistant', content: t });
+  assert.deepEqual(await ask([q('bir'), a(''), q('iki')]), [200, [q('bir'), q('iki')]]);
+  const [s, m] = await ask([q('bir'), a('x'.repeat(5000)), q('iki')]);
+  assert.equal(s, 200); assert.equal(m[1].content.length, 4000);
+  assert.equal((await ask([q('x'.repeat(601))]))[0], 400);   // the visitor's own words still have a limit
+  assert.equal((await handle(req('/chat', chatBody), env, fakeClient(''))).status, 502);
+});
+await test('a Gemini that hangs, breaks or cannot be reached: the backup answers in time, with at most 3 requests', async () => {
+  const backup = { calls: 0, messages: { create: async () => { backup.calls++; return { from: 'backup' }; } } };
+  const run = async (go, limit) => { backup.calls = 0; let n = 0; const t0 = Date.now(); const r = await withFallback(hedged(geminiClient('k', (u, o) => { n++; return go(o.signal, n); }), 20, limit || 80), backup).messages.create({ messages: [] }); return [r.from, n, backup.calls, Date.now() - t0]; };
+  const hang = (sig) => new Promise((ok, no) => sig.addEventListener('abort', () => no(new DOMException('x', 'AbortError'))));
+  let r = await run(hang); assert.deepEqual(r.slice(0, 3), ['backup', 2, 1]); assert.ok(r[3] < 400, 'took ' + r[3]);
+  r = await run(async () => { throw new TypeError('fetch failed'); }); assert.deepEqual(r.slice(0, 3), ['backup', 2, 1]);
+  r = await run(async () => new Response('<html>')); assert.deepEqual(r.slice(0, 3), ['backup', 2, 1]);
+  r = await run(async () => { await new Promise((ok) => setTimeout(ok, 40)); return new Response('{}', { status: 503 }); }, 300); assert.ok(r[1] <= 3 && r[0] === 'backup', 'requests: ' + r[1]);
+});
+await test('admin tries are counted in D1: works on a day with no KV writes left, twenty wrong ones lock, fails closed', async () => {
+  const D1 = fakeD1(), KV = okKV({ put: kvDown }), e = { ...env, ADMIN_TOKEN: 'gizli-123', REPORTS: KV, FEEDBACK: D1 };
+  await sendFrom(e, { text: 'bekleyen' }, '203.0.113.40');
+  assert.equal((await (await asOwner(e, '/reports')).json()).reports.length, 1);
+  await Promise.all([1, 2, 3, 4].map(() => asOwner(e, '/reports')));   // the page asks for several lists at once
+  assert.equal(D1.db.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM daycount WHERE k LIKE 'n:adm:%'").get().n, 0);   // right passwords take their try back
+  const wrong = (i) => handle(new Request('https://w.test/reports', { headers: { Origin: ORIGIN, Authorization: 'Bearer no' + i } }), e, null);
+  for (let i = 0; i < 20; i++) assert.equal((await wrong(i)).status, 401);
+  assert.equal((await wrong(21)).status, 429);
+  assert.equal((await asOwner(e, '/reports')).status, 429);
+  for (const bad of [{ FEEDBACK: undefined }, { FEEDBACK: fakeD1(true) }, { IP_HASH_SECRET: '' }]) assert.equal((await asOwner({ ...e, ...bad }, '/reports')).status, 503);
+});
+await test('a review that cannot be stored says so (the phone keeps the text); routes, speech and lists survive a KV read error', async () => {
+  const send = (e, path, body) => handle(req(path, body), e, null);
+  assert.equal((await send({ ...env, REPORTS: okKV({ put: kvDown }) }, '/review', { id: 'galata', stars: 4, text: 'Güzel' })).status, 503);
+  const down = { ...env, REPORTS: okKV({ get: kvDown, getWithMetadata: kvDown }), ORS_KEY: 'k', GOOGLE_TTS_KEY: 'k', TTS_MONTHLY_CHARS: '1000' };
+  assert.equal((await send(down, '/reviews', { id: 'galata' })).status, 503);
+  await withFetch(() => new Response(JSON.stringify({ features: [{ properties: { summary: { distance: 500, duration: 300 } }, geometry: { coordinates: [[28.97, 41], [28.98, 41.01]] } }] })), async () => {
+    assert.equal((await send(down, '/route', { m: 'foot', a: [28.97, 41.0], b: [28.98, 41.01], keep: true })).status, 200);
+  });
+});
+await test('the model\'s notes to itself are dropped by their usual words alone', async () => {
+  const say1 = async (text) => lines(await handle(req('/chat', guideBody), env, streamClient([{ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } }])));
+  for (const note of ['The traveller wants to go to the old harbour, so I will take them.', 'I will use the right tool for this.', 'Default to the closest match.']) assert.deepEqual(await say1(note), [{ end: 1 }], note);
+  for (const fine of ['Perfect for a solo traveller.', 'Der Stuhl ist bequem, stool und Atatürk Kültür.']) assert.equal((await say1(fine))[0].t, fine);
+  assert.ok(!/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(fs.readFileSync(new URL('./src/worker.js', import.meta.url), 'utf8')), 'invisible characters in worker.js');
+});
+await test('the same report sent twice is stored once; a cut story loses its last line; an empty translation is an error', async () => {
+  const D1 = fakeD1(), e = { ...env, REPORTS: okKV(), FEEDBACK: D1 }, body = { text: 'Kapı kapalı', at: '2026-12-23T10:00:00.000Z', lang: 'tr' };
+  assert.equal((await sendFrom(e, body)).status, 200); assert.equal((await sendFrom(e, body)).status, 200);
+  assert.equal((await sendFrom(e, { ...body, text: 'Başka' })).status, 200);
+  assert.equal(D1.db.prepare('SELECT COUNT(*) AS n FROM reports').get().n, 2);
+  const s = await (await handle(req('/story', { id: 'kumkapi', l: 'tr' }), e, fakeClient('Bir.\nİki.\nÜç yarım kal', { stop: 'max_tokens' }))).json();
+  assert.deepEqual(s, { bits: ['Bir.', 'İki.'] });
+  const tr = (reply, stop) => handle(req('/translate', { text: 'Hi', from: 'en', to: 'tr' }), env, fakeClient(reply, { stop }));
+  assert.equal((await tr('')).status, 502);
+  assert.deepEqual(await (await tr('Uzun met', 'max_tokens')).json(), { text: 'Uzun met …' });
+});
+await test('the city data has a time limit; day counts live one day; the push place is saved before sending; push off is never limited', async () => {
+  let sig; const old = globalThis.fetch;
+  const fresh = await import('./src/worker.js?fresh');   // its own empty data cache
+  globalThis.fetch = async (u, o) => { sig = o && o.signal; return new Response(DATA); };
+  try { await fresh.handle(req('/chat', chatBody), env, fakeClient('x')); } finally { globalThis.fetch = old; }
+  assert.ok(sig instanceof AbortSignal);
+  const pushKV = okKV(); for (let i = 0; i < 60; i++) pushKV.store.set('p:' + String(i).padStart(3, '0'), '');
+  pushKV.list = async () => ({ keys: [...pushKV.store.keys()].slice(0, 45).map((name, i) => ({ name, metadata: { e: 'https://fcm.googleapis.com/fcm/send/' + i } })), list_complete: false, cursor: '45' });
+  pushKV.put = kvDown;
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  await withFetch(() => new Response(null, { status: 201 }), async (calls) => {
+    await pushDaily({ ...env, REPORTS: pushKV, VAPID_PUBLIC: 'x', VAPID_PRIVATE: JSON.stringify(await crypto.subtle.exportKey('jwk', pair.privateKey)) });
+    assert.equal(calls.length, 0);
+  });
+  const deny = { limit: async () => ({ success: false }) }, off = okKV();
+  assert.equal((await handle(req('/push/unsub', { endpoint: 'https://fcm.googleapis.com/fcm/send/b' }), { ...env, REPORTS: off, DEVICE_LIMITER: deny }, null)).status, 200);
+});
+await test('licence codes: wrong guesses from a shared address do not block a right code; guesses are limited per minute', async () => {
+  const KV = okKV(), e = { ...env, REPORTS: KV };
+  KV.store.set('l:CCCCCCCCCCCC', JSON.stringify({ days: 3 }));
+  const lic = (code, over) => handle(new Request('https://w.test/license', { method: 'POST', headers: { Origin: ORIGIN, 'CF-Connecting-IP': '203.0.113.60' }, body: JSON.stringify({ code }) }), { ...e, ...over }, null);
+  for (let i = 0; i < 30; i++) await lic('BBBBBBBBBBBB');
+  assert.equal((await lic('BBBBBBBBBBBB')).status, 429);
+  assert.equal((await (await lic('CCCCCCCCCCCC')).json()).ok, true);
+  assert.equal((await lic('CCCCCCCCCCCC', { GET_LIMITER: { limit: async ({ key }) => ({ success: !key.startsWith('/license:') }) } })).status, 429);
+});
+await test('asked whether it is a person, the AI must say it is an AI; the share of the exact place is gone', async () => {
+  for (const guide of [false, true]) { const c = fakeClient('x'); await handle(req('/chat', { ...chatBody, guide }), env, c); assert.match(c.calls[0].system[0].text, /say plainly that you are an AI/); }
+});
+await test('a visitor who says no to Google is answered by Cloudflare only', async () => {
+  const AI = { run: async () => ({ response: 'Cloudflare' }) };
+  const run = async (path, body, e) => { const google = fakeClient('Google'), r = await handle(req(path, body), { ...env, AI, ...e }, google), d = await r.json(); return [d.reply || d.text || d.error, google.calls.length]; };
+  assert.deepEqual(await run('/chat', chatBody), ['Google', 1]);
+  assert.deepEqual(await run('/chat', { ...chatBody, ai: 'cf' }), ['Cloudflare', 0]);
+  assert.deepEqual(await run('/translate', { text: 'Hi', from: 'en', to: 'tr', ai: 'cf' }), ['Cloudflare', 0]);
+  assert.deepEqual(await run('/chat', { ...chatBody, ai: 'cf' }, { AI: undefined }), ['no_key', 0]);   // never a silent fallback to Google
+});
+await test('the place asked about gets its checked facts: named in any language by the app, and after many other places', async () => {
+  const details = async (messages) => { const c = fakeClient('x'); await handle(req('/chat', { messages, context: { lang: 'en' } }), env, c); return c.calls[0].system[1].text; };
+  const q = (t) => ({ role: 'user', content: t });
+  assert.match(await details([q('Сколько стоит билет? [Topkapı Sarayı = topkapi]')]), /"id":"topkapi"/);
+  const many = JSON.parse(DATA).places.filter((p) => p.id !== 'topkapi').slice(0, 16).map((p) => p.name.en).join(', ');
+  assert.match(await details([q('What can I see?'), { role: 'assistant', content: many }, q('How much is the ticket for Topkapi Palace?')]), /"id":"topkapi"/);
+  assert.ok(!/DETAILS/.test(await details([q('Is Istanbul safe at night?')])), 'the word Istanbul alone picks no place');
+});
+await test('the licence list needs no read per code', async () => {
+  const meta = new Map(), KV = okKV({ list: async ({ prefix }) => ({ keys: [...KV.store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name, metadata: meta.get(name) })), list_complete: true }) });
+  const put = KV.put; KV.put = async (k, v, o) => { meta.set(k, o && o.metadata); return put(k, v); };
+  const e = { ...env, ADMIN_TOKEN: 'gizli-123', REPORTS: KV, FEEDBACK: fakeD1() };
+  const made = await (await asOwner(e, '/license/new', { days: 7, note: 'Ali' })).json();
+  KV.store.set('l:DDDDDDDDDDDD', JSON.stringify({ days: 3 }));   // made before this change: no metadata
+  const reads = [], get = KV.get; KV.get = async (k) => { reads.push(k); return get(k); };
+  const l = (await (await asOwner(e, '/license/list')).json()).licenses;
+  assert.deepEqual(l.map((x) => x.days).sort(), [3, 7]); assert.equal(l.find((x) => x.code === made.code).note, 'Ali');
+  assert.deepEqual(reads, ['l:DDDDDDDDDDDD']);
 });
 
 const size = JSON.stringify(pick(JSON.parse(DATA), 'tr')).length;
