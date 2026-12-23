@@ -11,7 +11,8 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const DATA = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/istanbul.json'), 'utf8'));
 const at = Object.fromEntries(DATA.places.map((p) => [p.id, p]));
 const W = 120, H = 90;                                    // one drawing, in its own units
-const HERO = { w: 390, h: 250, box: [28.935, 40.992, 29.092, 41.092], stops: ['eminonu-iskele'] };
+// The welcome screen: the mouth of the Bosphorus, with one stop of a boat trip for each of the tour's five steps.
+const HERO = { w: 390, h: 240, west: 28.942, east: 29.076, mid: 41.037, trip: [[28.9765, 41.0184], [28.9985, 41.0292], [29.0118, 41.0384], [29.0345, 41.0455], [29.0462, 41.0635]] };
 
 // ---------- Geometry ----------
 const merc = ([lng, lat]) => { const s = Math.sin(lat * Math.PI / 180); return [(lng + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)]; };
@@ -126,4 +127,7 @@ for (const r of DATA.routes) {
   out.routes[r.id] = { w: await water(f, W, H, 0.45, 3), l, s: stops.map((p) => f.to(p).map((v) => +n1(v))) };
   console.log(r.id.padEnd(10), 'stops', stops.length, 'legs', legs.map((g) => g.mode + (g.lines.length ? '' : '(straight)')).join(' '), 'bytes', JSON.stringify(out.routes[r.id]).length);
 }
+const [hx0, hy] = merc([HERO.west, HERO.mid]), k = (merc([HERO.east, HERO.mid])[0] - hx0) / HERO.w, hf = { x0: hx0, y0: hy - k * HERO.h / 2, k, to: ([x, y]) => [(x - hx0) / k, (y - hy) / k + HERO.h / 2] };
+const trip = HERO.trip.map((p) => hf.to(merc(p)));
+out.hero = { w: await water(hf, HERO.w, HERO.h, 0.5, 6), l: d(trip), s: trip.map((p) => p.map((v) => +n1(v))) };
 const file = path.join(ROOT, 'data/sketch.json'); fs.writeFileSync(file, JSON.stringify(out) + '\n'); console.log(path.relative(ROOT, file), fs.statSync(file).size, 'bytes');

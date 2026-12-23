@@ -885,6 +885,43 @@ test('tanıtım sayfası: Arapça sağdan sola', async () => {
   assert.equal(await js('const t = document.querySelectorAll("[role=tab]"); return t[0].getBoundingClientRect().left > t[2].getBoundingClientRect().left'), true);
 });
 
+test('YENI ilk ekran: her hazır rota çizimiyle listelenir, dokununca açılır', async () => {
+  await js('localStorage.clear(); localStorage.setItem("rota-onb", "1")'); await open(BASE + '?lang=tr#rotalar');
+  await until('document.querySelector("#route .rcard svg.sk")');
+  const r = await js('return { cards: document.querySelectorAll("#route .rcard").length, drawn: document.querySelectorAll("#route .rcard svg.sk .sk-l").length, routes: DATA.routes.length, chips: document.getElementById("route-chips").hidden, bad: document.querySelector("#route").innerHTML.includes("(!)") }');
+  assert.equal(r.cards, r.routes); assert.equal(r.drawn, r.routes, 'çizimi olmayan rota var: node tools/build-sketch.mjs');
+  assert.equal(r.chips, true); assert.equal(r.bad, false);
+  await js('document.querySelector("#route .rcard[data-r=galata]").click()');
+  assert.deepEqual(await js('const h = document.querySelector("#route h2"); return [routeId, h.textContent, document.getElementById("route-chips").hidden, document.activeElement === h]'), ['galata', 'Galata ve Beyoğlu', false, true]);
+  await js('document.querySelector("#route-chips .chip").click()');
+  assert.equal(await js('return document.querySelectorAll("#route .rcard").length'), r.routes);
+});
+
+test('YENI Boğaz turu vapurla çizilir ve hesaplanır, taksiyle değil', async () => {
+  const r = await js(`await Promise.all([loadTransit(), loadFerry()]); wayMemo = {};
+    const s = DATA.routes.find((x) => x.id === 'vapur').stops.filter((x) => x.place).map((x) => place(x.place)), out = [];
+    for (let i = 1; i < s.length; i++) { const w = chosenWay(s[i - 1], s[i]), f = (await wayFeatures(s[i - 1], s[i], w)).filter((x) => x.geometry.type === 'LineString'); out.push([s[i - 1].id, s[i].id, w.mode, w.min, f.length ? f[0].geometry.coordinates.length : 0]); }
+    return { out, card: wayOptions(s[0], s[1]).map((o) => o.mode), html: waysHtml(s[0], s[1], 'ferry') };`);
+  assert.deepEqual(r.out[0].slice(0, 4), ['bogazturu', 'anadolukavagi', 'ferry', 110]); assert.ok(r.out[0][4] > 10, 'vapur yolu çizilmedi');
+  assert.equal(r.out[1][2], 'ferry'); assert.equal(r.out[1][1], 'eminonu');
+  assert.notEqual(r.out[2][2], 'taxi');
+  assert.equal(await js(`return chosenWay(place('eminonu'), place('kadikoy-iskele')).mode`), 'ferry', 'rota vapur diyor');
+});
+
+test('YENI haritadaki yer işaretleri türün simgesini gösterir, uyarı işareti değil', async () => {
+  await js('ensureMap()'); await until('map && overlaysReady', 30000);
+  const r = await js('return { text: map.getLayoutProperty("places-mark", "text-field") || null, missing: Object.keys(DATA.categories).concat(["pazar", "ok"]).filter((k) => !map.hasImage("p-" + k)), kinds: map.getSource("places")._data ? 1 : 0 }');
+  assert.equal(r.text, null); assert.deepEqual(r.missing, []);
+});
+
+test('YENI pazarlar güne göre gruplanır, bugünkü en üstte', async () => {
+  await js('location.hash = "#pazarlar"; show(); renderMarkets()');
+  const r = await js('return { heads: [...document.querySelectorAll("#markets h3.dayh")].map((h) => h.textContent), cards: document.querySelectorAll("#markets [data-market]").length, ids: new Set([...document.querySelectorAll("#markets [data-market]")].map((x) => x.dataset.market)).size, n: DATA.markets.length, today: dayName(istNow().getDay()) }');
+  assert.equal(r.cards, r.n); assert.equal(r.ids, r.n);
+  assert.ok(r.heads.length > 1 && r.heads.length < 9, r.heads.join('|'));
+  if (r.heads[0].includes('Bugün')) assert.ok(r.heads[0].includes(r.today));
+});
+
 let failed = 0;
 try {
   for (const [name, fn] of tests) {

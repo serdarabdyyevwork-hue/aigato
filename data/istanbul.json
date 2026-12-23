@@ -4285,7 +4285,8 @@
      "leg": {
       "tr": "~20 dk vapur",
       "en": "~20 min ferry"
-     }
+     },
+     "way": { "mode": "ferry" }
     },
     {
      "place": "kadikoy-iskele",
@@ -4344,7 +4345,8 @@
      "leg": {
       "tr": "Sahil yolundan ~25 dk",
       "en": "~25 min along the coast road"
-     }
+     },
+     "way": { "mode": "taxi" }
     },
     {
      "place": "emirgan",
@@ -4354,7 +4356,8 @@
      "leg": {
       "tr": "Arabayla ~30 dk",
       "en": "~30 min by car"
-     }
+     },
+     "way": { "mode": "taxi" }
     },
     {
      "place": "belgrad",
@@ -4521,7 +4524,8 @@
      "leg": {
       "tr": "Vapurla ~1 saat 50 dk (Beşiktaş, Üsküdar, Kanlıca, Sarıyer'de durur)",
       "en": "Ferry ~1 h 50 min (stops at Beşiktaş, Üsküdar, Kanlıca, Sarıyer)"
-     }
+     },
+     "way": { "mode": "ferry", "min": 110, "path": [[28.9752,41.0179], [28.9905,41.0215], [29.001,41.0315], [29.012,41.0385], [29.0345,41.0455], [29.0405,41.056], [29.0485,41.0665], [29.0525,41.0745], [29.0605,41.084], [29.0612,41.091], [29.061,41.103], [29.0675,41.113], [29.0775,41.122], [29.0705,41.138], [29.0625,41.156], [29.0745,41.169], [29.0887,41.1739]] }
     },
     {
      "place": "anadolukavagi",
@@ -4529,8 +4533,19 @@
     },
     {
      "leg": {
-      "tr": "15:00 dönüş vapuru Eminönü'ne; Sirkeci'den banliyö treniyle 2 durak",
-      "en": "15:00 ferry back to Eminönü; then 2 stops by suburban train from Sirkeci"
+      "tr": "15:00 dönüş vapuru Eminönü'ne, ~1 saat 40 dk",
+      "en": "15:00 ferry back to Eminönü, ~1 h 40 min"
+     },
+     "way": { "mode": "ferry", "min": 100, "path": [[29.0887,41.1739], [29.0745,41.169], [29.0625,41.156], [29.0705,41.138], [29.0775,41.122], [29.0675,41.113], [29.061,41.103], [29.0612,41.091], [29.0605,41.084], [29.0525,41.0745], [29.0485,41.0665], [29.0405,41.056], [29.0345,41.0455], [29.012,41.0385], [29.001,41.0315], [28.9905,41.0215], [28.9735,41.0175]] }
+    },
+    {
+     "place": "eminonu",
+     "time": "16:40"
+    },
+    {
+     "leg": {
+      "tr": "Sirkeci'den banliyö treniyle 2 durak",
+      "en": "2 stops by suburban train from Sirkeci"
      }
     },
     {

@@ -136,6 +136,7 @@ var UI = {
   maxLevel: { tr: 'En yüksek seviyedesin!', en: 'You reached the top level!' },
   badgesH: { tr: 'Rozetler', en: 'Badges' },
   routesH: { tr: 'Rotalar', en: 'Routes' },
+  stampHint: { tr: 'Gezdiğin duraklar dolar, biten rotanın çizgisi renklenir.', en: 'Visited stops fill in, and a finished route gets its colour.' },
   historyH: { tr: 'Gezdiğin yerler', en: 'Places you visited' },
   noVisits: { tr: 'Henüz bir yer işaretlemedin. Bir yeri gezince kartındaki "Ziyaret ettim" düğmesine bas; puan kazan, rozetleri aç. Gezdiğin yerler haritada yeşil görünür.', en: 'You haven\'t marked any place yet. After a visit, tap "I visited" on its card to earn points and badges. Visited places turn green on the map.' },
   undo: { tr: 'Geri al', en: 'Undo' },
@@ -182,7 +183,7 @@ var UI = {
   rateFail: { tr: 'Kaydedildi ama paylaşılamadı (internet?).', en: 'Saved, but it could not be shared (internet?).' },
   revHere: { tr: 'Yerinde yazıldı', en: 'Written on the spot' },
   revsH: { tr: 'Turistlerin puan ve fotoğrafları', en: 'Visitors’ stars and photos' },
-  searchPh: { tr: 'Yer, semt veya tür ara (ör. müze, Kadıköy)…', en: 'Search a place, district or type (e.g. museum, Kadıköy)…' },
+  searchPh: { tr: 'Yer, semt veya tür ara', en: 'Search a place, district or type' },
   fOpenToday: { tr: 'Bugün açık', en: 'Open today' },
   fShort: { tr: 'Kısa ziyaret (≤1 saat)', en: 'Short visit (≤1 hour)' },
   fNear: { tr: 'Yakınımda', en: 'Near me' },
@@ -193,7 +194,7 @@ var UI = {
   railLoading: { tr: 'Metro bilgileri yükleniyor…', en: 'Loading rail information…' },
   railFrom: { tr: 'Nereden', en: 'From' },
   railTo: { tr: 'Nereye', en: 'To' },
-  railPh: { tr: 'İstasyon veya gezilecek yer yaz…', en: 'Type a station or a place…' },
+  railPh: { tr: 'İstasyon veya yer', en: 'Station or place' },
   railMe: { tr: 'Konumum', en: 'My location' },
   railUseMe: { tr: 'Konumum', en: 'My location' },
   railSwap: { tr: 'Nereden ve nereyeyi değiştir', en: 'Swap from and to' },
@@ -588,7 +589,7 @@ var UI = {
   tabAyarlar: { tr: 'Ayarlar', en: 'Settings' },
   offline: { tr: 'İnternet yok', en: 'Offline' },
   allPlaces: { tr: 'Tüm yerler', en: 'All places' },
-  allPlacesIntro: { tr: 'Haritadaki (!) işaretlerine dokun, o yerin bilgileri burada açılır. Bir rota seçersen haritaya çizilir.', en: 'Tap a (!) marker on the map to see that place here. Pick a route and it is drawn on the map.' },
+  allPlacesIntro: { tr: 'Haritada bir yere dokunursan bilgileri burada açılır.', en: 'Tap a place on the map to see it here.' },
   locating: { tr: 'Konum alınıyor…', en: 'Getting your location…' },
   locateFail: { tr: 'Konum alınamadı. Telefon ayarlarından konum iznini aç.', en: 'Could not get your location. Allow location access in your phone settings.' },
   back: { tr: '← Geri', en: '← Back' },
@@ -625,7 +626,6 @@ var UI = {
   fareSrc: { tr: 'Taksi tarifesi kaynağı: İBB UKOME ({d} tarihinde kontrol edildi). Mesafe kuş uçuşundan tahmin edilir; trafik ve güzergâha göre değişir.', en: 'Taxi fare source: IMM UKOME (checked {d}). Distance is estimated from the straight line and varies with traffic and route.' },
   district: { tr: 'İlçe', en: 'District' },
   allDistricts: { tr: 'Tüm ilçeler', en: 'All districts' },
-  todayIs: { tr: 'Bugün {d}. Bugün kurulan pazarlar renkli.', en: 'Today is {d}. Markets open today are highlighted.' },
   today: { tr: 'Bugün', en: 'Today' },
   unknownDay: { tr: 'Gün?', en: 'Day?' },
   noMarkets: { tr: 'Bu ilçe için henüz pazar bilgisi yok.', en: 'No market info for this district yet.' },
@@ -848,8 +848,31 @@ function startBack() {
 function leaveBtn() { return '<button type="button" class="back" data-leave>' + esc(t('back')) + '</button>'; }
 
 // ---------- Routes ----------
+// The assistant is the visitor's own cat, so its card shows that cat's face.
+function askFace() {
+  if (!window.RotaCat) return;
+  $('ask-ico').innerHTML = RotaCat.still(RotaCat.breed()); $('ask-ico').querySelector('svg').setAttribute('viewBox', '16 4 84 84');
+}
+// Drawings of the ready routes over the real coast: data/sketch.json, made by tools/build-sketch.mjs.
+var SKETCH = null;
+function loadSketch() {
+  return fetch('data/sketch.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (d) { SKETCH = d; if (routeId === null) renderRoutes(); renderMemories(); if (onbStep >= 0) renderOnb(); }).catch(function () {});
+}
+function sketch(r) {
+  var s = SKETCH && SKETCH.routes[r.id], ids = routeStopIds(r);
+  if (!s || s.s.length !== ids.length) return '<span class="sk"></span>';     // not loaded yet, or the route has changed since it was drawn
+  return '<svg class="sk" viewBox="0 0 ' + SKETCH.w + ' ' + SKETCH.h + '" aria-hidden="true"><path class="sk-w" d="' + s.w + '"/><path class="sk-l" d="' + s.l + '"/>' +
+    s.s.map(function (p, i) { return '<circle' + (isVisited(ids[i]) ? ' class="on"' : '') + ' cx="' + p[0] + '" cy="' + p[1] + '" r="3.3"/>'; }).join('') + '</svg>';
+}
+function openRoute(id) {
+  var r = DATA.routes.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+  routeId = id; renderRoutes(); drawRoute(r);
+  var h = $('route').querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); $('sheet-body').scrollTop = 0;
+}
 function renderRoutes() {
   var chips = $('route-chips');
+  chips.hidden = routeId === null;      // the list below already shows every route
   chips.innerHTML = '';
   var all = document.createElement('button');
   all.type = 'button'; all.className = 'chip'; all.textContent = t('allPlaces');
@@ -860,11 +883,14 @@ function renderRoutes() {
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'chip'; b.textContent = tx(r.name);
     b.setAttribute('aria-pressed', r.id === routeId ? 'true' : 'false');
-    b.addEventListener('click', function () { routeId = r.id; renderRoutes(); drawRoute(r); });
+    b.addEventListener('click', function () { openRoute(r.id); });
     chips.appendChild(b);
   });
   if (routeId === null) {
-    $('route').innerHTML = '<p class="where">' + esc(t('allPlacesIntro')) + '</p>';
+    $('route').innerHTML = '<div class="rlist">' + DATA.routes.map(function (r) {
+      return '<button type="button" class="rcard" data-r="' + esc(r.id) + '">' + sketch(r) + '<span class="rtxt"><b>' + esc(tx(r.name)) + '</b><small>' + esc(tx(r.meta).join(lang === 'ar' ? '، ' : ', ')) + '</small><span>' + esc(tx(r.intro)) + '</span></span></button>';
+    }).join('') + '</div><p class="where">' + esc(t('allPlacesIntro')) + '</p>';
+    Array.prototype.forEach.call($('route').querySelectorAll('.rcard'), function (el) { el.addEventListener('click', function () { openRoute(el.getAttribute('data-r')); }); });
     return;
   }
   var r = DATA.routes.filter(function (x) { return x.id === routeId; })[0];
@@ -1187,7 +1213,7 @@ function tripSteps(a, p, way) {
       return w[0].concat([{ kind: 'ride', color: WAY_COLORS.ferry, txt: t('fRide', { s: fq.s.name.tr, e: fq.e.name.tr, l: fq.l[0] + ' · ' + fq.l[1] }), more: t('fTimes', { f: clock(fq.l[4]), l: clock(fq.l[5]) }) + ' · ' + t('wFerryNote'), at: fq.path[0] }], w[1], [end]);
     });
   }
-  if (way.mode === 'ferry') return Promise.resolve([{ kind: 'note', txt: t('wFerryNote'), at: [a.lng, a.lat] }, end]);
+  if (way.mode === 'ferry') return Promise.resolve([{ kind: 'note', txt: way.note ? tx(way.note) : t('wFerryNote'), at: [a.lng, a.lat] }, end]);
   var pa = isPublic(a) ? a : nearPublic(a, p);
   return street('car', a, p).then(function (d) {
     var out = way.mode === 'taxi' ? [{ kind: 'note', txt: t('tsTaxi', { p: p.name.tr }), at: [a.lng, a.lat] }] : [];
@@ -1513,9 +1539,36 @@ function resetMap() {
   }
 }
 
+// One small white picture per kind of place (24 x 24), for the map pins and the lists.
+var CAT_ICON = {
+  muze: 'M12 3 3.5 7.6V10h17V7.6L12 3ZM5 11.5h2.4V17H5v-5.5ZM10.8 11.5h2.4V17h-2.4v-5.5ZM16.6 11.5H19V17h-2.4v-5.5ZM3.5 18.5h17V21h-17v-2.5Z',
+  cami: 'M12 3.2c.5 1.6 5.6 3.6 5.6 7.8v10h-3.4v-3.4a2.2 2.2 0 0 0-4.4 0V21H6.4V11c0-4.2 5.1-6.2 5.6-7.8ZM3 8l1.1-3.6L5.2 8v13H3V8ZM18.8 8l1.1-3.6L21 8v13h-2.2V8Z',
+  tarihi: 'M12 2.2 17 9H7l5-6.8ZM8 10h8v2.2h-1V18h1.6v3H7.4v-3H9v-5.8H8V10Zm3 3.4v2.8h2v-2.8h-2Z',
+  carsi: 'M5 3.5h14l2 6a3 3 0 0 1-4.5 2 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5-2l2-6ZM5 13.6c1 .2 2 0 2.6-.4a4.8 4.8 0 0 0 4.4.2 4.8 4.8 0 0 0 4.4-.2c.8.4 1.7.6 2.6.4V21h-4v-4.5H9V21H5v-7.4Z',
+  doga: 'M12 2.5a5 5 0 0 1 4.8 6.4A4.8 4.8 0 0 1 15.4 18h-2.2v3.5h-2.4V18H8.6A4.8 4.8 0 0 1 7.2 8.9 5 5 0 0 1 12 2.5Z',
+  tiyatro: 'M4 4.5c5 1.6 11 1.6 16 0V11c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V4.5Zm4 5a1.6 1.2 0 1 0 0 2.4 1.6 1.2 0 0 0 0-2.4Zm8 0a1.6 1.2 0 1 0 0 2.4 1.6 1.2 0 0 0 0-2.4ZM8 14.2c1 2.2 2.4 3 4 3s3-.8 4-3H8Z',
+  semt: 'M8 5.5 14 11v10H9.6v-4.2H6.4V21H2V11l6-5.5ZM15.5 10.4 12.7 7.8 16.5 4.5 22 9.3V21h-6.5V10.4ZM18 12v2.2h2V12h-2Z',
+  iskele: 'M9.5 3h3v3h4v3.5h2.7V13H4.8V9.5H8V6h1.5V3ZM2.5 14.5h19L19 19.6c-1.2.9-2.3.9-3.5 0-1.2-.9-2.3-.9-3.5 0-1.2.9-2.3.9-3.5 0-1.2-.9-2.3-.9-3.5 0l-2.5-5.1Z',
+  plaj: 'M11 2.5h2v1.1A8.6 8.6 0 0 1 20.8 12H13v5h-2v-5H3.2A8.6 8.6 0 0 1 11 3.6V2.5ZM3 18.5c1.5 0 1.5 1 3 1s1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1V21c-1.5 0-1.5 1-3 1s-1.5-1-3-1-1.5 1-3 1-1.5-1-3-1-1.5 1-3 1-1.5-1-3-1v-2.5Z',
+  aktivite: 'M9.3 5 13 11.3 15.2 8 22 19.5H2L9.3 5Zm0 4.2L7.5 12.6l1.8 1.2 1.7-1.2-1.7-3.4Z',
+  yemek: 'M5.5 2.5H7v6h1v-6h1.5v6h1v-6H12V10c0 1.5-.8 2.5-2.1 2.9V21.5H7.6V12.9C6.3 12.5 5.5 11.5 5.5 10V2.5ZM15 2.5c2.4.8 3.5 3.6 3.5 6.9 0 2.2-.6 3.7-1.6 4.3v7.8H15V2.5Z',
+  kiralama: 'M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4V6Zm10.8 2v2h1.7V8h-1.7Zm0 3v2h1.7v-2h-1.7Zm0 3v2h1.7v-2h-1.7Z',
+  sakin: 'M7.2 3h9.6c0 3.6-2.3 4.6-2.3 7 0 2.6 2.3 3.6 2.3 6.2 0 1.7-1.3 2.8-3 2.8h-3.6c-1.7 0-3-1.1-3-2.8 0-2.6 2.3-3.6 2.3-6.2 0-2.4-2.3-3.4-2.3-7ZM5 20h14v1.8H5V20Z',
+  havalimani: 'M12 2c1 0 1.6 1.2 1.6 2.8v4l7.9 4.7v2.2l-7.9-2.4v4.5l2.3 1.7v1.7L12 20.2l-3.9 1v-1.7l2.3-1.7v-4.5l-7.9 2.4v-2.2l7.9-4.7v-4C10.4 3.2 11 2 12 2Z',
+  otel: 'M2.5 5H5v8.5h14.5V21H17v-2.5H5V21H2.5V5ZM6.5 9.5A2 2 0 1 1 8.5 12a2 2 0 0 1-2-2.5ZM11.5 8H18a3.5 3.5 0 0 1 3.5 3.5V12h-10V8Z',
+  viral: 'M8.5 4h7l1.3 2.5H21V20H3V6.5h4.2L8.5 4ZM12 9a4.2 4.2 0 1 0 0 8.4A4.2 4.2 0 0 0 12 9Zm0 2.2a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z',
+  pazar: 'M5 3.5h14l2 6a3 3 0 0 1-4.5 2 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5-2l2-6ZM5 13.6c1 .2 2 0 2.6-.4a4.8 4.8 0 0 0 4.4.2 4.8 4.8 0 0 0 4.4-.2c.8.4 1.7.6 2.6.4V21h-4v-4.5H9V21H5v-7.4Z',
+  ok: 'M9.7 18.3 3.8 12.4l2-2 3.9 3.9 8.5-8.6 2 2L9.7 18.3Z'
+};
+function catIcon(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="' + (CAT_ICON[k] || CAT_ICON.semt) + '"/></svg>'; }
+function pinImage(d, color) {
+  var n = 48, c = document.createElement('canvas'); c.width = c.height = n;
+  var x = c.getContext('2d'); x.scale(2, 2); x.fillStyle = color; x.fill(new Path2D(d), 'evenodd');
+  return x.getImageData(0, 0, n, n);
+}
 function placesGeoJSON() {
   var feats = DATA.places.filter(function (p) { return sight(p) || inPlan(p.id); }).map(function (p) {
-    return { type: 'Feature', properties: { id: p.id, kind: 'place', color: DATA.categories[p.cat].color, visited: isVisited(p.id) }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } };
+    return { type: 'Feature', properties: { id: p.id, kind: 'place', cat: CAT_ICON[p.cat] ? p.cat : 'semt', color: DATA.categories[p.cat].color, visited: isVisited(p.id) }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } };
   });
   DATA.markets.forEach(function (m) {
     if (m.lat === undefined) return;
@@ -1535,17 +1588,18 @@ function addOverlays() {
   map.addLayer({ id: 'route-line', type: 'line', source: 'route', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['has', 'walk']],
     layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': tk.primary, 'line-width': 4, 'line-dasharray': [0.6, 1.8] } });
   map.addSource('places', { type: 'geojson', data: placesGeoJSON() });
-  // Each place is a coloured circle with a white "!" in it: tap it for the info card.
+  // Each place is a coloured circle with the picture of its kind; far out only the colour is left. Tap it for the info card.
+  Object.keys(CAT_ICON).forEach(function (k) { if (!map.hasImage('p-' + k)) map.addImage('p-' + k, pinImage(CAT_ICON[k], k === 'pazar' ? '#A66819' : '#FFFFFF'), { pixelRatio: 2 }); });
   map.addLayer({ id: 'places', type: 'circle', source: 'places', paint: {
-    'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 7, 15, 12],
-    'circle-color': ['case', ['==', ['get', 'kind'], 'market'], '#FFFFFF', ['==', ['get', 'visited'], true], '#2E8B3A', ['get', 'color']],
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 11.5, 8, 15, 13],
+    'circle-color': ['case', ['==', ['get', 'kind'], 'market'], '#FFFFFF', ['==', ['get', 'visited'], true], '#2C8738', ['get', 'color']],
     'circle-stroke-color': ['case', ['==', ['get', 'kind'], 'market'], '#C77D1E', '#FFFFFF'],
-    'circle-stroke-width': ['case', ['==', ['get', 'kind'], 'market'], 3, 2] } });
+    'circle-stroke-width': 1.5 } });
   map.addLayer({ id: 'places-mark', type: 'symbol', source: 'places', layout: {
-    // Visited places turn green and lose the "!" (they show a small dot instead).
-    'text-field': ['case', ['==', ['get', 'visited'], true], '•', '!'], 'text-font': ['Noto Sans Medium'], 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 9, 15, 14],
-    'text-allow-overlap': true, 'text-ignore-placement': true },
-    paint: { 'text-color': ['case', ['==', ['get', 'kind'], 'market'], '#C77D1E', '#FFFFFF'] } });
+    // Visited places turn green and show a tick.
+    'icon-image': ['case', ['==', ['get', 'visited'], true], 'p-ok', ['==', ['get', 'kind'], 'market'], 'p-pazar', ['concat', 'p-', ['get', 'cat']]],
+    'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.42, 15, 0.7], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+    paint: { 'icon-opacity': ['step', ['zoom'], 0, 11.5, 1] } });
   map.addLayer({ id: 'route-stops', type: 'circle', source: 'route', filter: ['==', ['geometry-type'], 'Point'],
     paint: { 'circle-radius': 12, 'circle-color': tk.primary, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2 } });
   map.addLayer({ id: 'route-num', type: 'symbol', source: 'route', filter: ['==', ['geometry-type'], 'Point'],
@@ -1848,6 +1902,7 @@ function railWalks(r, a, b) {
 }
 var WAY_COLORS = { ferry: '#0E7C86', air: '#0091D5', taxi: '#E0A100', car: '#7A5AF8', moto: '#D9480F' };
 function wayFeatures(a, b, way) {
+  if (way && way.path) return Promise.resolve([lineFeature(way.path, { color: WAY_COLORS[way.mode] })]);
   if (way && way.mode === 'ferry' && way.fer) {
     var fz = ferryParts(way);
     return Promise.all([footFeature(a, fz.s), footFeature(fz.e, b)]).then(function (r) { return [lineFeature(fz.path, { color: WAY_COLORS.ferry })].concat(r[0], r[1]); });
@@ -2503,7 +2558,9 @@ function wayOptionsNew(a, b, hav, f, wkm, ckm) {
   if (r) out.push({ mode: 'rail', km: hav * 1.2, min: r.total, rail: r });
   var mx = mixWay(a, b);
   if (mx && (!r || mx.min <= r.total + 20)) out.push(mx);
-  if (fw) out.push(fw);
+  var rw = routeWay(a, b);
+  if (rw && rw.path) out.push({ mode: rw.mode, min: rw.min, path: rw.path, note: rw.note, km: rw.path.reduce(function (s, c, i, p) { return i ? s + haversineKm({ lng: p[i - 1][0], lat: p[i - 1][1] }, { lng: c[0], lat: c[1] }) : 0; }, 0) });
+  else if (fw) out.push(fw);
   var tr = transitSearch(a, b);
   ['bus', 'mini'].forEach(function (m) { if (tr[m] && tr[m].min <= ckm / 18 * 60 * 3 + 45) out.push(tr[m]); });
   var tx0 = DATA.fares.taxi, fuel = DATA.fares.car, drive = Math.round((Math.min(ckm, 10) / 18 + Math.max(0, ckm - 10) / 42) * 60 + 8);   // long trips use fast roads
@@ -2516,6 +2573,12 @@ function wayOptionsNew(a, b, hav, f, wkm, ckm) {
   if (ab) out.splice(r ? 2 : 1, 0, ab);
   return out.filter(Boolean);
 }
+// How a ready route itself says a leg goes ("way" in data/istanbul.json): the ferry the route is about, or a boat tour the transport data does not know.
+function routeWay(a, b) {
+  for (var i = 0; a.id && b.id && i < DATA.routes.length; i++) for (var s = DATA.routes[i].stops, k = 1; k < s.length - 1; k++)
+    if (s[k].way && s[k - 1].place === a.id && s[k + 1].place === b.id) return { mode: s[k].way.mode, min: s[k].way.min, path: s[k].way.path, note: s[k].leg };
+  return null;
+}
 function legKey(a, b) { return (a.id || 'me') + '>' + (b.id || 'me'); }
 // What the traveller picked for this leg, or a sensible default: a short walk, else rail when it is not much slower.
 function chosenWay(a, b) {
@@ -2523,6 +2586,8 @@ function chosenWay(a, b) {
   var by = function (m) { return opts.filter(function (o) { return o.mode === m; })[0]; };
   if (pick && by(pick)) return by(pick);
   if (isHotel(b)) return comfortWay(opts);
+  var rw = routeWay(a, b);
+  if (rw && by(rw.mode)) return by(rw.mode);
   var walk = by('walk'), rail = by('rail'), taxi = by('taxi'), bus = by('bus');
   if (walk && walk.km <= 2) return walk;
   var mx = by('mix');
@@ -2633,7 +2698,7 @@ function wayNote(o, when) {
   if (o.mode === 'car') return esc(t('wFuel', { p: money(o.price) }));
   if (o.mode === 'moto') return esc(t('wMotoNote'));
   if (o.mode === 'ferry' && o.fer) { var fp = ferryParts(o); return esc(t('fRide', { s: fp.s.name.tr, e: fp.e.name.tr, l: fp.l[0] })) + '<br>' + esc(t('fTimes', { f: clock(fp.l[4]), l: clock(fp.l[5]) })); }
-  if (o.mode === 'ferry') return esc(t('wFerryNote'));
+  if (o.mode === 'ferry') return esc(o.note ? tx(o.note) : t('wFerryNote'));
   if (o.mode === 'air') return esc(o.line.op + ' ' + o.line.code + ' · ' + (o.toAir ? o.stop[0] : t('aiPlat', { n: o.line.peron || '' }))) + '<br>' + esc(t('aiNext', { t: airNext(o, when).join(', ') }));
   if (o.mode !== 'rail') return '';
   var rides = o.rail.steps.filter(function (x) { return x.ride; });
@@ -2915,7 +2980,18 @@ function renderOnb() {
   var box = $('onb'); if (onbStep < 0) return;
   var s = ONB[onbStep], last = onbStep === ONB.length - 1;
   box.hidden = false;
-  box.innerHTML = '<div class="pw"><p class="onb-dots" role="img" aria-label="' + (onbStep + 1) + '/' + ONB.length + '">' + ONB.map(function (x, i) { return '<span' + (i === onbStep ? ' class="on"' : '') + '></span>'; }).join('') + '</p>' +
+  if (!box.firstChild) box.innerHTML = '<div class="pw"></div>';
+  if (SKETCH && SKETCH.hero && !box.querySelector('.hero')) {
+    var hero = SKETCH.hero;
+    box.insertAdjacentHTML('afterbegin', '<svg class="hero" viewBox="0 0 390 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="sk-w" d="' + hero.w + '"/><path class="sk-l" d="' + hero.l + '"/>' +
+      hero.s.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5"/>'; }).join('') + '<g class="boat"><circle r="17"/><path transform="translate(-12 -12.500)" d="' + CAT_ICON.iskele + '"/></g></svg>');
+  }
+  if (box.querySelector('.hero')) {
+    var at = SKETCH.hero.s[onbStep] || SKETCH.hero.s[SKETCH.hero.s.length - 1];
+    box.querySelectorAll('.hero > circle').forEach(function (c, i) { c.classList.toggle('on', i <= onbStep); });
+    box.querySelector('.boat').style.transform = 'translate(' + at[0] + 'px,' + at[1] + 'px)';
+  }
+  box.querySelector('.pw').innerHTML = '<p class="onb-dots" role="img" aria-label="' + (onbStep + 1) + '/' + ONB.length + '">' + ONB.map(function (x, i) { return '<span' + (i === onbStep ? ' class="on"' : '') + '></span>'; }).join('') + '</p>' +
     '<h2>' + esc(t(s.h)) + '</h2>' +
     (s.intro ? '<p>' + esc(t('onbIntro')) + '</p><label class="label" for="onb-lang">Dil / Language</label><select id="onb-lang">' +
       APP_LANGS.map(function (c) { return '<option value="' + c + '"' + (c === lang ? ' selected' : '') + '>' + c.toUpperCase() + ' · ' + LANG_LABEL[c] + '</option>'; }).join('') + '</select>' : '') +
@@ -2924,7 +3000,7 @@ function renderOnb() {
     (s.help || []).map(function (a) { var it = helpAt(a); return it ? helpItem(it, true) : ''; }).join('') +
     '<div class="row onb-nav">' + (onbStep ? '<button type="button" class="btn ghost" data-onb="back">' + esc(t('onbBack')) + '</button>' : '') +
     '<button type="button" class="btn ghost" data-onb="skip">' + esc(t('onbSkip')) + '</button>' +
-    '<button type="button" class="btn" data-onb="next">' + esc(t(last ? 'onbGo' : 'onbNext')) + '</button></div></div>';
+    '<button type="button" class="btn" data-onb="next">' + esc(t(last ? 'onbGo' : 'onbNext')) + '</button></div>';
   box.scrollTop = 0;
   catTalk(s.c);
 }
@@ -3049,7 +3125,7 @@ function renderExplore() {
   list.sort(filt.near && myPos ? function (a, b) { return dist(a) - dist(b); } : function (a, b) { return tx(a.name).localeCompare(tx(b.name), lang); });
   $('explore-list').innerHTML = list.length ? list.map(function (p) {
     var on = inPlan(p.id);
-    return '<div class="pitem"><button type="button" class="open" data-open="' + esc(p.id) + '"><h3>' + esc(tx(p.name)) + (isFree(p) ? '<span class="badge">' + esc(t('free')) + '</span>' : '') + '</h3><span class="where">' +
+    return '<div class="pitem"><button type="button" class="open" data-open="' + esc(p.id) + '"><i class="pin" style="background:' + DATA.categories[p.cat].color + '">' + catIcon(p.cat) + '</i><h3>' + esc(tx(p.name)) + (isFree(p) ? '<span class="badge">' + esc(t('free')) + '</span>' : '') + '</h3><span class="where">' +
       esc(tx(DATA.categories[p.cat])) + ' · ' + esc(p.district) + (filt.near && myPos ? ' · ' + esc(num(dist(p), 1)) + ' km' : '') + '</span></button><button type="button" class="add" data-add="' + esc(p.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc((on ? t('inPlanRemove') : t('addToPlan')) + ': ' + tx(p.name)) + '">' + (on ? '✓' : '+') + '</button></div>';
   }).join('') : '<p class="where">' + esc(t('noResults')) + '</p>';
 }
@@ -3412,16 +3488,17 @@ function toggleVisit(id) {
 function renderMemories() {
   var s = memStats(), li = levelFor(s.points), L = LEVELS[li], next = LEVELS[li + 1];
   var pct = next ? Math.round((s.points - L.min) / (next.min - L.min) * 100) : 100;
-  var html = '<div class="level"><span class="pts">' + s.points + ' <small>' + esc(t('points')) + '</small></span><span class="name">' + esc(t('levelOf', { n: li + 1, name: tx(L.name) })) + '</span>' +
-    '<div class="bar"><i style="width:' + pct + '%"></i></div><small>' + esc(next ? t('toNext', { p: next.min - s.points }) : t('maxLevel')) + '</small></div>';
+  var html = '<div class="level"><span class="lv-cat" aria-hidden="true">' + (window.RotaCat ? RotaCat.still(RotaCat.breed()) : '') + '</span><div><b class="name">' + esc(t('levelOf', { n: li + 1, name: tx(L.name) })) + '</b>' +
+    '<div class="bar"><i style="width:' + pct + '%"></i></div><small>' + s.points + ' ' + esc(t('points')) + '. ' + esc(next ? t('toNext', { p: next.min - s.points }) : t('maxLevel')) + '</small></div></div>';
   html += '<div class="section"><h3>' + esc(t('badgesH')) + '</h3><div class="badges">' + BADGES.map(function (b) {
     var got = b.ok(s);
     return '<div class="bdg' + (got ? '' : ' locked') + '">' + medal(got ? b.color : '#9AA3AE') + '<b>' + esc(tx(b.name)) + '</b><span>' + esc(tx(b.desc)) + '</span></div>';
   }).join('') + '</div></div>';
-  html += '<div class="section"><h3>' + esc(t('routesH')) + '</h3>' + DATA.routes.map(function (r) {
+  // A drawing starts grey; every visited stop is filled, and the finished route gets its line in colour.
+  html += '<div class="section"><h3>' + esc(t('routesH')) + '</h3><p class="where">' + esc(t('stampHint')) + '</p><div class="stamps">' + DATA.routes.map(function (r) {
     var ids = routeStopIds(r), done = ids.filter(isVisited).length;
-    return '<div class="rprog"><div class="top"><span>' + esc(tx(r.name)) + '</span><span class="mono">' + done + '/' + ids.length + '</span></div><div class="bar"><i style="width:' + Math.round(done / ids.length * 100) + '%"></i></div></div>';
-  }).join('') + '</div>';
+    return '<button type="button" class="stamp' + (done === ids.length ? ' full' : '') + '" data-stamp="' + esc(r.id) + '">' + sketch(r) + '<b>' + esc(tx(r.name)) + '</b><span class="mono">' + (done === ids.length ? '✓ ' : '') + done + '/' + ids.length + '</span></button>';
+  }).join('') + '</div></div>';
   var list = Object.keys(visits).filter(function (id) { return place(id); }).sort(function (a, b) { return visits[b].date < visits[a].date ? -1 : 1; });
   html += '<div class="section"><h3>' + esc(t('historyH')) + '</h3>' + (list.length ? '<div class="vlist">' + list.map(function (id) {
     var p = place(id), d = new Date(visits[id].date);
@@ -3438,6 +3515,7 @@ function reviewHtml(id) {
 function onMemClick(e) {
   var b = e.target.closest('button'); if (!b) return;
   if (b.hasAttribute('data-open')) openPlace(b.getAttribute('data-open'));
+  else if (b.hasAttribute('data-stamp')) { exploreMode = 'paket'; renderExplore(); routeId = b.getAttribute('data-stamp'); location.hash = '#rotalar'; show(); openRoute(routeId); }
   else if (b.hasAttribute('data-unvisit')) toggleVisit(b.getAttribute('data-unvisit'));
 }
 // ---------- Morning tip notifications (Web Push) ----------
@@ -4595,7 +4673,6 @@ function calc() {
 // ---------- Markets ----------
 function renderMarkets() {
   var d = istNow().getDay();
-  $('today-line').textContent = t('todayIs', { d: dayName(d) });
   var sel = $('district'), cur = sel.value || 'all';
   var districts = DATA.markets.map(function (m) { return m.district; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
   sel.innerHTML = '<option value="all">' + esc(t('allDistricts')) + '</option>' + districts.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('');
@@ -4604,13 +4681,13 @@ function renderMarkets() {
   function daysOf(m) { return m.days && m.days.length ? m.days : (m.day === null || m.day === undefined ? [] : [m.day]); }
   function nextIn(m) { var ds = daysOf(m); return ds.length ? Math.min.apply(null, ds.map(function (x) { return (x - d + 7) % 7; })) : 99; }
   var list = DATA.markets.filter(function (m) { return cur === 'all' || m.district === cur; }).sort(function (a, b) { return nextIn(a) - nextIn(b); });
-  $('markets').innerHTML = list.length ? list.map(function (m) {
-    var ds = daysOf(m), isToday = ds.indexOf(d) >= 0;
-    var cls = !ds.length ? 'day unknown' : (isToday ? 'day today' : 'day');
-    var label = !ds.length ? t('unknownDay') : (isToday ? t('today') : ds.map(function (x) { return dayName(x); }).join(', '));
-    return '<article class="market"><span class="' + cls + '">' + esc(label) + '</span><button type="button" class="card" data-market="' + esc(m.id) + '"><h3>' + esc(tx(m.name)) + '</h3><span class="where">' +
-      esc(tx(m.where)) + ', ' + esc(m.district) + '</span><p>' + esc(tx(m.sells)) + '</p>' +
-      (m.verified ? '' : '<div class="facts"><span class="fact check">' + esc(t('toVerify')) + '</span></div>') + '</button></article>';
+  // One heading per day, today first; a market held on several days also says which.
+  $('markets').innerHTML = list.length ? list.map(function (m, i) {
+    var ds = daysOf(m), n = nextIn(m), head = i && nextIn(list[i - 1]) === n ? '' :
+      '<h3 class="dayh' + (n ? '' : ' today') + '">' + esc(n === 99 ? t('unknownDay') : (n ? '' : t('today') + ', ') + dayName((d + n) % 7)) + '</h3>';
+    return head + '<button type="button" class="market" data-market="' + esc(m.id) + '"><b>' + esc(tx(m.name)) + '</b><span class="where">' +
+      esc(tx(m.where)) + ', ' + esc(m.district) + '</span><span>' + esc(tx(m.sells)) + '</span>' + (ds.length > 1 ? '<span class="where">' + esc(ds.map(dayName).join(', ')) + '</span>' : '') +
+      (m.verified ? '' : '<span class="facts"><span class="fact check">' + esc(t('toVerify')) + '</span></span>') + '</button>';
   }).join('') : '<p class="where">' + esc(t('noMarkets')) + '</p>';
   Array.prototype.forEach.call($('markets').querySelectorAll('[data-market]'), function (el) {
     el.addEventListener('click', function () { openMarketOnMap(el.getAttribute('data-market')); });
@@ -4651,7 +4728,7 @@ function renderSettings() {
     $('cat-set').onchange = function (e) { var k = e.target.getAttribute('data-cat'); if (k && k !== 'x') window.RotaCat.toggle(k, e.target.checked); };
     $('cat-breeds').onclick = function (e) {
       var b = e.target.closest('[data-breed]'); if (!b) return;
-      RotaCat.pick(b.getAttribute('data-breed'));
+      RotaCat.pick(b.getAttribute('data-breed')); askFace();
       this.querySelectorAll('[data-breed]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
       $('cat-about').textContent = t('catD_' + RotaCat.breed());
     };
@@ -4758,7 +4835,7 @@ function renderText() {
   $('offline').textContent = t('offline');
   $('explore-q').placeholder = t('searchPh'); $('explore-q').setAttribute('aria-label', t('searchPh'));
   $('q-mic').innerHTML = micBtn('explore-q', 'app');
-  $('t-ask').textContent = t('askTitle'); $('t-ask-sub').textContent = t('askSub');
+  askFace(); $('t-ask').textContent = t('askTitle'); $('t-ask-sub').textContent = t('askSub');
   $('asst-btn').setAttribute('aria-label', t('asstTitle'));
   $('t-from').textContent = t('from'); $('t-to').textContent = t('to');
   $('t-km').textContent = t('km'); $('t-wait').textContent = t('wait'); $('t-min').textContent = t('min');
@@ -4909,6 +4986,7 @@ function startRest(firstOpen, deep, deepRoute, tour) {
   renderText();
   updateOnline();
   show();
+  loadSketch();
   // The browser fills the voice list a moment after the page opens.
   if (window.RotaCat) window.RotaCat.start();
   // transit.json is big (~1.2 MB to parse and index): load it on the first tap, or long after load. Asking for a route loads it itself.
