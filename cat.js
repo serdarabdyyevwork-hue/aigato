@@ -129,7 +129,7 @@
     '#cat-bubble{position:fixed;z-index:17;max-width:min(240px,62vw);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow:clip;overflow-clip-margin:content-box;cursor:pointer;background:var(--surface);color:var(--ink);border:2px solid var(--primary);border-radius:16px;padding:8px 12px;font-size:14px;line-height:1.35;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.22)}#cat-bubble.full{-webkit-line-clamp:unset;max-height:45vh;overflow:hidden auto}#cat-bubble[hidden]{display:none}' +
     '#cat-panel{position:fixed;left:50%;transform:translateX(-50%);z-index:30;width:min(440px,calc(100% - 20px));background:var(--surface);color:var(--ink);border:2px solid var(--primary);border-radius:20px;padding:12px 14px 14px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:grid;gap:10px}' +
     '#cat-panel .cp-top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px;padding-left:' + (SIZE + 4) + 'px}#cat-panel .cp-log{max-height:26vh;overflow:auto;display:grid;gap:8px;font-size:15px}#cat-panel .cp-log p{margin:0;padding:8px 11px;border-radius:13px;background:var(--bg);white-space:pre-wrap}#cat-panel .cp-log p.me{justify-self:end;background:var(--primary);color:var(--on-primary)}' +
-    '#cat-panel form{display:flex;flex-wrap:wrap;gap:8px}#cat-panel input{flex:1 1 100%;min-width:0}#cat-panel form .btn{flex:1}#cat-panel .cp-chips{display:flex;flex-wrap:wrap;gap:6px}#cat-panel .cp-chips:empty{display:none}#cat-panel .cp-chips button{border:1.5px solid var(--primary);background:var(--surface);color:var(--primary);border-radius:999px;padding:8px 13px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;min-height:40px}#cat-panel .cp-chips button.hot{background:var(--primary);color:var(--on-primary)}#cat-panel.mini .cp-log{max-height:24vh;font-size:14px}#cat-panel .cp-log ol{margin:0;padding:0;padding-inline-start:4px;list-style:none;font-size:14px}#cat-panel .cp-log li{padding:7px 8px;border-inline-start:4px solid var(--primary);margin:0 0 5px;background:var(--bg);border-radius:10px;border-start-start-radius:0;border-end-start-radius:0;cursor:pointer}#cat-panel.mini .cp-pack,#cat-panel.mini form,#cat-panel.mini .cp-log .me,#cat-panel.mini .cp-top b{display:none}#cat-panel.mini .cp-x{margin-inline-start:auto}#cat-panel .cp-share{margin-inline-start:auto}#cat-panel .cp-share+.cp-x{margin-inline-start:0}#cat-panel.mini{gap:7px;padding:6px 10px 10px}#cat-panel.mini .cp-chips button{padding:6px 11px;font-size:13.5px}#cat-panel .cp-food{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}#cat-panel .cp-food button{border:1.5px solid var(--primary);background:var(--surface);color:var(--ink);border-radius:12px;padding:6px 4px;font:inherit;font-size:13px;cursor:pointer;display:grid;gap:2px;justify-items:center}#cat-panel .cp-food button b{display:block;width:34px;height:34px}#cat-panel .cp-food button b svg{width:100%;height:100%}#cat-panel .cp-coins{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13.5px}#cat-panel .cp-stars button{border:0;background:transparent;font-size:30px;color:#C9CED6;cursor:pointer;padding:0 2px;min-width:44px;min-height:44px}#cat-panel .cp-stars button.on{color:#E0A100}#cat-panel .cp-pack{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:8px 11px;border-radius:13px;background:var(--bg)}#cat-panel .cp-pack[hidden]{display:none}#cat-panel .cp-pack span{flex:1}#cat-panel .cp-x{border:0;background:transparent;color:inherit;font-size:22px;width:40px;height:40px;cursor:pointer}#cat-panel .cp-mic.on{background:#E5484D;color:#fff;border-color:#E5484D}#cat-panel small{color:var(--muted)}';
+    '#cat-panel form{display:flex;flex-wrap:wrap;gap:8px}#cat-panel input{flex:1 1 100%;min-width:0}#cat-panel form .btn{flex:1}#cat-panel .cp-chips{display:flex;flex-wrap:wrap;gap:6px}#cat-panel .cp-chips:empty{display:none}#cat-panel .cp-chips button{border:1.5px solid var(--primary);background:var(--surface);color:var(--primary);border-radius:999px;padding:8px 13px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;min-height:40px}#cat-panel .cp-chips button.hot{background:var(--primary);color:var(--on-primary)}#cat-panel.mini .cp-log{max-height:24vh;font-size:14px}#cat-panel .cp-log ol{margin:0;padding:0;padding-inline-start:4px;list-style:none;font-size:14px}#cat-panel .cp-log li{padding:7px 8px;border-inline-start:4px solid var(--primary);margin:0 0 5px;background:var(--bg);border-radius:10px;border-start-start-radius:0;border-end-start-radius:0;cursor:pointer}#cat-panel.mini .cp-pack,#cat-panel.mini form,#cat-panel.mini .cp-log .me,#cat-panel.mini .cp-top b{display:none}#cat-panel.mini .cp-x{margin-inline-start:auto}#cat-panel .cp-share{margin-inline-start:auto}#cat-panel .cp-share+.cp-x{margin-inline-start:0}#cat-panel.mini{gap:7px;padding:6px 10px 10px}#cat-panel.mini .cp-chips button{padding:6px 11px;font-size:13.5px}#cat-panel .cp-food{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}#cat-panel .cp-food button{border:1.5px solid var(--primary);background:var(--surface);color:var(--ink);border-radius:12px;padding:6px 4px;font:inherit;font-size:13px;cursor:pointer;display:grid;gap:2px;justify-items:center}#cat-panel .cp-food button b{display:block;width:34px;height:34px}#cat-panel .cp-food button b svg{width:100%;height:100%}#cat-panel .cp-coins{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13.5px}#cat-panel .cp-stars button{border:0;background:transparent;font-size:30px;color:var(--field);cursor:pointer;padding:0 2px;min-width:44px;min-height:44px}#cat-panel .cp-stars button.on{color:#E0A100}#cat-panel .cp-pack{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:8px 11px;border-radius:13px;background:var(--bg)}#cat-panel .cp-pack[hidden]{display:none}#cat-panel .cp-pack span{flex:1}#cat-panel .cp-x{border:0;background:transparent;color:inherit;font-size:22px;width:44px;height:44px;cursor:pointer}#cat-panel .cp-mic.on{background:#D63F45;color:#fff;border-color:#D63F45}#cat-panel small{color:var(--muted)}';
 
   // Moves the cat makes on its own, and its weight (--fat, 0 to 5). Apart from CSS, which the showcase page copies.
   var MOVES = '#cat .k-body>ellipse{transform:scaleX(calc(1 + var(--fat,0)*.06));transform-origin:50% 50%;transition:transform 1.2s}#cat .k-head>ellipse{transform:scaleX(calc(1 + var(--fat,0)*.018));transform-origin:50% 50%;transition:transform 1.2s}' +
@@ -570,9 +570,9 @@
   // ---------- What it says by itself ----------
   function line(id) { var l = LINES && LINES[id]; return l ? l[lang] || l.en : ''; }
   function show(text, ms) {
-    bubble.textContent = text; bubble.classList.remove('full'); bubble.hidden = box.hidden || !panel.hidden; placeBubble(); feel(text);
+    bubble.textContent = text; if (!prefs.sound && !box.hidden) srSay(text); bubble.classList.remove('full'); bubble.hidden = box.hidden || !panel.hidden; placeBubble(); feel(text);
     // Short look only: the voice goes on, the words fold away so the map stays clear. Tap it to read it all.
-    clearTimeout(bubbleTimer); bubbleTimer = setTimeout(function () { bubble.hidden = true; }, Math.min(ms || 6000, 8000));
+    clearTimeout(bubbleTimer); bubbleTimer = setTimeout(function () { if (document.activeElement !== bubble) bubble.hidden = true; }, prefs.sound ? Math.min(ms || 6000, 8000) : Math.max(8000, text.length * 90));
   }
   function tell(id, force) {
     var text = line(id);
@@ -610,7 +610,7 @@
     askAt = lastAuto = Date.now(); busyTill = Date.now() + 20000;
     bubble.hidden = true;
     askBox.innerHTML = '<p dir="auto"></p><div><button type="button" class="btn small" data-a="y"></button><button type="button" class="btn ghost small" data-a="n"></button></div>';
-    askBox.querySelector('p').textContent = text;
+    askBox.querySelector('p').textContent = text; askBox.setAttribute('aria-label', text); if (!prefs.sound) srSay(text);
     askBox.querySelector('[data-a="y"]').textContent = t('askYes'); askBox.querySelector('[data-a="n"]').textContent = t('askNo');
     askBox.hidden = false; placeBubble(); set('curious');
     askBox.onclick = function (e) {
@@ -618,7 +618,7 @@
       askBox.hidden = true; clearTimeout(askTimer); hush(); busyTill = 0;
       if (b.getAttribute('data-a') === 'y') { brief('joy', 2200); unlock(); yes(); } else brief('sad', 2600);
     };
-    clearTimeout(askTimer); askTimer = setTimeout(function () { if (asking()) { askBox.hidden = true; if (mood === 'curious') set(''); } }, 25000);
+    clearTimeout(askTimer); askTimer = setTimeout(function () { if (asking() && !askBox.contains(document.activeElement)) { askBox.hidden = true; if (mood === 'curious') set(''); } }, 25000);
     if (opt.speak !== false && prefs.sound) speakFree(text, function () { if (asking()) set('curious'); });
     return true;
   }
@@ -683,9 +683,10 @@
     if (!panel.contains(document.activeElement)) opener = document.activeElement;
     about = place0 || null; aboutSaid = false; hush(); warm(); if (window.RotaNames) RotaNames.load(); panel.classList.remove('mini'); bubble.hidden = true; if (askBox) askBox.hidden = true; purr(false);
     panel.innerHTML = '<div class="cp-top"><b>' + esc(about ? tx(about.name) : t('catAsk')) + '</b><button type="button" class="cp-x cp-share" aria-label="' + esc(t('catShare')) + '" title="' + esc(t('catShare')) + '">📸</button><button type="button" class="cp-x" aria-label="' + esc(t('catClose')) + '">×</button></div>' +
-      '<div class="cp-log" aria-live="polite"></div><div class="cp-chips"></div><small class="cp-st"></small><div class="cp-pack" hidden></div>' +
+      '<div class="cp-log" aria-live="polite"></div><div class="cp-chips"></div><small class="cp-st" role="status"></small><div class="cp-pack" hidden></div>' +
       '<form><input type="text" maxlength="400" autocomplete="off" placeholder="' + esc(t('catType')) + '" aria-label="' + esc(t('catType')) + '"><button type="button" class="btn ghost small cp-mic">' + esc(t('catMic')) + '</button><button class="btn small cp-send">' + esc(t('catSendBtn')) + ' <span class="flip">➤</span></button><button type="button" class="btn ghost small cp-feed" aria-label="' + esc(t('gmBasket')) + '">🥫</button></form>';
-    panel.hidden = false; box.hidden = false; unlock(); packRow(panel.querySelector('.cp-pack'), false);
+    panel.setAttribute('aria-label', about ? tx(about.name) : t('catAsk'));
+    panel.hidden = false; box.hidden = false; panel.querySelector('.cp-x:not(.cp-share)').focus({ preventScroll: true }); unlock(); packRow(panel.querySelector('.cp-pack'), false);
     panel.querySelector('input').addEventListener('input', function () { if (rec) { stopMic(); status('catSend'); } });      // typing takes over from the microphone
     panel.querySelector('.cp-x:not(.cp-share)').addEventListener('click', close);
     panel.querySelector('.cp-share').addEventListener('click', shareCard);
@@ -1384,13 +1385,13 @@
       open();
       say('ask_photo').then(function () { return say('ask_rating'); });
       var b = document.createElement('div'); b.className = 'cp-review';
-      b.innerHTML = '<b>' + esc(tx(p.name)) + '</b><div class="cp-stars" role="group" aria-label="' + esc(t('rateStars')) + '">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-star="' + n + '" aria-label="' + n + ' / 5">★</button>'; }).join('') + '</div>' +
-        '<label class="btn ghost small" style="cursor:pointer">📷 ' + esc(t('gmPhoto')) + '<input type="file" accept="image/*" capture="environment" hidden></label>';
+      b.innerHTML = '<b>' + esc(tx(p.name)) + '</b><div class="cp-stars" role="group" aria-label="' + esc(t('rateStars')) + '">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-star="' + n + '" aria-label="' + n + ' / 5" aria-pressed="false">★</button>'; }).join('') + '</div>' +
+        '<label class="btn ghost small" style="cursor:pointer">📷 ' + esc(t('gmPhoto')) + '<input class="vh" type="file" accept="image/*" capture="environment"></label>';
       log().appendChild(b); placePanel();
       b.addEventListener('click', function (e) {
         var s = e.target.closest('[data-star]'); if (!s) return;
         var n = +s.getAttribute('data-star'), first = !(S.reviews[p.id] && S.reviews[p.id].stars);
-        Array.prototype.forEach.call(b.querySelectorAll('[data-star]'), function (x) { x.classList.toggle('on', +x.getAttribute('data-star') <= n); });
+        Array.prototype.forEach.call(b.querySelectorAll('[data-star]'), function (x) { x.classList.toggle('on', +x.getAttribute('data-star') <= n); x.setAttribute('aria-pressed', +x.getAttribute('data-star') <= n); });
         var r = S.reviews[p.id] = S.reviews[p.id] || {}; r.stars = n; r.at = new Date().toISOString();
         if (first) { S.coins += 1; say('thanks_rating'); }
         save(); if (typeof renderMemories === 'function') renderMemories();
@@ -1434,6 +1435,7 @@
     askBox.hidden = true; askBox.setAttribute('role', 'alertdialog');
     bubble.hidden = true; panel.hidden = true; panel.setAttribute('role', 'dialog');
     // First tap opens the whole text and keeps it; next tap closes it.
+    bubble.tabIndex = 0; bubble.addEventListener('keydown', function (e) { if (e.key === 'Enter') bubble.click(); });
     bubble.addEventListener('click', function () { clearTimeout(bubbleTimer); if (bubble.classList.contains('full')) bubble.hidden = true; else bubble.classList.add('full'); });
     panel.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } });
     bindTouch(); relabel(); game.weigh(0); settle(); packCheck();

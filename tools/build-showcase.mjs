@@ -140,10 +140,14 @@ const SCRIPT = String.raw`(function () {
       document.removeEventListener('pointerup', end);
       document.removeEventListener('pointercancel', end);
       if (e.type !== 'pointerup' || held || moved) return;
+      talk();
+    }
+    function talk() {
       n = (n + 1) % LINES.length;
       if (bubble) bubble.textContent = LINES[n];
       mood(k, 'talk', 3000);
     }
+    k.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); talk(); } });
     k.addEventListener('pointerdown', function (e) {
       down = true; held = false; moved = false; x0 = e.clientX;
       document.addEventListener('pointermove', move);
@@ -152,9 +156,13 @@ const SCRIPT = String.raw`(function () {
       timer = setTimeout(function () { held = true; mood(k, 'sleep', 4000); }, 600);
     });
   });
+  // The cat moves by itself, so there is a button that stops it.
+  var still = false, halt = document.querySelector('.halt');
+  if (halt) halt.addEventListener('click', function () { still = !still; document.body.classList.toggle('still', still); halt.setAttribute('aria-pressed', still); });
   if (!calm && cats.length) {
     var i = 0;
     setInterval(function () {
+      if (still) return;
       i = (i + 1) % MOODS.length;
       cats.forEach(function (k) { if (!(k.holdUntil > Date.now())) mood(k, MOODS[i]); });
     }, 2600);
@@ -164,6 +172,7 @@ const SCRIPT = String.raw`(function () {
 
 const ico = (d, size = 22) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = {
+  pause: '<path d="M9 5v14M15 5v14"/>',
   taxi: '<path d="M5 17h14M6 17l1.5-6h9L18 17M9 11l1-3h4l1 3"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/>',
   phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
   pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
@@ -210,6 +219,10 @@ a{color:var(--primary)}
 .kat{position:relative;inset:auto;z-index:1;width:190px;height:auto;margin-inline:auto 8px}
 .kat svg{height:auto}
 .kat,.kat .k-all{touch-action:pan-y}
+.still .kat *{animation:none!important}
+.halt{position:absolute;z-index:2;bottom:0;inset-inline-start:0;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--muted);cursor:pointer}
+.halt[aria-pressed=true]{color:var(--primary);border-color:var(--primary)}
+@media (prefers-reduced-motion:reduce){.halt{display:none}}
 .bubble{position:absolute;z-index:2;top:0;inset-inline-start:0;max-width:180px;padding:8px 12px;background:var(--surface);color:var(--ink);border:2px solid var(--primary);border-radius:16px;border-end-end-radius:4px;font-size:14px;font-weight:700;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 .bubble:empty{opacity:0}
 h1{margin-bottom:14px;font-size:clamp(34px,9vw,56px);line-height:1.06;letter-spacing:-.02em}
@@ -339,7 +352,7 @@ ${ld({ '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: lang, m
 </header>
 <main>
 <section class="wrap hero">
-<div class="art"><div class="glow"></div><p class="bubble" aria-live="polite">${x(t.hero.bubble)}</p><div class="kat">${cat.svg}</div></div>
+<div class="art"><div class="glow"></div><p class="bubble" aria-live="polite">${x(t.hero.bubble)}</p><div class="kat" role="button" tabindex="0" aria-label="Aigato">${cat.svg}</div><button type="button" class="halt" aria-pressed="false" aria-label="${x(t.cat.stop)}" title="${x(t.cat.stop)}">${ico(I.pause, 20)}</button></div>
 <div class="intro">
 <h1>${emph(fill(t.hero.title))}</h1>
 <p class="lead">${x(t.hero.lead)}</p>
@@ -370,7 +383,7 @@ ${head(t.features)}
 </div></section>
 <section class="sec"><div class="wrap grid2">
 ${head(t.cat)}
-<div class="meet"><div class="art mini"><p class="bubble" aria-live="polite"></p><div class="kat">${cat.svg}</div></div><ul class="tips">${t.cat.tips.map((s) => `<li>${x(s)}</li>`).join('')}</ul></div>
+<div class="meet"><div class="art mini"><p class="bubble" aria-live="polite"></p><div class="kat" role="button" tabindex="0" aria-label="Aigato">${cat.svg}</div></div><ul class="tips">${t.cat.tips.map((s) => `<li>${x(s)}</li>`).join('')}</ul></div>
 </div></section>
 <section class="sec" id="langs"><div class="wrap grid2">
 ${head(t.langs)}

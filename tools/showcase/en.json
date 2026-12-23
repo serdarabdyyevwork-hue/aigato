@@ -75,6 +75,7 @@
     ]
   },
   "cat": {
+    "stop": "Stop the cat moving",
     "kicker": "Meet your guide",
     "title": "A cat that walks with you",
     "tips": ["Tap: it talks", "Hold: it naps", "Stroke: it purrs"],

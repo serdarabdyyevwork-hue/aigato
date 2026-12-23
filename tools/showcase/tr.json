@@ -75,6 +75,7 @@
     ]
   },
   "cat": {
+    "stop": "Kediyi durdur",
     "kicker": "Rehberinle tanış",
     "title": "Seninle yürüyen bir kedi",
     "tips": ["Dokun: konuşur", "Basılı tut: uyur", "Okşa: mırlar"],

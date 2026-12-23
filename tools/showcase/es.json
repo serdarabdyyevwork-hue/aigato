@@ -75,6 +75,7 @@
     ]
   },
   "cat": {
+    "stop": "Detener el movimiento del gato",
     "kicker": "Conoce a tu guía",
     "title": "Un gato que camina contigo",
     "tips": ["Toca: habla", "Mantén pulsado: duerme la siesta", "Acaricia: ronronea"],

@@ -895,6 +895,12 @@ test('YENI ilk ekran: her hazır rota çizimiyle listelenir, dokununca açılır
   assert.deepEqual(await js('const h = document.querySelector("#route h2"); return [routeId, h.textContent, document.getElementById("route-chips").hidden, document.activeElement === h]'), ['galata', 'Galata ve Beyoğlu', false, true]);
   await js('document.querySelector("#route-chips .chip").click()');
   assert.equal(await js('return document.querySelectorAll("#route .rcard").length'), r.routes);
+  // Lists of short texts (length, district, a warning) are translated too, not left in Turkish.
+  for (const l of ['de', 'ar']) {
+    await open(BASE + '?lang=' + l + '#rotalar'); await until('document.querySelector("#route .rcard svg.sk")');
+    const m = await js('return [...document.querySelectorAll("#route .rcard small")].map((x) => x.textContent).join("|")');
+    assert.ok(!/gün|Vapur|kapalı|yürüyüş|önerilir|Ücretsiz|Yokuş|day|Ferry|Closed|walking/.test(m), l + ': ' + m);
+  }
 });
 
 test('YENI Boğaz turu vapurla çizilir ve hesaplanır, taksiyle değil', async () => {
@@ -920,6 +926,47 @@ test('YENI pazarlar güne göre gruplanır, bugünkü en üstte', async () => {
   assert.equal(r.cards, r.n); assert.equal(r.ids, r.n);
   assert.ok(r.heads.length > 1 && r.heads.length < 9, r.heads.join('|'));
   if (r.heads[0].includes('Bugün')) assert.ok(r.heads[0].includes(r.today));
+});
+
+test('YENI ekran okuyucu ve klavye: adlar dile uyar, odak kaybolmaz, cevaplar okunur', async () => {
+  await js('localStorage.clear(); localStorage.setItem("rota-onb", "1")'); await open(BASE + '?lang=en#rotalar'); await until('document.querySelector("#route .rcard svg.sk")');
+  const names = await js('return ["help-btn", "locate", "handle", "sheet", "map", "plan-custom", "explore-district"].map((i) => document.getElementById(i).getAttribute("aria-label")).concat(document.querySelector(".tabs").getAttribute("aria-label"), document.title)');
+  assert.ok(names.every((n) => n && !/[ığşçöüİĞŞÇÖÜ]|Harita|Bilgi/.test(n)), names.join(' | '));
+  // A place: its name gets the focus; Back returns to the row it was opened from; "+" keeps the focus though the list is drawn again.
+  const id = await js('document.querySelector("#explore-seg [data-mode=kesfet]").click(); const b = document.querySelector("#explore-list .open"); b.focus(); b.click(); return b.dataset.open');
+  assert.deepEqual(await js('const a = document.activeElement; return [a.tagName, !!a.closest("#view-yer")]'), ['H2', true]);
+  await js('document.getElementById("place-back").click()');
+  assert.equal(await js('return document.activeElement.dataset.open'), id);
+  await js('const a = document.querySelector("#explore-list .add"); a.focus(); a.click()');
+  assert.equal(await js('return document.activeElement.dataset.add'), id);
+  // The trip panel counts seconds without taking the button away.
+  const trip = await js(`location.hash = '#plan'; show(); trip.on = true; trip.start = Date.now() - 5000; renderTrip(); const b = document.querySelector('[data-trip=stop]'), was = document.querySelector('#trip-panel .stats b').textContent; b.focus();
+    trip.start -= 60000; renderTrip(); const now = document.querySelector('#trip-panel .stats b').textContent, same = document.activeElement === b; trip.on = false; renderTrip(); return { was, now, same };`);
+  assert.equal(trip.same, true); assert.notEqual(trip.was, trip.now);
+  // Answers and short messages go to one region that is always on the page.
+  await js('asstState = () => "ready"; askServer = () => Promise.resolve({ reply: "Hello from the test" }); asst.last = 0; asstSend("hi")');
+  await until('document.getElementById("sr-say").textContent === "Hello from the test"', 3000);
+  await js('toast("Short message")'); await until('document.getElementById("sr-say").textContent === "Short message"', 3000);
+  // The photo field can be reached with the keyboard, unverified fees say so in words.
+  const p = await js(`openPlace('topkapi'); document.getElementById('rate-here').click(); const f = document.getElementById('rate-file'), x = DATA.places.find((y) => (y.fees || []).some((z) => !z.verified && !tx(z).includes(t('toVerify'))));
+    return { file: getComputedStyle(f).display !== 'none' && f.offsetParent !== null, label: document.getElementById('rate-text').getAttribute('aria-label'), fee: x ? factsHtml(x).includes(t('toVerify')) : true };`);
+  assert.deepEqual(p, { file: true, label: p.label, fee: true }); assert.ok(p.label);
+  // The tour is a dialog and the page behind it cannot be reached.
+  const o = await js('onbOpen(); const b = document.getElementById("onb"), r = [b.getAttribute("role"), document.getElementById("sheet").inert, document.querySelector(".topbar").inert, document.activeElement.tagName]; onbEnd(); r.push(document.getElementById("sheet").inert); return r');
+  assert.deepEqual(o, ['dialog', true, true, 'H2', false]);
+});
+
+test('YENI renk karşıtlığı: metin 4,5, çerçeve ve simge 3 katından az değil (10 tema)', async () => {
+  const bad = await js(`const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }, mix = (a, b, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+    const out = [], need = (n, a, b, min) => { const r = ratio(a, b); if (r < min) out.push(n + ' ' + a + ' / ' + b + ' = ' + r.toFixed(2)); };
+    Object.keys(PALETTES).forEach((k) => ['light', 'dark'].forEach((m) => { const c = PALETTES[k][m], n = (PALETTES[k].id || k) + ' ' + m, help = m === 'dark' ? HELP_RED[1] : HELP_RED[0];
+      ['bg', 'surface', 'soft'].forEach((b) => { need(n + ' accent/' + b, c.accent, c[b], 3); need(n + ' ink/' + b, c.ink, c[b], 4.5); need(n + ' muted/' + b, c.muted, c[b], 4.5); need(n + ' primary/' + b, c.primary, c[b], 4.5); });
+      need(n + ' field', mix(c.muted, c.surface, 0.78), c.surface, 3); need(n + ' field/bg', mix(c.muted, c.surface, 0.78), c.bg, 3); need(n + ' help', help, c.surface, 3); need(n + ' button', c['on-primary'], c.primary, 4.5); }));
+    Object.keys(DATA.categories).forEach((k) => need('category ' + k, '#FFFFFF', DATA.categories[k].color, 4.5));
+    RAIL.lines.forEach((l) => need('line ' + l.id, textOn(l.color), l.color, 4.5)); Object.keys(LEG_COLORS).forEach((k) => need('leg ' + k, '#FFFFFF', LEG_COLORS[k], 4.5));
+    return out;`);
+  assert.deepEqual(bad, []);
 });
 
 let failed = 0;

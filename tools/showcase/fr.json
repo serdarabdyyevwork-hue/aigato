@@ -75,6 +75,7 @@
     ]
   },
   "cat": {
+    "stop": "Arrêter les mouvements du chat",
     "kicker": "Faites connaissance avec votre guide",
     "title": "Un chat qui marche avec vous",
     "tips": ["Touchez : il parle", "Maintenez : il fait la sieste", "Caressez : il ronronne"],

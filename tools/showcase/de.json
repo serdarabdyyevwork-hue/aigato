@@ -75,6 +75,7 @@
     ]
   },
   "cat": {
+    "stop": "Bewegung der Katze anhalten",
     "kicker": "Lerne deinen Guide kennen",
     "title": "Eine Katze, die mit dir geht",
     "tips": ["Tippen: sie spricht", "Halten: sie döst", "Streicheln: sie schnurrt"],

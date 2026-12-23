@@ -45,27 +45,29 @@ var WARN_D = { 'warn-bg': '#3A2A10', 'warn-ink': '#F5D29A' };
 function pal(o, w) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = o[k]; }); Object.keys(w).forEach(function (k) { r[k] = w[k]; }); return r; }
 var PALETTES = {
   bogaz: { name: { tr: 'Boğaz', en: 'Bosphorus' },
-    light: pal({ bg: '#F5F7F8', surface: '#FFFFFF', ink: '#10232A', muted: '#4F6268', primary: '#006F80', 'on-primary': '#FFFFFF', accent: '#E8694A', line: '#DDE4E6', soft: '#E2F3F4' }, WARN_L),
+    light: pal({ bg: '#F5F7F8', surface: '#FFFFFF', ink: '#10232A', muted: '#4F6268', primary: '#006F80', 'on-primary': '#FFFFFF', accent: '#E16342', line: '#DDE4E6', soft: '#E2F3F4' }, WARN_L),
     dark: pal({ bg: '#0E1215', surface: '#171C20', ink: '#EEF3F4', muted: '#A2B0B4', primary: '#4FD6C0', 'on-primary': '#04211C', accent: '#FF9475', line: '#2A3238', soft: '#1D2A2E' }, WARN_D) },
   iznik: { name: { tr: 'İznik', en: 'Iznik' },
-    light: pal({ bg: '#F3F6FB', surface: '#FFFFFF', ink: '#12233D', muted: '#5A6779', primary: '#1F48A8', 'on-primary': '#FFFFFF', accent: '#2A9D8F', line: '#DCE3EC', soft: '#E7EEF8' }, WARN_L),
+    light: pal({ bg: '#F3F6FB', surface: '#FFFFFF', ink: '#12233D', muted: '#5A6779', primary: '#1F48A8', 'on-primary': '#FFFFFF', accent: '#28988A', line: '#DCE3EC', soft: '#E7EEF8' }, WARN_L),
     dark: pal({ bg: '#0C1424', surface: '#142036', ink: '#EAF0F8', muted: '#9DAABD', primary: '#6E95F0', 'on-primary': '#0C1424', accent: '#5DCAA5', line: '#24324C', soft: '#1B2A46' }, WARN_D) },
   lale: { name: { tr: 'Lale', en: 'Tulip' },
     light: pal({ bg: '#FFF8F3', surface: '#FFFFFF', ink: '#2B1215', muted: '#7A5C58', primary: '#B3132F', 'on-primary': '#FFFFFF', accent: '#B7791F', line: '#EEDBD0', soft: '#F8E8DE' }, WARN_L),
     dark: pal({ bg: '#1A0B0D', surface: '#2A1316', ink: '#F7E9E6', muted: '#C2A29D', primary: '#F07A8A', 'on-primary': '#2A0A0F', accent: '#E9B86A', line: '#43242A', soft: '#341A1E' }, WARN_D) },
   galata: { name: { tr: 'Gece Galata', en: 'Galata Night' },
-    light: pal({ bg: '#F5F3EE', surface: '#FFFFFF', ink: '#16213A', muted: '#5D6578', primary: '#16213A', 'on-primary': '#FFFFFF', accent: '#C27C1E', line: '#E2DED4', soft: '#ECE8DE' }, WARN_L),
+    light: pal({ bg: '#F5F3EE', surface: '#FFFFFF', ink: '#16213A', muted: '#5D6578', primary: '#16213A', 'on-primary': '#FFFFFF', accent: '#BA761D', line: '#E2DED4', soft: '#ECE8DE' }, WARN_L),
     dark: pal({ bg: '#0E1628', surface: '#16213A', ink: '#F2EEE6', muted: '#9AA3B5', primary: '#E9A54A', 'on-primary': '#1A1306', accent: '#6E95F0', line: '#26324C', soft: '#1B2A46' }, WARN_D) },
   simit: { name: { tr: 'Simit ve çay', en: 'Simit and tea' },
     light: pal({ bg: '#FBF5EC', surface: '#FFFDF8', ink: '#2E1D0E', muted: '#7C6450', primary: '#7A4A1E', 'on-primary': '#FFFFFF', accent: '#B23A2E', line: '#EADCC6', soft: '#F3E8D6' }, WARN_L),
     dark: pal({ bg: '#1A120A', surface: '#271B10', ink: '#F5EADB', muted: '#BFA88C', primary: '#E0A458', 'on-primary': '#241606', accent: '#E8857A', line: '#3D2C1C', soft: '#30231A' }, WARN_D) }
 };
+var HELP_RED = ['#C62828', '#F0625D'];   // the help button, light and dark
 var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 function isDark() { return prefs.theme === 'dark' || (prefs.theme === 'auto' && !!(mq && mq.matches)); }
 function tokens() { var p = PALETTES[prefs.palette] || PALETTES.bogaz; return isDark() ? p.dark : p.light; }
 function applyTheme() {
   var t = tokens(), root = document.documentElement;
   Object.keys(t).forEach(function (k) { root.style.setProperty('--' + k, t[k]); });
+  root.style.setProperty('--help', HELP_RED[isDark() ? 1 : 0]);
   // "only light": browsers with a forced dark mode for websites (Samsung Internet, Chrome's auto dark) must not
   // darken the page over the visitor's choice; a forced dark filter also washes out the colours.
   var scheme = isDark() ? 'dark' : 'only light';
@@ -170,9 +172,9 @@ var UI = {
   sv360: { tr: '360° sokak görünümü (burada)', en: '360° street view (here)' },
   svOpen: { tr: 'Google Haritalar’da tam ekran aç', en: 'Open full screen in Google Maps' },
   svNote: { tr: 'Görüntü Google’dan gelir; internet gerekir.', en: 'The view comes from Google; needs internet.' },
-  rateBtn: { tr: '⭐ Puanla · 📷 Fotoğraf ekle', en: '⭐ Rate · 📷 Add a photo' },
+  rateBtn: { tr: 'Puanla, fotoğraf ekle', en: 'Rate, add a photo' },
   rateText: { tr: 'Kısa bir yorum (isteğe bağlı)', en: 'A short comment (optional)' },
-  ratePhoto: { tr: '📷 Fotoğraf çek / seç', en: '📷 Take / pick a photo' },
+  ratePhoto: { tr: 'Fotoğraf çek veya seç', en: 'Take or pick a photo' },
   rateShare: { tr: 'Diğer turistlerle paylaş', en: 'Share with other visitors' },
   rateShareNote: { tr: 'Paylaşırsan puanın, yorumun ve fotoğrafın sunucumuza gider; kontrol edildikten sonra herkes görür. Yüz, plaka, kişisel bilgi koyma. İsmin ve cihaz bilgin saklanmaz.', en: 'If you share, your stars, words and photo go to our server and everyone sees them after a check. No faces, number plates or personal details. Your name and device are not kept.' },
   rateSave: { tr: 'Kaydet', en: 'Save' },
@@ -589,6 +591,14 @@ var UI = {
   tabAyarlar: { tr: 'Ayarlar', en: 'Settings' },
   offline: { tr: 'İnternet yok', en: 'Offline' },
   allPlaces: { tr: 'Tüm yerler', en: 'All places' },
+  a11yHelp: { tr: 'Yardım ve acil durum', en: 'Help and emergency' },
+  a11yLocate: { tr: 'Konumumu göster', en: 'Show my location' },
+  a11yHandle: { tr: 'Paneli büyüt veya küçült', en: 'Make the panel bigger or smaller' },
+  a11ySheet: { tr: 'Bilgi paneli', en: 'Information panel' },
+  a11yMap: { tr: 'Harita', en: 'Map' },
+  a11yStart: { tr: 'Başlangıç zamanı', en: 'Start time' },
+  a11yTabs: { tr: 'Bölümler', en: 'Sections' },
+  a11yTitle: { tr: 'Aigato: ücretsiz İstanbul gezi rehberi, internetsiz harita ve rotalar', en: 'Aigato: free Istanbul travel guide, offline map and routes' },
   allPlacesIntro: { tr: 'Haritada bir yere dokunursan bilgileri burada açılır.', en: 'Tap a place on the map to see it here.' },
   locating: { tr: 'Konum alınıyor…', en: 'Getting your location…' },
   locateFail: { tr: 'Konum alınamadı. Telefon ayarlarından konum iznini aç.', en: 'Could not get your location. Allow location access in your phone settings.' },
@@ -684,7 +694,7 @@ function $(id) { return document.getElementById(id); }
 function tx(o) {
   if (!o) return '';
   if (o[lang] !== undefined) return o[lang];
-  if (lang !== 'tr' && typeof o.en === 'string') return fromEn(o.en);
+  if (lang !== 'tr' && o.en) return Array.isArray(o.en) ? o.en.map(fromEn) : fromEn(o.en);
   return o.tr;
 }
 function t(k, vars) {
@@ -716,15 +726,28 @@ function haversineKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 function factsHtml(p) {
-  var out = (p.fees || []).map(function (f) { return '<span class="fact' + (f.verified ? '' : ' check') + '">' + esc(tx(f)) + '</span>'; });
+  var out = (p.fees || []).map(function (f) {
+    var s = tx(f), q = t('toVerify');
+    return '<span class="fact' + (f.verified ? '' : ' check') + '">' + esc(s + (f.verified || s.indexOf(q) >= 0 ? '' : ' (' + q + ')')) + '</span>';
+  });
   if (p.approx) out.push('<span class="fact check">' + esc(t('approx')) + '</span>');
   var last = (p.fees || []).map(function (f) { return f.checked || ''; }).sort().pop();   // newest date a fee was checked at its source
   if (last) out.push('<span class="fact">' + esc(t('checkedOn') + ' ' + new Date(last + 'T12:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })) + '</span>');
   return '<div class="facts">' + out.join('') + '</div>';
 }
 
+// ---------- Keyboard and screen readers ----------
+// Screen readers only speak a change inside a region that was already on the page, so every short message goes through this one.
+function srSay(s) { var el = $('sr-say'); el.textContent = ''; setTimeout(function () { el.textContent = s; }, 60); }
+function focusHead(box) { var h = box.querySelector('h2, h3'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+function focusKey(box) {
+  var f = document.activeElement; if (!f || f === box || !box.contains(f)) return '';
+  return f.id ? '#' + CSS.escape(f.id) : Array.prototype.filter.call(f.attributes, function (a) { return a.name.indexOf('data-') === 0; }).map(function (a) { return '[' + a.name + '="' + CSS.escape(a.value) + '"]'; }).join('');
+}
+function focusBack(box, key) { var n = key && (box.querySelector(key) || box.querySelector('button, select')); if (n && n !== document.activeElement) n.focus({ preventScroll: true }); }
+
 // ---------- Bottom sheet ----------
-function setSheet(size) { $('sheet').dataset.size = size; }
+function setSheet(size) { $('sheet').dataset.size = size; $('handle').setAttribute('aria-expanded', size !== 'peek'); }
 function sheetPx() { return $('sheet').getBoundingClientRect().height; }
 // bottom leaves room for the cat, which sits just above the sheet: it must not cover a place or a route end.
 function mapPadding() { return { top: 80, bottom: Math.round(sheetPx()) + 96, left: 30, right: 30 }; }
@@ -780,10 +803,10 @@ function cycleSheet() {
 }
 
 // Screens that lie over a tab: leaving them brings the tab back where it was left.
-var OVER = { yer: 1, yardim: 1, asistan: 1 }, shown = '', under = '', underTop = 0, sizeBefore = '';
+var OVER = { yer: 1, yardim: 1, asistan: 1 }, shown = '', under = '', underTop = 0, underKey = '', sizeBefore = '';
 function showView(id) {
   var body = $('sheet-body'), was = shown;
-  if (OVER[id] && !OVER[was]) { under = was; underTop = body.scrollTop; }
+  if (OVER[id] && !OVER[was]) { under = was; underTop = body.scrollTop; underKey = focusKey(body); }
   shown = id;
   ['rotalar', 'plan', 'anilar', 'ulasim', 'pazarlar', 'yer', 'yardim', 'asistan', 'ayarlar'].forEach(function (k) { $('view-' + k).hidden = k !== id; });
   TABS.forEach(function (k) {
@@ -791,6 +814,7 @@ function showView(id) {
     if (k === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   body.scrollTop = OVER[was] && id === under ? underTop : 0;
+  if (OVER[was] && id === under && underKey) { focusBack($('view-' + id), underKey); underKey = ''; }
 }
 function show() {
   var v = (location.hash || '#rotalar').slice(1);
@@ -800,7 +824,7 @@ function show() {
   showView(v);
   syncTransit();
   var size = $('sheet').dataset.size;
-  if (full) { if (size !== 'full') sizeBefore = size; setSheet('full'); return; }
+  if (full) { if (size !== 'full') sizeBefore = size; setSheet('full'); focusHead($('view-' + v)); return; }
   if (sizeBefore) { setSheet(sizeBefore); size = sizeBefore; sizeBefore = ''; }
   if (size === 'peek') setSheet('half');
   // The map shows what the open tab is about: your plan, or the chosen ready route.
@@ -868,7 +892,7 @@ function sketch(r) {
 function openRoute(id) {
   var r = DATA.routes.filter(function (x) { return x.id === id; })[0]; if (!r) return;
   routeId = id; renderRoutes(); drawRoute(r);
-  var h = $('route').querySelector('h2'); h.tabIndex = -1; h.focus({ preventScroll: true }); $('sheet-body').scrollTop = 0;
+  focusHead($('route')); $('sheet-body').scrollTop = 0;
 }
 function renderRoutes() {
   var chips = $('route-chips');
@@ -934,11 +958,12 @@ function openPlace(id) {
     '<span class="cat" style="background:' + cat.color + '">' + esc(tx(cat)) + ' · ' + esc(p.district) + '</span>' +
     '<div class="head"><h2>' + esc(tx(p.name)) + '</h2></div><div id="place-photos"></div><div class="head"><p>' + esc(tx(p.note)) + '</p></div>' + factsHtml(p) +
     (isVisited(id) ? '<p class="where" style="margin-top:8px">' + esc(t('visitedOn', { d: new Date(visits[id].date).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })) + '</p>' : '') +
-    '<div class="actions"><button type="button" class="btn" id="plan-toggle">' + esc(inPlan(id) ? t('inPlanRemove') : t('addToPlan')) + '</button>' +
+    '<div class="acts"><button type="button" class="btn" id="plan-toggle">' + esc(inPlan(id) ? t('inPlanRemove') : t('addToPlan')) + '</button>' +
+    '<button type="button" class="btn" id="dir-here">' + esc(t('directions')) + '</button>' +
     '<button type="button" class="btn ghost" id="visit-toggle">' + esc(isVisited(id) ? t('visitedBtn') : t('visitBtn')) + '</button>' +
-    '<button type="button" class="btn ghost" id="dir-here">' + esc(t('directions')) + '</button>' +
     extrasHtml(id, p.lat, p.lng, tx(p.name)) +
     '<button type="button" class="btn ghost" id="fare-here">' + esc(t('fareHere')) + '</button>' +
+    '<button type="button" class="btn ghost" id="ask-guide">' + esc(t('inAsk')) + '</button>' +
     '<button type="button" class="btn ghost" id="report-place">' + esc(t('reportPlace')) + '</button></div>' + extrasBoxes(id);
   html += infoHtml(p);
   if (inRoutes.length) {
@@ -946,7 +971,7 @@ function openPlace(id) {
       inRoutes.map(function (r) { return '<button type="button" class="chip" data-route="' + esc(r.id) + '">' + esc(tx(r.name)) + '</button>'; }).join('') + '</div>';
   }
   $('view-yer').innerHTML = html;
-  showView('yer');
+  showView('yer'); focusHead($('view-yer'));
   if ($('sheet').dataset.size === 'peek') setSheet('half');
   $('place-back').addEventListener('click', function () { showView(currentTab); });
   fillPhotos(p);
@@ -2021,7 +2046,7 @@ function renderAir() {
   el.innerHTML = '<h3>' + esc(t('aiTitle')) + '</h3>' + Object.keys(AIR.airports).map(function (k) {
     var ap = AIR.airports[k], pl = DATA.places.filter(function (p) { return p.airport === k; })[0], taxi = DATA.fares.taxi, tk = place('taksim');
     var price = tk ? taxi.start + haversineKm(tk, pl) * DATA.fares.roadFactor * taxi.perKm : 0;
-    return '<details class="more"><summary>✈ ' + esc(tx(pl.name)) + '</summary>' +
+    return '<details class="more"><summary>' + catIcon('havalimani') + ' ' + esc(tx(pl.name)) + '</summary>' +
       '<div class="actions"><button type="button" class="btn small" data-airgo="' + pl.id + '">' + esc(t('directions')) + '</button><button type="button" class="btn small" data-airmetro="' + pl.id + '">' + esc(t('aiByMetro')) + '</button><button type="button" class="btn ghost small" data-airopen="' + pl.id + '">' + esc(t('aiShow')) + '</button></div>' +
       '<p><b>' + esc(t('aiMetro')) + '</b> ' + esc(t(k === 'ist' ? 'aiM11' : 'aiM4')) + '</p>' + airMetroHtml(k === 'ist' ? 'M11' : 'M4') + '<p><b>' + esc(t('wTaxi')) + '</b> ' + esc(t('aiTaxi', { p: money(price) })) + '</p>' +
       AIR.lines.filter(function (l) { return l.air === k; }).map(function (l) {
@@ -2270,7 +2295,7 @@ function showMapCard(o) {
   $('view-yer').innerHTML = '<button type="button" class="back" id="place-back">' + esc(t('back')) + '</button>' +
     (o.kind ? '<span class="cat" style="background:' + (o.color || '#5A6472') + '">' + esc(o.kind) + '</span>' : '') +
     '<div class="head"><h2>' + esc(o.title) + '</h2></div><div id="place-photos"></div>' + (o.body || '') +
-    '<div class="actions">' + extrasHtml(o.id || mapCardId(o.at), o.at[1], o.at[0], o.title) + '</div>' + extrasBoxes(o.id || mapCardId(o.at));
+    '<div class="acts">' + extrasHtml(o.id || mapCardId(o.at), o.at[1], o.at[0], o.title) + '</div>' + extrasBoxes(o.id || mapCardId(o.at));
   showView('yer');
   if ($('sheet').dataset.size === 'peek') setSheet('half');
   $('place-back').addEventListener('click', function () { showView(currentTab); });
@@ -2307,7 +2332,7 @@ function loadRevs(id) {
     var box = $('tour-revs'); if (!box || box.getAttribute('data-id') !== id || !d.reviews || !d.reviews.length) return;
     box.innerHTML = '<p class="label" style="margin-top:16px">' + esc(t('revsH')) + '</p>' + d.reviews.map(function (r) {
       var ok = typeof r.photo === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.photo);
-      return '<div class="trev">' + (ok ? '<img src="' + r.photo + '" alt="" loading="lazy">' : '') + '<div><span class="st" aria-label="' + (+r.stars) + '/5">' + '★★★★★'.slice(0, +r.stars) + '<i>' + '★★★★★'.slice(+r.stars) + '</i></span>' + (r.here === true ? ' <span class="here">✓ ' + esc(t('revHere')) + '</span>' : '') +
+      return '<div class="trev">' + (ok ? '<img src="' + r.photo + '" alt="" loading="lazy">' : '') + '<div><span class="st" role="img" aria-label="' + (+r.stars) + '/5">' + '★★★★★'.slice(0, +r.stars) + '<i>' + '★★★★★'.slice(+r.stars) + '</i></span>' + (r.here === true ? ' <span class="here">✓ ' + esc(t('revHere')) + '</span>' : '') +
         (r.text ? '<p>' + esc(r.text) + '</p>' : '') + '<small>' + esc(new Date(r.at).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })) + '</small></div></div>';
     }).join('');
   }).catch(function () {});
@@ -2335,8 +2360,8 @@ function onExtraClick(e) {
     var old = window.RotaCat && RotaCat.review(b.getAttribute('data-id'));
     rateDraft = { id: b.getAttribute('data-id'), name: b.getAttribute('data-name'), lat: +b.getAttribute('data-lat'), lng: +b.getAttribute('data-lng'), stars: old && old.stars || 0, small: null, big: null };
     rb.innerHTML = '<div class="rateform"><div class="rstars" role="group" aria-label="' + esc(t('rateStars')) + '">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-rstar="' + n + '" aria-label="' + n + ' / 5" aria-pressed="' + (n <= rateDraft.stars) + '"' + (n <= rateDraft.stars ? ' class="on"' : '') + '>★</button>'; }).join('') + '</div>' +
-      '<textarea id="rate-text" maxlength="280" rows="2" placeholder="' + esc(t('rateText')) + '"></textarea>' +
-      '<label class="btn ghost small" style="cursor:pointer">' + esc(t('ratePhoto')) + '<input id="rate-file" type="file" accept="image/*" capture="environment" hidden></label><img id="rate-prev" alt="" hidden>' +
+      '<textarea id="rate-text" maxlength="280" rows="2" aria-label="' + esc(t('rateText')) + '" placeholder="' + esc(t('rateText')) + '"></textarea>' +
+      '<label class="btn ghost small" style="cursor:pointer">' + esc(t('ratePhoto')) + '<input id="rate-file" class="vh" type="file" accept="image/*" capture="environment"></label><img id="rate-prev" alt="" hidden>' +
       (ASSIST_URL ? '<label class="rshare"><input type="checkbox" id="rate-share"> ' + esc(t('rateShare')) + '</label><p class="where">' + esc(t('rateShareNote')) + '</p>' : '') +
       '<button type="button" class="btn" id="rate-save">' + esc(t('rateSave')) + '</button></div>';
     return;
@@ -2448,7 +2473,7 @@ function addTransitLayers() {
 }
 function showTransitStop(f) {
   var p = f.properties, c = f.geometry.coordinates, mb = p.k === 'mb';
-  showMapCard({ title: p.n || t('wRoadside'), kind: mb ? 'Metrobüs' : t('wMini'), color: mb ? '#D7191C' : p.k === 'm' ? '#1B7F5C' : '#B7791F', at: c,
+  showMapCard({ title: p.n || t('wRoadside'), kind: mb ? 'Metrobüs' : t('wMini'), color: mb ? '#D7191C' : p.k === 'm' ? '#1B7F5C' : LEG_COLORS.d, at: c,
     body: '<p class="label" style="margin-top:12px">' + esc(t('stopLines')) + '</p><p>' + esc(p.lines) + '</p>',
     photos: mb ? loadStationPhotos().then(function (d) {
       var best = null, bd = 0.35;
@@ -2474,7 +2499,7 @@ function legCoords(geo, g) {
   }
   return out.length > 1 ? out : null;
 }
-var LEG_COLORS = { b: '#C8102E', m: '#1B7F5C', d: '#B7791F' };
+var LEG_COLORS = { b: '#C8102E', m: '#1B7F5C', d: '#A16A1B' };
 function stopDots(list, color) {
   return list.map(function (c, i) {
     var end = i === 0 || i === list.length - 1;
@@ -2767,7 +2792,7 @@ function vehicle(z) {
   var l = z.bus.l;
   return l.kind === 'b' ? (/^34([A-Z]|$)/.test(l.no) ? ['🚍', 'vMetrobus'] : ['🚌', 'vBus']) : l.kind === 'm' ? ['🚐', 'vMini'] : ['🚐', 'vDolmus'];
 }
-function vehChip(z) { var v = vehicle(z); return '<span class="veh" title="' + esc(t(v[1])) + '" aria-label="' + esc(t(v[1])) + '">' + v[0] + '</span>' + segBadge(z); }
+function vehChip(z) { var v = vehicle(z); return '<span class="veh" role="img" title="' + esc(t(v[1])) + '" aria-label="' + esc(t(v[1])) + '">' + v[0] + '</span>' + segBadge(z); }
 function segBadge(z) {
   if (z.rail) return lineBadge(railLine(z.rail.line));
   return '<span class="lbadge" style="background:' + LEG_COLORS[z.bus.l.kind] + ';color:#fff">' + esc(z.bus.l.no || '?') + '</span>';
@@ -2780,7 +2805,7 @@ function fareTxt(pl) {
 function wayChips(pl) {
   return pl.segs.map(function (z) {
     if (z.ride) return vehChip(z);
-    return z.change ? '' : '<span class="wk" title="' + esc(t('railWalkSeg', { min: z.min, m: z.m })) + '">🚶<sub>' + z.min + '</sub></span>';
+    return z.change ? '' : '<span class="wk" role="img" aria-label="' + esc(t('railWalkSeg', { min: z.min, m: z.m })) + '" title="' + esc(t('railWalkSeg', { min: z.min, m: z.m })) + '">🚶<sub>' + z.min + '</sub></span>';
   }).filter(Boolean).join('<span class="rsep" aria-hidden="true">›</span>');
 }
 // One trip as a card: length, clock times, fare, the lines in order and when the first one leaves.
@@ -2968,9 +2993,10 @@ function mapWhenSeen() { if (onbStep >= 0) mapAfterTour = true; else ensureMap()
 function onbFlag(v) { try { if (v) localStorage.setItem('rota-onb', v); return localStorage.getItem('rota-onb'); } catch (e) { return '1'; } }
 function helpAt(a) { var s = DATA.help && DATA.help.sections.filter(function (x) { return x.id === a[0]; })[0]; return s && s.items[a[1]]; }
 function catTalk(k) { if (window.RotaCat && RotaCat.talk) RotaCat.talk(t(k)); }
-function onbOpen() { onbFlag('0'); onbStep = 0; document.body.classList.add('onb'); if (window.RotaCat && RotaCat.place) RotaCat.place(); renderOnb(); }
+function behindOnb(v) { $('sheet').inert = $('map').inert = document.querySelector('.topbar').inert = v; }   // the page under the tour cannot be reached
+function onbOpen() { onbFlag('0'); onbStep = 0; behindOnb(true); document.body.classList.add('onb'); if (window.RotaCat && RotaCat.place) RotaCat.place(); renderOnb(); }
 function onbEnd() {
-  onbFlag('1'); onbStep = -1; document.body.classList.remove('onb');
+  onbFlag('1'); onbStep = -1; behindOnb(false); document.body.classList.remove('onb');
   $('onb').hidden = true; $('onb').innerHTML = '';
   if (window.RotaCat && RotaCat.place) RotaCat.place();
   catTalk('onbC6');
@@ -2978,8 +3004,8 @@ function onbEnd() {
 }
 function renderOnb() {
   var box = $('onb'); if (onbStep < 0) return;
-  var s = ONB[onbStep], last = onbStep === ONB.length - 1;
-  box.hidden = false;
+  var s = ONB[onbStep], last = onbStep === ONB.length - 1, key = box.dataset.step === String(onbStep) && !box.hidden ? focusKey(box) : '';
+  box.hidden = false; box.dataset.step = onbStep;
   if (!box.firstChild) box.innerHTML = '<div class="pw"></div>';
   if (SKETCH && SKETCH.hero && !box.querySelector('.hero')) {
     var hero = SKETCH.hero;
@@ -2992,8 +3018,8 @@ function renderOnb() {
     box.querySelector('.boat').style.transform = 'translate(' + at[0] + 'px,' + at[1] + 'px)';
   }
   box.querySelector('.pw').innerHTML = '<p class="onb-dots" role="img" aria-label="' + (onbStep + 1) + '/' + ONB.length + '">' + ONB.map(function (x, i) { return '<span' + (i === onbStep ? ' class="on"' : '') + '></span>'; }).join('') + '</p>' +
-    '<h2>' + esc(t(s.h)) + '</h2>' +
-    (s.intro ? '<p>' + esc(t('onbIntro')) + '</p><label class="label" for="onb-lang">Dil / Language</label><select id="onb-lang">' +
+    '<h2 id="onb-h">' + esc(t(s.h)) + '</h2>' +
+    (s.intro ? '<p>' + esc(t('onbIntro')) + '</p><label class="label" for="onb-lang" style="margin-top:16px">Dil / Language</label><select id="onb-lang">' +
       APP_LANGS.map(function (c) { return '<option value="' + c + '"' + (c === lang ? ' selected' : '') + '>' + c.toUpperCase() + ' · ' + LANG_LABEL[c] + '</option>'; }).join('') + '</select>' : '') +
     (s.hotel ? hotelSelect('onb-hotel', t('onbH3')) : '') +
     (s.plan ? '<p class="ok">' + esc(t(PAYWALL ? 'pwPlans' : 'onbFree')) + '</p>' : '') +
@@ -3001,6 +3027,7 @@ function renderOnb() {
     '<div class="row onb-nav">' + (onbStep ? '<button type="button" class="btn ghost" data-onb="back">' + esc(t('onbBack')) + '</button>' : '') +
     '<button type="button" class="btn ghost" data-onb="skip">' + esc(t('onbSkip')) + '</button>' +
     '<button type="button" class="btn" data-onb="next">' + esc(t(last ? 'onbGo' : 'onbNext')) + '</button></div>';
+  if (key) focusBack(box, key); else focusHead(box);
   box.scrollTop = 0;
   catTalk(s.c);
 }
@@ -3091,6 +3118,7 @@ function isFree(p) {
   return fees.length > 0 && fees.every(function (f) { return /^Ücretsiz/.test(f.tr); });
 }
 function renderExplore() {
+  var key = focusKey($('view-rotalar'));
   Array.prototype.forEach.call($('explore-seg').querySelectorAll('button'), function (b) {
     var m = b.getAttribute('data-mode');
     b.textContent = m === 'paket' ? t('modePackages') : t('modeExplore');
@@ -3128,6 +3156,7 @@ function renderExplore() {
     return '<div class="pitem"><button type="button" class="open" data-open="' + esc(p.id) + '"><i class="pin" style="background:' + DATA.categories[p.cat].color + '">' + catIcon(p.cat) + '</i><h3>' + esc(tx(p.name)) + (isFree(p) ? '<span class="badge">' + esc(t('free')) + '</span>' : '') + '</h3><span class="where">' +
       esc(tx(DATA.categories[p.cat])) + ' · ' + esc(p.district) + (filt.near && myPos ? ' · ' + esc(num(dist(p), 1)) + ' km' : '') + '</span></button><button type="button" class="add" data-add="' + esc(p.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc((on ? t('inPlanRemove') : t('addToPlan')) + ': ' + tx(p.name)) + '">' + (on ? '✓' : '+') + '</button></div>';
   }).join('') : '<p class="where">' + esc(t('noResults')) + '</p>';
+  focusBack($('view-rotalar'), key);
 }
 
 // ---------- Planner ----------
@@ -3361,8 +3390,8 @@ function onPlanClick(e) {
   if (b.hasAttribute('data-open')) { openPlace(b.getAttribute('data-open')); return; }
   if (b.hasAttribute('data-visit')) { toggleVisit(b.getAttribute('data-visit')); return; }
   var i;
-  if (b.hasAttribute('data-up')) { i = +b.getAttribute('data-up'); if (i > 0) { plan.stops.splice(i - 1, 0, plan.stops.splice(i, 1)[0]); planChanged(); } return; }
-  if (b.hasAttribute('data-down')) { i = +b.getAttribute('data-down'); if (i < plan.stops.length - 1) { plan.stops.splice(i + 1, 0, plan.stops.splice(i, 1)[0]); planChanged(); } return; }
+  if (b.hasAttribute('data-up')) { i = +b.getAttribute('data-up'); if (i > 0) { plan.stops.splice(i - 1, 0, plan.stops.splice(i, 1)[0]); planChanged(); focusBack($('plan-body'), '[data-up="' + (i - 1) + '"]'); } return; }
+  if (b.hasAttribute('data-down')) { i = +b.getAttribute('data-down'); if (i < plan.stops.length - 1) { plan.stops.splice(i + 1, 0, plan.stops.splice(i, 1)[0]); planChanged(); focusBack($('plan-body'), '[data-down="' + (i + 1) + '"]'); } return; }
   if (b.hasAttribute('data-del')) { plan.stops.splice(+b.getAttribute('data-del'), 1); planChanged(); return; }
   var act = b.getAttribute('data-act');
   if (b.hasAttribute('data-way')) { plan.modes[b.getAttribute('data-leg')] = b.getAttribute('data-way'); planChanged(); cat('way', b.getAttribute('data-way')); return; }
@@ -3438,7 +3467,7 @@ function micLang(mode) {
   if (mode === 'trsrc') { var c = asst.dir === 'to' ? (asst.from === 'auto' ? lang : asst.from) : 'tr'; return SPEECH_LANG[c] || 'tr-TR'; }
   return SPEECH_LANG[lang] || 'tr-TR';
 }
-function micOff() { micRec = null; Array.prototype.forEach.call(document.querySelectorAll('.mic.on'), function (b) { b.classList.remove('on'); }); }
+function micOff() { micRec = null; Array.prototype.forEach.call(document.querySelectorAll('.mic.on'), function (b) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); }
 function startMic(btn) {
   if (micRec) { micRec.stop(); return; }                 // second tap stops listening
   var el = $(btn.getAttribute('data-mic')); if (!el) return;
@@ -3451,7 +3480,7 @@ function startMic(btn) {
   };
   r.onerror = function (e) { toast(t(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'micDenied' : e.error === 'no-speech' ? 'micNoSpeech' : 'micFail')); };
   r.onend = micOff;
-  micRec = r; btn.classList.add('on');
+  micRec = r; btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
   try { r.start(); } catch (err) { micOff(); }
 }
 
@@ -3465,9 +3494,9 @@ function askWay(trip0) {
 var toastTimer = null;
 function toast(msg) {
   var el = $('toast');
-  el.textContent = msg; el.hidden = false;
+  el.textContent = msg; el.hidden = false; srSay(msg);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { el.hidden = true; }, 3200);
+  toastTimer = setTimeout(function () { el.hidden = true; }, Math.max(5000, msg.length * 80));   // long enough to read
 }
 function toggleVisit(id) {
   var before = memStats();
@@ -3726,7 +3755,7 @@ function renderTrip() {
   }
   var steps = trip.motionOK ? trip.motionSteps : Math.round(trip.meters / 0.75);
   var html = '<div class="trip"><span class="live"><i></i>' + esc(trip.fix ? t('tripLive') : t('tripWaiting')) + '</span>' +
-    '<div class="stats"><div><b>' + fmtDur(Date.now() - trip.start) + '</b><span>' + esc(t('tripTime')) + '</span></div>' +
+    '<div class="stats"><div><b id="trip-clock"></b><span>' + esc(t('tripTime')) + '</span></div>' +
     '<div><b>' + num(trip.meters / 1000, 2) + ' km</b><span>' + esc(t('tripKm')) + '</span></div>' +
     '<div><b>' + num(steps) + '</b><span>' + esc(t('tripSteps')) + '</span></div></div>';
   var nextId = plan.stops.filter(function (id) { return !isVisited(id); })[0];
@@ -3756,7 +3785,9 @@ function renderTrip() {
     hotelBtn() + '<button type="button" class="btn ghost" data-trip="stop">' + esc(t('tripStop')) + '</button></div></div>';
   // Keep the metro form's choices while the panel refreshes every second.
   if (trip.metroForm && !ms && $('m-from') && el.contains($('m-from'))) return;
-  el.innerHTML = html;
+  // This runs every second: draw again only when something other than the clock changed, and keep the focus where it was.
+  if (html !== trip.html || !$('trip-clock')) { var key = focusKey(el); el.innerHTML = trip.html = html; focusBack(el, key); }
+  $('trip-clock').textContent = fmtDur(Date.now() - trip.start);
 }
 function hotelBtn() { return '<button type="button" class="btn ghost" data-trip="hotel">' + esc(t(prefs.hotel ? 'hotelGo' : 'hotelSet')) + '</button>'; }
 function onTripClick(e) {
@@ -3852,8 +3883,7 @@ function loadInfo() {
   return fetch('data/info.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { INFO = d; return d; }, function () { return {}; });
 }
 function infoHtml(p) {
-  return '<details class="more" id="place-more"><summary>' + esc(t('inMore')) + '</summary><div id="more-text"></div><div class="actions" id="more-links"></div></details>' +
-    '<button type="button" class="btn ghost" id="ask-guide">' + esc(t('inAsk')) + '</button>';
+  return '<details class="more" id="place-more"><summary>' + esc(t('inMore')) + '</summary><div id="more-text"></div><div class="actions" id="more-links"></div></details>';
 }
 function bindInfo(p) {
   $('ask-guide').addEventListener('click', function () {
@@ -3937,7 +3967,7 @@ function phraseMatches(text, max) {
 }
 function meaning(p) { return lang === 'tr' || lang === 'en' ? p.en : fromEn(p.en); }
 function phraseRow(x) {
-  return '<div class="phrase"><b>' + esc(x.p.tr) + '</b><span>' + esc(meaning(x.p)) + ' · <i>' + esc(x.p.say) + '</i></span><div class="pbtns">' +
+  return '<div class="phrase"><b lang="tr" dir="ltr">' + esc(x.p.tr) + '</b><span>' + esc(meaning(x.p)) + ' · <i>' + esc(x.p.say) + '</i></span><div class="pbtns">' +
     '<button type="button" class="tool" style="width:auto;padding:0 8px" data-say="' + esc(x.key) + '">' + esc(t('listen')) + '</button>' +
     '<button type="button" class="tool" style="width:auto;padding:0 8px" data-big="' + esc(x.key) + '">' + esc(t('showBig')) + '</button></div></div>';
 }
@@ -4151,7 +4181,7 @@ function cooledDown() {
   if (Date.now() - asst.last < ASSIST_COOLDOWN_MS) return false;
   asst.last = Date.now(); return true;
 }
-function asstNote(key) { asst.msgs.push({ role: 'note', text: t(key) }); }
+function asstNote(key) { asst.msgs.push({ role: 'note', text: t(key) }); srSay(t(key)); }
 function asstSend(text) {
   text = (text || '').trim();
   if (!text || asst.busy) return;
@@ -4163,7 +4193,7 @@ function asstSend(text) {
   var history = asst.msgs.filter(function (m) { return m.role === 'user' || m.role === 'assistant'; }).slice(-10)
     .map(function (m) { return { role: m.role, content: m.text }; });
   askServer('/chat', { messages: history, context: asstContext() }).then(function (r) {
-    asst.msgs.push({ role: 'assistant', text: String(r.reply || '') });
+    asst.msgs.push({ role: 'assistant', text: String(r.reply || '') }); srSay(String(r.reply || '').replace(/\*\*/g, ''));
   }, function (err) { asstNote(asstErrKey(err)); }).then(function () {
     asst.busy = false; renderAssistant();
   });
@@ -4194,7 +4224,7 @@ function renderAssistant() {
     '<div class="seg two" role="group"><button type="button" data-amode="chat" aria-pressed="' + (asst.mode === 'chat') + '">' + esc(t('asstChat')) + '</button>' +
     '<button type="button" data-amode="translate" aria-pressed="' + (asst.mode === 'translate') + '">' + esc(t('asstTranslate')) + '</button></div>' + banner;
   if (asst.mode === 'chat') {
-    html += '<div class="bubbles" id="bubbles" aria-live="polite"><div class="msg bot">' + esc(t('asstHello')) + '</div>' +
+    html += '<div class="bubbles" id="bubbles"><div class="msg bot">' + esc(t('asstHello')) + '</div>' +
       asst.msgs.map(function (m) {
         // Answers may mark words as **bold**; show that as bold, everything else as plain escaped text.
         var body = m.role === 'assistant' ? esc(m.text).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>') : esc(m.text);
@@ -4383,8 +4413,9 @@ function rideAlternatives(step) {
   return out;
 }
 function textOn(hex) {
-  var c = parseInt(hex.slice(1), 16), r = c >> 16, g = (c >> 8) & 255, b = c & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) > 160 ? '#1A1A1A' : '#FFFFFF';
+  // Black or white, whichever is easier to read on it (WCAG luminance): one of the two always reaches 4.5.
+  var c = parseInt(hex.slice(1), 16), l = [c >> 16, (c >> 8) & 255, c & 255].map(function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] > 0.179 ? '#000000' : '#FFFFFF';
 }
 function lineBadge(l) {
   return '<span class="lbadge" style="background:' + esc(l.color) + ';color:' + textOn(l.color) + '">' + esc(lineLabel(l)) + '</span>';
@@ -4837,6 +4868,9 @@ function renderText() {
   $('q-mic').innerHTML = micBtn('explore-q', 'app');
   askFace(); $('t-ask').textContent = t('askTitle'); $('t-ask-sub').textContent = t('askSub');
   $('asst-btn').setAttribute('aria-label', t('asstTitle'));
+  [['help-btn', 'a11yHelp'], ['locate', 'a11yLocate'], ['handle', 'a11yHandle'], ['sheet', 'a11ySheet'], ['map', 'a11yMap'], ['plan-custom', 'a11yStart'], ['explore-district', 'district'], ['tabs', 'a11yTabs']].forEach(function (x) { $(x[0]).setAttribute('aria-label', t(x[1])); });
+  document.title = t('a11yTitle');
+  ['rotalar', 'plan', 'ulasim', 'pazarlar', 'ayarlar'].forEach(function (k) { $('h-' + k).textContent = t('tab' + k.charAt(0).toUpperCase() + k.slice(1)); });
   $('t-from').textContent = t('from'); $('t-to').textContent = t('to');
   $('t-km').textContent = t('km'); $('t-wait').textContent = t('wait'); $('t-min').textContent = t('min');
   $('t-fuel').textContent = t('fuel'); $('t-fuel-note').textContent = t('fuelNote');
