@@ -175,7 +175,6 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 .seg button { border: 0; background: transparent; border-radius: 9px; padding: 8px 4px; min-height: 40px; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--surface); color: var(--primary); font-weight: 700; box-shadow: inset 0 0 0 2px var(--primary); }
 .package { border: 2px solid var(--primary); border-radius: 16px; padding: 14px; display: grid; gap: 6px; background: var(--bg); }
-.package .price { font: 800 26px var(--font); color: var(--primary); }
 .status { font-size: 14px; }
 .status.saved { color: var(--primary); font-weight: 600; }
 textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--field); background: var(--surface); min-height: 80px; resize: vertical; }
@@ -610,9 +609,7 @@ label:focus-within:has(> .vh) { outline: 3px solid var(--accent); outline-offset
       <div class="section">
         <h3 id="t-package"></h3>
         <div class="package">
-          <p class="label" id="t-package-name"></p>
-          <p class="price">699 TL</p>
-          <p class="where" id="t-package-note"></p>
+          <p id="t-package-note"></p>
         </div>
       </div>
       <div class="section">
@@ -627,6 +624,7 @@ label:focus-within:has(> .vh) { outline: 3px solid var(--accent); outline-offset
           <textarea id="report-text" maxlength="4000"></textarea>
           <p class="where" id="report-hint"></p>
           <label class="rshare"><input type="checkbox" id="report-want"> <span id="t-report-want"></span></label>
+          <label class="rshare"><input type="checkbox" id="report-kvkk"> <span id="t-report-kvkk"></span></label>
           <label id="report-contact-box" hidden><span class="where" id="t-report-contact" style="display:block;margin:6px 0"></span><input type="text" id="report-contact" maxlength="120" autocomplete="email" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface)"></label>
           <div class="row" style="margin-top:10px">
             <button class="btn" type="submit" id="t-report-send"></button>

@@ -5388,6 +5388,18 @@
      },
      {
       "title": {
+       "tr": "Bir hayvan ısırır ya da tırmalarsa",
+       "en": "If an animal bites or scratches you"
+      },
+      "text": {
+       "tr": "Yarayı hemen bol su ve sabunla en az 15 dakika yıka, sonra vakit kaybetmeden bir hastaneye git. Kuduz aşısı gerekebilir. Sokak kedilerini ve köpeklerini uzaktan sev.",
+       "en": "Wash the wound at once with plenty of water and soap for at least 15 minutes, then go to a hospital without delay. You may need a rabies vaccine. Enjoy street cats and dogs from a distance."
+      },
+      "kind": "verified",
+      "source": "https://www.who.int/news-room/fact-sheets/detail/rabies"
+     },
+     {
+      "title": {
        "tr": "Pasaportunu kaybedersen",
        "en": "If you lose your passport"
       },

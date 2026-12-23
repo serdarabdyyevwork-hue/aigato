@@ -196,6 +196,20 @@ test('bildirim: iletişim yalnızca işaretlenince gider, sırada en fazla 20', 
   assert.equal(r.toast, r.dropped);
 });
 
+test('KVKK: kişisel veri isteği işaretlenir, iletişim ister, KVKK diye gider', async () => {
+  const r = await js(`location.hash = '#ayarlar'; show();
+    const q = (id) => document.getElementById(id), form = q('report-form');
+    localStorage.setItem('rota-reports', '[]'); q('report-text').value = 'Yorumumu silin';
+    q('report-kvkk').click(); const on = { box: q('report-contact-box').hidden, want: q('report-want').checked, hint: q('report-hint').textContent };
+    form.requestSubmit(); const without = JSON.parse(localStorage.getItem('rota-reports')).length;
+    q('report-contact').value = 'gezgin@ornek.com'; form.requestSubmit();
+    const sent = JSON.parse(localStorage.getItem('rota-reports')); localStorage.setItem('rota-reports', '[]');
+    return { on, without, sent, off: { box: q('report-contact-box').hidden, kvkk: q('report-kvkk').checked, hint: q('report-hint').textContent }, hint: t('reportHint') };`);
+  assert.equal(r.on.box, false); assert.equal(r.on.want, true); assert.match(r.on.hint, /30 gün/);
+  assert.equal(r.without, 0, 'iletişimsiz istek cevaplanamaz');
+  assert.equal(r.sent.length, 1); assert.equal(r.sent[0].text, 'KVKK: Yorumumu silin'); assert.equal(r.sent[0].contact, 'gezgin@ornek.com');
+  assert.deepEqual(r.off, { box: true, kvkk: false, hint: r.hint });
+});
 test('bildirim: 1000 karakterden uzun yazı kesilmez, parça parça gider', async () => {
   const text = Array.from({ length: 400 }, (_, i) => 'söz' + i).join(' ');
   const r = await js(`for (let n = 0; n < 100 && reportSending; n++) await new Promise((k) => setTimeout(k, 50));
@@ -1070,6 +1084,21 @@ test('SSS sayfası: Ayarlar\'dan açılır, düğme adları uygulamayla aynı', 
     for (const n of names[l]) assert.ok(s.text.includes(n), l + ': ' + n);
   }
 });
+test('gizlilik sayfası: 7 dilde aynı bölümler, uygulamadaki adlarla; seçilen dil tek başına', async () => {
+  await open(BASE);
+  const langs = ['tr', 'en', 'ru', 'de', 'ar', 'fr', 'es'], names = {};
+  for (const l of langs) { await js(`setLang("${l}")`); await until(`document.documentElement.lang === "${l}" && document.getElementById("t-report-h").textContent === t("reportH")`); names[l] = await js('return ["reportH", "reportKvkk", "asstTitle", "tabAyarlar", "catMic"].map((k) => t(k))'); }
+  await js('setLang("tr")');
+  await openStatic(BASE + 'gizlilik.html');
+  for (const l of langs) {
+    const s = await js(`const e = document.getElementById('${l}'); return { h: e.querySelectorAll('h2').length, li: e.querySelectorAll('li').length, text: e.textContent }`);
+    assert.equal(s.h, 9, l); assert.equal(s.li, 34, l);
+    for (const n of names[l]) assert.ok(s.text.toLowerCase().includes(n.toLowerCase()), l + ': ' + n);
+    for (const n of ['Google', 'Cloudflare', 'GitHub', 'HeiGIT', 'Wikimedia', 'jsDelivr', '112', 'KVKK']) assert.ok(s.text.includes(n), l + ': ' + n);
+  }
+  await openStatic(BASE + 'gizlilik.html?x#ar');
+  assert.deepEqual(await js(`return [...document.querySelectorAll('section')].filter((s) => s.offsetHeight).map((s) => s.id)`), ['ar']);
+});
 test('tanıtım sayfası: JS kapalıyken metin okunur', async () => {
   await page('Emulation.setScriptExecutionDisabled', { value: true });
   try {
@@ -1243,6 +1272,34 @@ test('YOL puan ve yorum: gezilmedi denen yerin puanı da anılarda görünür', 
     location.hash = '#anilar'; show(); renderMemories(); const v = document.getElementById('view-anilar'); return { name: v.textContent.includes(tx(place('galata').name)), text: v.textContent.includes('Merdiven çok <b>dik</b>'), html: v.innerHTML.includes('<b>dik</b>') }`);
   assert.deepEqual(r, { name: true, text: true, html: false });
 });
+
+// ---------- No network or a slow one, in the real browser: what the service worker (sw.js) shows ----------
+// The worker makes its own requests, so the network setting goes to the worker as well as to the page.
+// Without Network.enable the worker ignores the setting and says nothing.
+async function onNetwork(conditions, fn) {
+  await open(BASE); await until('navigator.serviceWorker.controller');
+  const { targetInfos } = await cdp('Target.getTargets');
+  const { sessionId: W } = await cdp('Target.attachToTarget', { targetId: targetInfos.find((t) => t.url === BASE + 'sw.js').targetId, flatten: true });
+  try {
+    for (const s of [S, W]) {
+      await cdp('Network.enable', {}, s);
+      await cdp('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1, ...conditions }, s);
+    }
+    await fn();
+  } finally { for (const s of [S, W]) await cdp('Network.disable', {}, s); await cdp('Target.detachFromTarget', { sessionId: W }); }
+}
+test('AĞ: internetsiz açılmamış yer sayfası uygulamanın kendi adresine götürür', () => onNetwork({ offline: true }, async () => {
+  assert.equal(await js('return fetch("yer/topkapi.html").then(() => true, () => false)'), false, 'ağ kapanmadı');
+  await page('Page.navigate', { url: BASE + 'yer/topkapi.html' }); await until('window.DATA && document.getElementById("map")');
+  assert.equal(await js('return location.href.split("#")[0]'), BASE, 'uygulama yer/ adresinde açıldı');
+  await open(BASE + 'index.html?yer=topkapi');
+}));
+test('AĞ: 3 saniyeden geç gelen yer sayfasının yerine uygulama açılmaz', () => onNetwork({ latency: 4000 }, async () => {
+  const start = Date.now();
+  await page('Page.navigate', { url: BASE + 'yer/galata.html' }); await until('document.title');
+  assert.match(await js('return document.title'), /^Galata Kulesi/);
+  assert.ok(Date.now() - start > 3000, 'ağ yavaşlamadı');
+}));
 
 let failed = 0;
 try {

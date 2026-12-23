@@ -253,7 +253,7 @@ var UI = {
   aiWhoC: { tr: 'yazdıklarınla yapay zekâ eğitmediğini belirtiyor.', en: 'it states that it does not train AI with what you write.' },
   aiYesG: { tr: '18 yaşından büyüğüm, Google yazsın', en: 'I am over 18, use Google' },
   aiYesC: { tr: 'Cloudflare yazsın', en: 'Use Cloudflare' },
-  aiWhoNote: { tr: 'Seçimini Asistan sekmesinden değiştirebilirsin. Yol tarifi ve acil yardım bu seçim olmadan da çalışır.', en: 'You can change this in the Assistant tab. Directions and emergency help work without this choice.' },
+  aiWhoNote: { tr: 'Seçimini “Asistan ve çevirmen” sayfasından değiştirebilirsin. Yol tarifi ve acil yardım bu seçim olmadan da çalışır.', en: 'You can change this on the “Assistant and translator” page. Directions and emergency help work without this choice.' },
   aiNow: { tr: 'Cevapları {a} yazıyor. Değiştir', en: 'Answers by {a}. Change' },
   asstThinking: { tr: 'Cevap hazırlanıyor…', en: 'Working on an answer…' },
   asstWait: { tr: 'Biraz bekle, sonra tekrar gönder.', en: 'Please wait a moment, then send again.' },
@@ -318,7 +318,7 @@ var UI = {
   taxiNote: { tr: 'Taksimetre tahmini (İBB tarifesi): açılış {s} TL + km başı {k} TL. Trafikte bekleme saatte {w} TL eklenir. Kesin fiyatı taksi uygulaması gösterir.', en: 'Taximeter estimate (İBB tariff): {s} TL start + {k} TL per km. Waiting in traffic adds {w} TL an hour. The taxi app shows the exact price.' },
   askNo: { tr: 'Hayır', en: 'No' },
   onbH1: { tr: 'Merhaba, ben Aigato!', en: "Hi, I'm Aigato!" },
-  onbIntro: { tr: "İstanbul'da seni adım adım gezdiren kedi rehberinim. Rota çizerim, toplu taşımayı anlatırım, acil durumda yanındayım. Önce birkaç hazırlık yapalım; istediğin adımı atlayabilirsin.", en: "I'm the cat guide who takes you around Istanbul step by step. I draw routes, explain public transport and stay with you in an emergency. Let's get ready first; you can skip any step." },
+  onbIntro: { tr: 'İstanbul\'da seni adım adım gezdiren kedi rehberinim. Rota çizerim, toplu taşımayı anlatırım, acil durumda 112\'yi ve en yakın yardımı gösteririm. Önce birkaç hazırlık yapalım; istediğin adımı atlayabilirsin.', en: 'I\'m the cat guide who takes you around Istanbul step by step. I draw routes, explain public transport and show you 112 and the nearest help in an emergency. Let\'s get ready first; you can skip any step.' },
   onbC1: { tr: 'Miyav, hoş geldin! Haritaya geçmeden önce sana birkaç şey göstereyim.', en: 'Meow, welcome! Let me show you a few things before we go to the map.' },
   onbH2: { tr: 'İnternet: SIM ve eSIM', en: 'Internet: SIM and eSIM' },
   onbC2: { tr: 'İnternetsiz kalma! Havalimanında turist hattı alabilir ya da eSIM’ini evden kurabilirsin.', en: "Don't get stuck offline! Buy a tourist line at the airport, or set up your eSIM at home." },
@@ -671,8 +671,7 @@ var UI = {
   mapNeedDownload: { tr: 'İnternet yok ve harita indirilmemiş. İnternete bağlanınca haritayı indir.', en: 'No internet and the map is not downloaded. Download it when you are back online.' },
   mapRemove: { tr: 'Haritayı sil', en: 'Delete map' },
   package: { tr: 'İstanbul paketi', en: 'Istanbul pass' },
-  packageName: { tr: '7 günlük paket', en: '7-day pass' },
-  packageNote: { tr: 'Ödeme yakında açılacak. Deneme sürümünde tüm özellikler şimdilik ücretsiz.', en: 'Payment opens soon. During the beta all features are free for now.' },
+  packageNote: { tr: 'Şu an tüm özellikler ücretsiz. Ücretli bir paket gelirse fiyatını, süresini ve satıcısını satın almadan önce burada görürsün.', en: 'Everything is free right now. If a paid pass comes, you will see its price, length and seller here before you buy.' },
   installH: { tr: 'Telefona yükle', en: 'Install on your phone' },
   install: { tr: 'Telefona yükle', en: 'Install app' },
   installIos: { tr: 'iPhone\'da: Safari\'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye dokun.', en: 'On iPhone: tap Share in Safari, then "Add to Home Screen".' },
@@ -691,6 +690,8 @@ var UI = {
   reportEmpty: { tr: 'Önce ne eksik olduğunu yaz.', en: 'Write what is missing first.' },
   reportHint: { tr: 'Cevap istemiyorsan adını veya telefonunu yazma.', en: 'Do not write your name or phone number unless you want an answer.' },
   reportWant: { tr: 'Cevap istiyorum', en: 'I would like an answer' },
+  reportKvkk: { tr: 'Bu, kişisel verilerimle ilgili bir istek (KVKK)', en: 'This is a request about my personal data' },
+  reportKvkkHint: { tr: 'Ne istediğini, kaydın yerini, tarihini ve metnini yaz; cevap için iletişim adresi ekle. En geç 30 gün içinde ücretsiz cevap verilir. Pasaport veya kimlik numarası yazma.', en: 'Say what you want and name the place, date and text of the record; add a contact address for the answer. You get a free answer within 30 days. Do not write your passport or ID number.' },
   reportContact: { tr: 'E-posta, WhatsApp veya Telegram. Yalnızca sana cevap vermek için kullanılır, en fazla 90 gün saklanır.', en: 'Email, WhatsApp or Telegram. Used only to answer you, kept for 90 days at most.' },
   reportDropped: { tr: 'Bu telefonda en fazla 20 bildirim bekleyebilir. En eskisi silindi.', en: 'At most 20 reports can wait on this phone. The oldest one was removed.' },
   about: { tr: 'Bilgiler en son {d} tarihinde güncellendi. Harita verisi: © OpenStreetMap katkıcıları, Protomaps.', en: 'Info last updated on {d}. Map data: © OpenStreetMap contributors, Protomaps.' },
@@ -4951,10 +4952,10 @@ function renderText() {
   $('t-look').textContent = t('look'); $('t-palette').textContent = t('palette'); $('t-theme').textContent = t('theme');
   $('t-offline-map').textContent = t('offlineMap');
   $('t-push-h').textContent = t('pushH'); renderPush(); pushTexts();
-  $('t-package').textContent = t('package'); $('t-package-name').textContent = t('packageName'); $('t-package-note').textContent = t('packageNote');
+  $('t-package').textContent = t('package'); $('t-package-note').textContent = t('packageNote');
   $('t-install-h').textContent = t('installH'); $('install').textContent = t('install');
   $('t-report-h').textContent = t('reportH'); $('privacy-link').textContent = t('privacyLink'); $('privacy-link').href = 'gizlilik.html' + (lang === 'tr' ? '' : '#' + lang); $('faq-link').textContent = t('faqLink'); $('faq-link').href = 'sss.html' + (lang === 'tr' ? '' : '#en'); $('t-report-label').textContent = t('reportLabel');
-  $('report-hint').textContent = t('reportHint'); $('t-report-want').textContent = t('reportWant'); $('t-report-contact').textContent = t('reportContact');
+  $('report-hint').textContent = t('reportHint'); $('t-report-want').textContent = t('reportWant'); $('t-report-kvkk').textContent = t('reportKvkk'); $('t-report-contact').textContent = t('reportContact');
   $('t-report-send').textContent = t('reportSend'); $('report-copy').textContent = t('reportCopy');
   $('lang-sel').value = lang;
   $('lang-code').textContent = lang.toUpperCase();
@@ -5052,12 +5053,19 @@ function bind() {
     var text = $('report-text').value.trim();
     $('report-ok').hidden = false;
     if (!text) { $('report-ok').textContent = t('reportEmpty'); return; }
-    saveReport(text, $('report-want').checked ? $('report-contact').value.trim() : '');   // the contact goes only when ticked
-    $('report-text').value = ''; $('report-contact').value = ''; $('report-want').checked = false; $('report-contact-box').hidden = true;
+    saveReport(($('report-kvkk').checked ? 'KVKK: ' : '') + text, $('report-want').checked ? $('report-contact').value.trim() : '');   // the contact goes only when ticked
+    $('report-text').value = ''; $('report-contact').value = ''; $('report-want').checked = false; $('report-kvkk').checked = false; reportBoxes();
     $('report-ok').textContent = t('reportSending');
     sendReports().then(function (left) { $('report-ok').textContent = left ? t('reportSaved', { n: left }) : t('reportSent'); });
   });
-  $('report-want').addEventListener('change', function () { $('report-contact-box').hidden = !this.checked; if (this.checked) $('report-contact').focus(); });
+  // A request about one's own data needs an address for the answer (the law gives 30 days), so that tick brings the other.
+  function reportBoxes() {
+    var want = $('report-want'), kvkk = $('report-kvkk').checked;
+    if (kvkk) want.checked = true;
+    want.disabled = kvkk; $('report-contact').required = kvkk; $('report-contact-box').hidden = !want.checked;
+    $('report-hint').textContent = t(kvkk ? 'reportKvkkHint' : 'reportHint');
+  }
+  ['report-want', 'report-kvkk'].forEach(function (id) { $(id).addEventListener('change', function () { reportBoxes(); if (this.checked) $('report-contact').focus(); }); });
   $('report-copy').addEventListener('click', function () {
     var text = $('report-text').value.trim();
     $('report-ok').hidden = false;

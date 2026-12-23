@@ -16,6 +16,8 @@
   hr { border: 0; border-top: 1px solid #ddd; margin: 36px 0; }
   a { color: #0b6e57; }
   [dir="rtl"] ul { padding: 0 20px 0 0; }
+  body:has(section:target) :is(section:not(:target), hr) { display: none; }   /* opened from the app: only that language */
+  @media (prefers-color-scheme: dark) { body { color: #e4eaf1; background: #10171f; } .small, li > i { color: #a3b1bf; } a { color: #5fd6b9; } hr { border-color: #35414d; } }
 </style>
 </head>
 <body>

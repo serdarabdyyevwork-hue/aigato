@@ -5,7 +5,7 @@
   },
   "nav": { "sos": "SOS" },
   "hero": {
-    "bubble": "Hi! I'll keep you safe in Istanbul.",
+    "bubble": "Hi! I'll show you the way in Istanbul.",
     "title": "Your *safe guide* to Istanbul.",
     "lead": "A guide cat in your language: fair taxi fare estimates, 112 in one tap, and a map that works offline.",
     "cta": "Open Aigato",
@@ -80,7 +80,7 @@
     "title": "A cat that walks with you",
     "tips": ["Tap: it talks", "Hold: it naps", "Stroke: it purrs"],
     "lines": [
-      "Hi! I'll keep you safe in Istanbul.",
+      "Hi! I'll show you the way in Istanbul.",
       "Taxi prices here are estimates. Check that the meter is on.",
       "112 is one number for police, ambulance and fire.",
       "Download the map once and it works offline.",

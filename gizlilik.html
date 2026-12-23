@@ -13,264 +13,560 @@
   p, li { margin: 6px 0; }
   ul { padding-left: 20px; }
   .small { color: #5f6b76; font-size: .9rem; }
+  li > i { display: block; font-style: normal; color: #5f6b76; font-size: .9rem; }
+  body:has(section:target) :is(section:not(:target), hr) { display: none; }   /* opened from the app: only that language */
   hr { border: 0; border-top: 1px solid #ddd; margin: 36px 0; }
   a { color: #0b6e57; }
   [dir="rtl"] ul { padding: 0 20px 0 0; }
+  @media (prefers-color-scheme: dark) { body { color: #e4eaf1; background: #10171f; } .small, li > i { color: #a3b1bf; } a { color: #5fd6b9; } hr { border-color: #35414d; } }
 </style>
 </head>
 <body>
-<p class="small"><a href="./">← Aigato</a> · <a href="#en">English</a> · <a href="#ru" lang="ru">Русский</a> · <a href="#de" lang="de">Deutsch</a> · <a href="#ar" lang="ar">العربية</a> · <a href="#fr" lang="fr">Français</a> · <a href="#es" lang="es">Español</a></p>
+<p class="small"><a href="./">← Aigato</a> · <a href="#tr" lang="tr">Türkçe</a> · <a href="#en" lang="en">English</a> · <a href="#ru" lang="ru">Русский</a> · <a href="#de" lang="de">Deutsch</a> · <a href="#ar" lang="ar">العربية</a> · <a href="#fr" lang="fr">Français</a> · <a href="#es" lang="es">Español</a></p>
 
+<section id="tr" lang="tr">
 <h1>Gizlilik</h1>
-<p class="small">Son güncelleme: 13 Aralık 2026</p>
+<p class="small">Son güncelleme: 24 Aralık 2026</p>
 
 <h2>Kısaca</h2>
 <ul>
-  <li>Hesap yok, çerez yok, reklam yok, seni takip eden bir araç yok.</li>
+  <li>Hesap yok, çerez yok, reklam yok. Seni başka sitelerde izleyen bir araç yok.</li>
   <li>Ayarların, gezdiğin yerler, planın ve rozetlerin yalnızca <b>kendi telefonunda</b> saklanır.</li>
-  <li>Konumun telefonunda kullanılır. Sunucuya yalnızca aşağıda yazan durumda gider.</li>
+  <li>Konumun telefonunda kullanılır. Sunucuya yalnızca kediyle veya asistanla paylaşmayı açarsan gider, o da yaklaşık 100 metreye yuvarlanmış olarak.</li>
+  <li>Kedi ve asistan <b>yapay zekâdır</b>, insan değildir. Yanılabilirler.</li>
+  <li>Hiçbir bilgiyi vermek zorunda değilsin. Vermezsen yalnızca o özellik çalışmaz.</li>
 </ul>
 
+<h2>Kim sorumlu?</h2>
+<p>Bilgilerinden bu uygulamanın sahibi sorumludur. Kanun buna “veri sorumlusu” der. Ulaşmak için uygulamanın <a href="./#ayarlar">Ayarlar</a> sayfasındaki “Hata bildir ya da fikrini yaz” kutusunu kullan.</p>
+
 <h2>Sunucuya ne gider?</h2>
-<p>Uygulamanın küçük bir sunucusu var (Cloudflare Workers). Şu durumlarda ona bilgi gider:</p>
+<p>Uygulamanın küçük bir sunucusu var (Cloudflare Workers). Bilgiler oraya sen uygulamayı kullanırken internet üzerinden gider. Maddelerin sonunda neden kullanıldıkları ve kanundaki dayanakları yazar (KVKK madde 5).</p>
 <ul>
-  <li><b>Kediye soru sorduğunda:</b> yazdıkların ve dil, tarih gibi bilgiler. Planını veya konumunu paylaşmayı açtıysan, planındaki yerler ve yaklaşık konumun da gider (yaklaşık 100 metreye yuvarlanır). Cevap için bu bilgiler ücretsiz bir yapay zekâ hizmetine (Google Gemini veya Cloudflare Workers AI) iletilir. Ücretsiz hizmetler, gönderilen metni kendi ürünlerini geliştirmek için kullanabilir. Bu yüzden isim, pasaport numarası gibi kişisel bilgi yazma.</li>
-  <li><b>Çeviri ve sesli okuma:</b> çevrilecek veya okunacak metin Google'a (Gemini veya Google Cloud Text-to-Speech) gönderilir. Google cevap vermezse çeviri Cloudflare Workers AI ile yapılır. Okunan metnin sesi, aynı metin tekrar istenince yeniden sorulmasın diye sunucuda en fazla 30 gün saklanır.</li>
-  <li><b>Sokak yol tarifi:</b> iki yerin koordinatı openrouteservice'e (HeiGIT) gönderilir ve çizilen yol 30 gün saklanır. Kendi konumundan başlayan sokak yolu dış servise gönderilmez. Konumundan başlayan araç yolu için senin konumun değil, sana en yakın uygulama yeri veya durak (en fazla yaklaşık 1,2 km) gönderilir.</li>
-  <li><b>Hata bildirimi ve geri bildirim:</b> yazdığın metin, dil, yer, tarih ve uygulama sürümü sunucuda en fazla 1 yıl saklanır. Cevap istersen bir iletişim adresi ekleyebilirsin. Bu adres yalnızca sana cevap vermek için kullanılır, konu kapanınca ya da en geç 90 gün sonra silinir. Yalnızca uygulamanın sahibi okuyabilir. Cevap istemiyorsan adını veya telefonunu yazma.</li>
-  <li><b>Yorum ve fotoğraf:</b> yazdığın isim, puan, metin ve fotoğraf onay beklerken en fazla 30 gün saklanır. Onaylanırsa silinene kadar uygulamada herkes görebilir. Yorumun yerinde yazılıp yazılmadığını telefonun kendisi hesaplar; sunucuya yalnızca evet ya da hayır gider, konumun gitmez.</li>
-  <li><b>Kullanım sayacı:</b> uygulama her gün yalnızca toplam sayıları tutar (örnek: bugün kaç telefon açtı, kaç kişi ana ekrana ekledi, kaçı bir Telegram gönderisinden, QR kartından ya da Google aramasından geldi) ve bu hafta kaç farklı telefonun açtığını tutar; bunu, tarayıcı dilinin hangisi olduğuna göre (yalnızca sabit bir listeden, örneğin “tr” ya da “fa”; listede yoksa “diğer”) sayar, tarayıcının tam dil ayarını saklamaz. Her telefonu yalnızca bir kez saymak için telefonun, en son sayıldığı tarihi kendisi hatırlar; bu not telefonundan çıkmaz. Kim olduğun, internet adresin veya konumun bu sayaca yazılmaz.</li>
-  <li><b>Sabah bildirimi (açarsan):</b> yalnızca tarayıcının verdiği bildirim adresi saklanır; isim, konum, dil veya plan gitmez. Bildirimin metni telefonunda hazırlanır. Kapatınca adres silinir.</li>
+  <li><b>Uygulamayı açtığında:</b> dosyalar GitHub Pages ya da Cloudflare Pages üzerinden gelir. Bu şirketler internet adresini (IP) görür; GitHub onu güvenlik için kaydeder. <i>Neden: uygulamayı açmak ve güvenlik. Dayanak: meşru menfaat (m.5/2-f).</i></li>
+  <li><b>Kediye veya asistana soru sorduğunda:</b> yazdığın ya da söylediğin metin, son mesajların (en fazla 10), dil, tarih ve konuştuğunuz yer gider. Paylaşmayı açtıysan planındaki yerler ve yaklaşık konumun da gider. Yapay zekânın cevabını kimin yazacağını ilk sorudan önce sen seçersin. <b>Google</b> (Gemini, ücretsiz sürüm) yazılanları ürünlerini geliştirmek için kullanabilir ve bunları insanlar okuyabilir. <b>Cloudflare</b> (Workers AI) yazılanlarla yapay zekâ eğitmediğini belirtiyor. Google’ı seçtiysen ve Google doluysa cevabı Cloudflare yazar. Avrupa Ekonomik Alanı, Birleşik Krallık veya İsviçre’den bağlanırsan sorun Google’a gitmez. Seçimini “Asistan ve çevirmen” sayfasından değiştirebilirsin. Sunucumuz soruyu ve cevabı saklamaz. İsim, pasaport numarası veya sağlık bilgisi yazma. <i>Neden: istediğin cevabı vermek. Dayanak: istediğin hizmeti sunmak (m.5/2-c), Google için açık rızan (m.5/1).</i></li>
+  <li><b>Çeviri:</b> çevrilecek metin, cevaplar için seçtiğin hizmete (Google ya da Cloudflare) gider. Sunucumuz saklamaz. <i>Dayanak: yukarıdakiyle aynı.</i></li>
+  <li><b>Sesli okuma:</b> bir cümleyi dinlemek için dokunduğunda metin Google’a (Cloud Text-to-Speech) gidebilir. Yalnızca uygulamanın hazır cümlelerinin sesi sunucuda en fazla 30 gün saklanır; senin yazdığın metin ve sesi saklanmaz. Kedinin cevapları buraya gitmez, onları telefonun seslendirir. <i>Dayanak: istediğin hizmeti sunmak (m.5/2-c).</i></li>
+  <li><b>Sokak yol tarifi:</b> iki yerin koordinatı openrouteservice’e (HeiGIT, Almanya) gönderilir. Çizilen yol, kimin istediği yazılmadan 30 gün saklanır. Kendi konumun ve elle eklediğin otelin yeri gönderilmez: yürüyüş yolunu telefonun hesaplar, araç yolu için sana en yakın uygulama yeri veya durak gönderilir (en fazla yaklaşık 1,2 km). <i>Dayanak: istediğin hizmeti sunmak (m.5/2-c).</i></li>
+  <li><b>Bir yerin kartını açtığında:</b> yerin kodu ve dil gider; yorumlar ve hikâye böyle gelir. Kimin baktığı yazılmaz. <i>Dayanak: istediğin hizmeti sunmak (m.5/2-c).</i></li>
+  <li><b>Hata bildirimi, fikir ve veri isteği:</b> yazdığın metin, dil, yer, tarih ve uygulama sürümü en fazla 1 yıl saklanır. Cevap istersen bir iletişim adresi ekleyebilirsin; yalnızca sana cevap vermek için kullanılır, konu kapanınca ya da en geç 90 gün sonra silinir. Bildirimi yalnızca uygulamanın sahibi okur. Metnin bir kopyası, iletişim adresin olmadan, düzeltme listesinde kalabilir. Cevap istemiyorsan adını veya telefonunu yazma. <i>Neden: hataları düzeltmek ve sana cevap vermek. Dayanak: meşru menfaat (m.5/2-f).</i></li>
+  <li><b>Paylaştığın yorum ve fotoğraf:</b> yalnızca paylaşmayı seçersen gider: puanın, metnin, fotoğrafın, dil ve yerinde yazılıp yazılmadığı (evet ya da hayır). İsmin istenmez. Fotoğrafın içindeki konum bilgisi silinir. Yorum onay beklerken en fazla 30 gün saklanır; onaylanırsa uygulamada herkes görür. Her yer için en yeni 12 yorum tutulur. Yerinde yazılıp yazılmadığını telefonun hesaplar, biz denetlemeyiz; konumun gitmez. <i>Dayanak: açık rızan (m.5/1). Vazgeçersen yaz, silinsin.</i></li>
+  <li><b>Kullanım sayacı:</b> yalnızca toplam sayılar tutulur (örnek: bugün kaç telefon açtı, kaç kişi ana ekrana ekledi, kaçı bir QR kartından, Telegram gönderisinden ya da Google aramasından geldi). Haftada bir, tarayıcının dili sabit bir listeden sayılır (örneğin “tr”; listede yoksa “diğer”). Her telefonu bir kez saymak için son sayıldığı tarihi telefonun kendisi hatırlar; bu not telefonundan çıkmaz. Kim olduğun, internet adresin veya konumun sayaca yazılmaz.</li>
+  <li><b>Sabah bildirimi (açarsan):</b> yalnızca tarayıcının verdiği bildirim adresi saklanır. İsim, konum, dil veya plan gitmez; metin telefonunda hazırlanır. Bildirimi tarayıcının şirketi taşır (örneğin Google, Apple, Mozilla veya Microsoft). Kapatınca adres silinir. <i>Dayanak: açık rızan (m.5/1).</i></li>
+  <li><b>Erişim kodu (girersen):</b> kod, süresi ve telefonunda o anda üretilen rastgele bir numaranın kısaltılmış özeti saklanır. Kodu veren kişi yanına kısa bir not yazabilir. Kayıt, süre bittikten 30 gün sonra silinir; hiç kullanılmayan kod 180 gün sonra silinir. <i>Neden: kodun tek telefonda çalışması. Dayanak: sözleşme (m.5/2-c).</i></li>
 </ul>
-<p>Kötüye kullanımı sınırlamak için sunucu, isteğin geldiği internet adresine bakar (IPv6'da adresin ilk yarısına). Günlük sınırlar için bu adresin geri çevrilemeyen bir özeti (hash) en fazla 2 gün saklanır; adresin kendisi saklanmaz.</p>
+<p>Kötüye kullanımı sınırlamak için sunucu, isteğin geldiği internet adresine bakar (IPv6’da adresin en fazla ilk yarısına). Günlük sınırlar için bu adresin geri çevrilemeyen bir özeti (hash) en fazla 2 gün saklanır; adresin kendisi saklanmaz. Sunucunun hata kayıtları en fazla 7 gün durur ve sorduğun soruları içermez. Dayanak: meşru menfaat (m.5/2-f).</p>
 
 <h2>Telefonunun kendi özellikleri</h2>
 <ul>
-  <li><b>Mikrofon:</b> sesli soru için tarayıcının konuşma tanıma özelliği kullanılır. Chrome gibi bazı tarayıcılar sesi tanımak için kendi sunucusuna gönderebilir. Bu, tarayıcının kendi kuralına bağlıdır.</li>
-  <li><b>360° görünüm:</b> açarsan Google Street View yüklenir. Google o yerin koordinatını ve internet adresini görür.</li>
-  <li><b>Harita ve fotoğraflar:</b> harita telefonuna indirilir ve internetsiz çalışır. Yer fotoğrafları Wikimedia Commons'tan gelir.</li>
+  <li><b>Mikrofon:</b> yalnızca sen kediye ya da “Konuş” düğmesine dokununca açılır. Sesini yazıya tarayıcının konuşma tanıma hizmeti çevirir; Chrome gibi bazı tarayıcılar sesi kendi sunucusuna gönderir. Bizim sunucumuza ses gitmez, yalnızca metin gider. Sustuğunda cümlen kendiliğinden gönderilir. Sesle konuşuyorsan kedi cevaptan sonra yeniden dinler; 40 saniye ses gelmezse mikrofon kapanır.</li>
+  <li><b>Telefonunun sesi:</b> kedinin cevabını telefonunun kendi sesi okursa metin, ses hizmetinin sahibine (örneğin Google veya Microsoft) gidebilir.</li>
+  <li><b>Ses paketi (indirirsen):</b> GitHub ve jsDelivr’den iner; ikisi de internet adresini görür. İndikten sonra kedinin sesi telefonunda üretilir.</li>
+  <li><b>Harita ve fotoğraflar:</b> harita GitHub’dan gelir; telefonuna indirince internetsiz çalışır. Yer fotoğrafları ve kısa bilgiler Wikimedia Commons ve Vikipedi’den doğrudan telefonuna gelir; onlar internet adresini ve baktığın yeri görür.</li>
+  <li><b>360° görünüm ve dış bağlantılar:</b> Google Haritalar, Uber, BiTaksi ve nöbetçi eczane bağlantıları yalnızca sen dokununca açılır. Açılan site gideceğin yeri ve internet adresini görür.</li>
+  <li><b>Konumumu gönder:</b> konumun yalnızca senin seçtiğin kişiye gider.</li>
 </ul>
 
+<h2>Bilgiler hangi ülkelere gider?</h2>
+<ul>
+  <li><b>Cloudflare</b> (ABD, dünya çapında sunucular): sunucu, kayıtlar, yapay zekâ.</li>
+  <li><b>Google</b> (ABD, dünya çapında sunucular): seçtiysen yapay zekâ cevabı ve çeviri; sesli okuma.</li>
+  <li><b>GitHub</b> (ABD): uygulamanın dosyaları, harita, ses paketi.</li>
+  <li><b>HeiGIT</b> (Almanya): sokak yol tarifi.</li>
+  <li><b>Wikimedia</b> (ABD): yer fotoğrafları ve kısa bilgiler.</li>
+  <li><b>jsDelivr</b> (dosya dağıtım ağı): ses paketinin üç dosyası.</li>
+  <li><b>Tarayıcının şirketi</b> (örneğin Google, Apple): bildirimler ve ses tanıma.</li>
+</ul>
+<p>Yani bazı bilgiler Türkiye dışına çıkar. Bunu istemiyorsan o özelliği kullanma: planın, toplu taşıma ve yürüyüş yolu telefonunda çalışır.</p>
+
+<h2>Yapay zekâ</h2>
+<p>Kedinin ve asistanın cevaplarını yapay zekâ yazar, kedinin sesi makineyle üretilir. Bazı yer hikâyelerini de yapay zekâ yazdı. Fiyat ve saatleri resmî kaynaktan kontrol et. Acil durumda yapay zekâya güvenme: <b>112’yi ara</b>.</p>
+
+<h2>Çocuklar</h2>
+<p>Uygulama yetişkin gezginler için hazırlandı. 18 yaşından küçüksen Google seçeneğini kullanma ve kediye bir büyüğünle birlikte soru sor. Bir çocuğun bize bilgi gönderdiğini görürsen yaz, silinsin.</p>
+
+<h2>Hakların</h2>
+<ul>
+  <li>Hakkında bilgi olup olmadığını, neden kullanıldığını ve kime gittiğini sorabilirsin.</li>
+  <li>Yanlış bilginin düzeltilmesini, gerekmeyen bilginin silinmesini ve bunun bilgiyi alan şirketlere bildirilmesini isteyebilirsin.</li>
+  <li>Yalnızca otomatik bir sistemin verdiği ve aleyhine olan bir sonuca itiraz edebilirsin.</li>
+  <li>Kanuna aykırı kullanım yüzünden zarar gördüysen zararının giderilmesini isteyebilirsin.</li>
+  <li>Verdiğin izni istediğin zaman geri alabilirsin.</li>
+</ul>
+<p><b>Nasıl başvurursun?</b> Uygulamadaki “Hata bildir ya da fikrini yaz” kutusunda “Bu, kişisel verilerimle ilgili bir istek (KVKK)” seçeneğini işaretle, isteğini ve iletişim adresini yaz. En geç 30 gün içinde ücretsiz cevap verilir. Hesap olmadığı için kaydını bulmamıza yardım et: yeri, tarihi ve metni yaz. Pasaport veya kimlik numarası yazma.</p>
+<p>Cevap gelmezse ya da cevap yeterli değilse Kişisel Verileri Koruma Kurulu’na şikâyet edebilirsin (<a href="https://www.kvkk.gov.tr">kvkk.gov.tr</a>). Süre: cevabı öğrendikten sonra 30 gün, her durumda başvurundan sonra 60 gün.</p>
+<p><b>Avrupa’dan kullanıyorsan</b> GDPR de geçerli olabilir. Dayanaklar aynıdır: istediğin hizmet (m.6/1-b), meşru menfaat (m.6/1-f), açık rıza (m.6/1-a). Bilgilerinin bir kopyasını isteyebilir, kullanımına itiraz edebilir ve kendi ülkendeki veri koruma kurumuna şikâyet edebilirsin.</p>
+
 <h2>Silmek istersen</h2>
-<p>Telefonundaki her şeyi silmek için tarayıcı ayarlarından bu sitenin verilerini sil ya da uygulamayı ana ekrandan kaldır. Gönderdiğin bir bildirimin veya yorumun silinmesini istersen, uygulamadaki "Hata bildir ya da fikrini yaz" kutusundan yaz. Cevap alabilmen için iletişim adresi ekle.</p>
+<p>Telefonundaki her şeyi silmek için tarayıcı ayarlarından bu sitenin verilerini sil ya da uygulamayı ana ekrandan kaldır. Gönderdiğin bir bildirimin veya yorumun silinmesini istersen aynı kutudan yaz ve cevap alabilmen için iletişim adresi ekle. Bu sayfa değişirse yukarıdaki tarih de değişir.</p>
+</section>
 
 <hr>
-
-<h1 id="en">Privacy</h1>
-<p class="small">Last updated: 13 December 2026</p>
+<section id="en" lang="en">
+<h1>Privacy</h1>
+<p class="small">Last updated: 24 December 2026</p>
 
 <h2>In short</h2>
 <ul>
-  <li>No account, no cookies, no ads, no tracking tools.</li>
+  <li>No account, no cookies, no ads. No tool that follows you on other sites.</li>
   <li>Your settings, visited places, plan and badges are stored only <b>on your own phone</b>.</li>
-  <li>Your location is used on your phone. It reaches the server only in the case described below.</li>
+  <li>Your location is used on your phone. It reaches the server only if you turn on sharing it with the cat or the assistant, and then rounded to about 100 metres.</li>
+  <li>The cat and the assistant are <b>artificial intelligence (AI)</b>, not people. They can be wrong.</li>
+  <li>You do not have to give any information. If you do not, only that feature will not work.</li>
 </ul>
+
+<h2>Who is responsible?</h2>
+<p>The owner of this app is responsible for your data. The law calls this the “data controller”. To reach the owner, use the “Report a mistake or send feedback” box in the app’s <a href="./#ayarlar">Settings</a>.</p>
 
 <h2>What goes to the server?</h2>
-<p>The app has a small server (Cloudflare Workers). It receives data in these cases:</p>
+<p>The app has a small server (Cloudflare Workers). Data goes there over the internet while you use the app. The points end with the reason and the legal basis (Article 5 of the Turkish data protection law, KVKK).</p>
 <ul>
-  <li><b>When you ask the cat:</b> what you type, plus language and date. If you turned on sharing your plan or location, the places in your plan and your approximate location (rounded to about 100 metres) are sent too. To answer, this is passed to a free AI service (Google Gemini or Cloudflare Workers AI). Free services may use what is sent to improve their products, so do not type personal details such as your name or passport number.</li>
-  <li><b>Translation and reading aloud:</b> the text is sent to Google (Gemini or Google Cloud Text-to-Speech). If Google does not answer, translation is done by Cloudflare Workers AI. The audio is kept on the server for at most 30 days, so the same text is not requested again.</li>
-  <li><b>Street directions:</b> the coordinates of two places are sent to openrouteservice (HeiGIT), and the route is kept for 30 days. A street route starting from your own location is not sent to an outside service. For a car route from your location, the app sends the closest place of the app or stop (at most about 1.2 km away), not your position.</li>
-  <li><b>Mistake reports and feedback:</b> your text, language, place, date and app version are kept for at most 1 year. If you want an answer, you can add a contact address. It is used only to answer you, and it is deleted when the issue is closed or after 90 days at most. Only the app's owner can read them. If you do not want an answer, do not write your name or phone number.</li>
-  <li><b>Reviews and photos:</b> the name, stars, text and photo you send are kept for at most 30 days while waiting for approval. Once approved, everyone can see them in the app until they are deleted. Your phone itself works out whether the review was written on the spot; only yes or no is sent, never your position.</li>
-  <li><b>Usage counter:</b> each day the app keeps only totals (for example how many phones opened it today, how many added it to the home screen, how many came from a Telegram post, a QR card or a Google search) and how many different phones opened it this week, counted by browser language (only a fixed list of codes such as “tr” or “fa”, otherwise “other”; your full browser language setting is not stored). To count each phone only once, your phone itself remembers the date it was last counted; that note never leaves your phone. Who you are, your internet address and your location are not written to this counter.</li>
-  <li><b>Morning notification (if you turn it on):</b> only the push address your browser gives is kept; no name, location, language or plan is sent. The text is made on your phone. Turning it off deletes the address.</li>
+  <li><b>When you open the app:</b> the files come from GitHub Pages or Cloudflare Pages. These companies see your internet address (IP); GitHub records it for security. <i>Why: to open the app, and security. Basis: legitimate interest (Art. 5/2-f).</i></li>
+  <li><b>When you ask the cat or the assistant:</b> the text you type or say, your last messages (10 at most), the language, the date and the place you are talking about. If you turned on sharing, the places in your plan and your approximate location are sent too. Before the first question you choose who writes the AI’s answers. <b>Google</b> (Gemini, free tier) may use what is written to improve its products, and people may read it. <b>Cloudflare</b> (Workers AI) states that it does not train AI with it. If you chose Google and Google is full, Cloudflare writes the answer. If you connect from the European Economic Area, the United Kingdom or Switzerland, your question does not go to Google. You can change your choice on the “Assistant and translator” page. Our server does not keep the question or the answer. Do not type your name, passport number or health details. <i>Why: to give the answer you asked for. Basis: the service you ask for (Art. 5/2-c); for Google, your consent (Art. 5/1).</i></li>
+  <li><b>Translation:</b> the text goes to the service you chose for the answers (Google or Cloudflare). Our server does not keep it. <i>Basis: the same as above.</i></li>
+  <li><b>Reading aloud:</b> when you tap to hear a sentence, its text can go to Google (Cloud Text-to-Speech). Only the audio of the app’s ready phrases is kept on the server, for at most 30 days; text that you write, and its audio, is not kept. The cat’s answers do not go there: your phone speaks them. <i>Basis: the service you ask for (Art. 5/2-c).</i></li>
+  <li><b>Street directions:</b> the coordinates of two places are sent to openrouteservice (HeiGIT, Germany). The route is kept for 30 days, without noting who asked. Your own position and the place of a hotel you added yourself are not sent: your phone works out the walk, and for a car route the closest place of the app or stop is sent (at most about 1.2 km away). <i>Basis: the service you ask for (Art. 5/2-c).</i></li>
+  <li><b>When you open the card of a place:</b> the code of the place and the language are sent; this is how the reviews and the story arrive. Who looked is not written down. <i>Basis: the service you ask for (Art. 5/2-c).</i></li>
+  <li><b>Mistake reports, feedback and data requests:</b> your text, language, place, date and app version are kept for at most 1 year. If you want an answer, you can add a contact address; it is used only to answer you and is deleted when the issue is closed, or after 90 days at most. Only the app’s owner reads the report. A copy of the text, without your contact address, may stay in the list of things to fix. If you do not want an answer, do not write your name or phone number. <i>Why: to fix mistakes and to answer you. Basis: legitimate interest (Art. 5/2-f).</i></li>
+  <li><b>Reviews and photos you share:</b> sent only if you choose to share: your stars, text, photo, language and whether it was written on the spot (yes or no). We do not ask for your name. The location inside the photo is removed. While waiting for approval, a review is kept for at most 30 days; once approved, everyone can see it in the app. The newest 12 reviews of each place are kept. Your phone works out “on the spot” and we do not check it; your position is not sent. <i>Basis: your consent (Art. 5/1). If you change your mind, write to us and it will be deleted.</i></li>
+  <li><b>Usage counter:</b> only totals are kept (for example how many phones opened the app today, how many added it to the home screen, how many came from a QR card, a Telegram post or a Google search). Once a week, your browser language is counted from a fixed list (for example “tr”, otherwise “other”). To count each phone once, your phone itself remembers the date it was last counted; this note does not leave your phone. Who you are, your internet address and your location are not written to the counter.</li>
+  <li><b>Morning notification (if you turn it on):</b> only the push address your browser gives is kept. No name, location, language or plan is sent; the text is made on your phone. Your browser’s company delivers it (for example Google, Apple, Mozilla or Microsoft). Turning it off deletes the address. <i>Basis: your consent (Art. 5/1).</i></li>
+  <li><b>Access code (if you enter one):</b> the code, its length and a shortened summary of a random number made on your phone at that moment are kept. The person who gave the code can add a short note. The record is deleted 30 days after the code ends; a code that is never used is deleted after 180 days. <i>Why: the code works on one phone. Basis: contract (Art. 5/2-c).</i></li>
 </ul>
-<p>To limit abuse, the server looks at the internet address a request comes from (for IPv6, the first half of the address). For daily limits, a one-way summary (hash) of that address is kept for at most 2 days; the address itself is not kept.</p>
+<p>To limit abuse, the server looks at the internet address a request comes from (for IPv6, at most the first half of the address). For daily limits, a one-way summary (hash) of that address is kept for at most 2 days; the address itself is not kept. The server’s error log is kept for at most 7 days and does not contain your questions. Basis: legitimate interest (Art. 5/2-f).</p>
 
-<h2>Your phone's own features</h2>
+<h2>Your phone’s own features</h2>
 <ul>
-  <li><b>Microphone:</b> spoken questions use your browser's speech recognition. Some browsers, such as Chrome, may send the audio to their own servers to recognise it. That follows the browser's own rules.</li>
-  <li><b>360° view:</b> if you open it, Google Street View loads. Google sees the coordinates of that place and your internet address.</li>
-  <li><b>Map and photos:</b> the map is downloaded to your phone and works offline. Place photos come from Wikimedia Commons.</li>
+  <li><b>Microphone:</b> it opens only when you tap the cat or the “Talk” button. Your browser’s speech recognition turns your voice into text; some browsers, such as Chrome, send the audio to their own servers. No audio goes to our server, only the text. When you stop speaking, your sentence is sent by itself. If you talk by voice, the cat listens again after its answer; after 40 seconds of silence the microphone turns off.</li>
+  <li><b>Your phone’s voice:</b> if your phone’s own voice reads the cat’s answer aloud, the text can go to the company behind that voice (for example Google or Microsoft).</li>
+  <li><b>Voice pack (if you download it):</b> it comes from GitHub and jsDelivr; both see your internet address. After that, the cat’s voice is made on your phone.</li>
+  <li><b>Map and photos:</b> the map comes from GitHub; once downloaded, it works offline. Place photos and short facts come straight to your phone from Wikimedia Commons and Wikipedia; they see your internet address and the place you look at.</li>
+  <li><b>360° view and outside links:</b> links to Google Maps, Uber, BiTaksi and the pharmacy on duty open only when you tap them. The site that opens sees the place you want to go to and your internet address.</li>
+  <li><b>Send my location:</b> your location goes only to the person you choose.</li>
 </ul>
+
+<h2>Which countries does the data go to?</h2>
+<ul>
+  <li><b>Cloudflare</b> (USA, servers worldwide): server, records, AI.</li>
+  <li><b>Google</b> (USA, servers worldwide): AI answers and translation if you chose it; reading aloud.</li>
+  <li><b>GitHub</b> (USA): the app’s files, the map, the voice pack.</li>
+  <li><b>HeiGIT</b> (Germany): street directions.</li>
+  <li><b>Wikimedia</b> (USA): place photos and short facts.</li>
+  <li><b>jsDelivr</b> (file delivery network): three files of the voice pack.</li>
+  <li><b>Your browser’s company</b> (for example Google, Apple): notifications and speech recognition.</li>
+</ul>
+<p>So some data leaves Turkey. If you do not want that, do not use that feature: your plan, public transport and walking routes work on your phone.</p>
+
+<h2>Artificial intelligence</h2>
+<p>AI writes the answers of the cat and the assistant, and the cat’s voice is made by a machine. AI also wrote some of the place stories. Check prices and opening hours with the official source. In an emergency, do not rely on AI: <b>call 112</b>.</p>
+
+<h2>Children</h2>
+<p>The app is made for adult travellers. If you are under 18, do not choose Google, and ask the cat together with an adult. If you see that a child has sent us data, write to us and it will be deleted.</p>
+
+<h2>Your rights</h2>
+<ul>
+  <li>You can ask whether there is data about you, why it is used and who gets it.</li>
+  <li>You can ask us to correct wrong data, to delete data that is not needed, and to tell the companies that received it.</li>
+  <li>You can object to a result against you that was made only by an automatic system.</li>
+  <li>If unlawful use of your data harmed you, you can ask for compensation.</li>
+  <li>You can take back your consent at any time.</li>
+</ul>
+<p><b>How to apply:</b> in the app’s “Report a mistake or send feedback” box, tick “This is a request about my personal data” and write your request and a contact address. You get an answer within 30 days, free of charge. There are no accounts, so help us find your record: write the place, the date and the text. Do not write your passport or ID number.</p>
+<p>If you get no answer, or the answer is not enough, you can complain to the Turkish Personal Data Protection Board (<a href="https://www.kvkk.gov.tr">kvkk.gov.tr</a>). Time limit: 30 days after you learn the answer, and in any case 60 days after your request.</p>
+<p><b>If you use the app from Europe,</b> the GDPR may apply too. The bases are the same: the service you ask for (Art. 6(1)(b)), legitimate interest (Art. 6(1)(f)), consent (Art. 6(1)(a)). You can ask for a copy of your data, object to its use, and complain to the data protection authority in your country.</p>
 
 <h2>Deleting</h2>
-<p>To delete everything on your phone, clear this site's data in your browser settings or remove the app from your home screen. To have a report or review you sent deleted, write in the app's "Report a mistake or send feedback" box. Add a contact address so we can confirm.</p>
-<hr>
+<p>To delete everything on your phone, clear this site’s data in your browser settings or remove the app from your home screen. To have a report or review you sent deleted, write in the same box and add a contact address so you can get an answer. If this page changes, the date at the top changes too.</p>
+</section>
 
+<hr>
 <section id="ru" lang="ru">
 <h1>Конфиденциальность</h1>
-<p class="small">Последнее обновление: 13 декабря 2026</p>
+<p class="small">Последнее обновление: 24 декабря 2026 г.</p>
 
 <h2>Коротко</h2>
 <ul>
-  <li>Нет аккаунта, нет cookie, нет рекламы, нет инструментов слежения.</li>
+  <li>Нет аккаунта, нет cookie, нет рекламы. Нет инструментов, которые следят за вами на других сайтах.</li>
   <li>Ваши настройки, посещённые места, план и значки хранятся только <b>на вашем телефоне</b>.</li>
-  <li>Ваше местоположение используется на телефоне. На сервер оно попадает только в случае, описанном ниже.</li>
+  <li>Ваше местоположение используется на телефоне. На сервер оно попадает, только если вы сами включите его передачу коту или помощнику, и только округлённым примерно до 100 метров.</li>
+  <li>Кот и помощник это <b>искусственный интеллект (ИИ)</b>, а не люди. Они могут ошибаться.</li>
+  <li>Вы не обязаны сообщать какие-либо данные. Без них не будет работать только соответствующая функция.</li>
 </ul>
 
+<h2>Кто отвечает за данные?</h2>
+<p>За ваши данные отвечает владелец приложения (по закону это «оператор данных»). Чтобы связаться с ним, напишите в поле «Сообщить об ошибке или оставить отзыв» в разделе <a href="./#ayarlar">Настройки</a> приложения.</p>
+
 <h2>Что отправляется на сервер?</h2>
-<p>У приложения есть небольшой сервер (Cloudflare Workers). Он получает данные в этих случаях:</p>
+<p>У приложения есть небольшой сервер (Cloudflare Workers). Данные приходят туда по интернету, пока вы пользуетесь приложением. В конце пунктов указаны цель и правовое основание (статья 5 турецкого закона о персональных данных, KVKK).</p>
 <ul>
-  <li><b>Когда вы спрашиваете кота:</b> то, что вы пишете, а также язык и дата. Если вы включили передачу плана или местоположения, отправляются также места из плана и ваше примерное местоположение (округлённое примерно до 100 метров). Для ответа это передаётся бесплатному сервису ИИ (Google Gemini или Cloudflare Workers AI). Бесплатные сервисы могут использовать отправленный текст для улучшения своих продуктов, поэтому не пишите личные данные, например имя или номер паспорта.</li>
-  <li><b>Перевод и чтение вслух:</b> текст отправляется в Google (Gemini или Google Cloud Text-to-Speech). Если Google не отвечает, перевод делает Cloudflare Workers AI. Звук хранится на сервере не более 30 дней, чтобы тот же текст не запрашивался снова.</li>
-  <li><b>Пешеходный маршрут:</b> координаты двух мест отправляются в openrouteservice (HeiGIT), маршрут хранится 30 дней. Маршрут от вашего собственного местоположения во внешний сервис не отправляется. Для автомобильного маршрута от вашего местоположения отправляется не ваша позиция, а ближайшее место приложения или остановка (не дальше примерно 1,2 км).</li>
-  <li><b>Сообщения об ошибках и отзывы о приложении:</b> ваш текст, язык, место, дата и версия приложения хранятся не более 1 года. Если вы хотите получить ответ, можно добавить контакт. Он используется только для ответа вам и удаляется, когда вопрос закрыт, или самое позднее через 90 дней. Прочитать их может только владелец приложения. Если ответ не нужен, не пишите имя или номер телефона.</li>
-  <li><b>Отзывы о местах и фото:</b> имя, оценка, текст и фото, которые вы отправляете, хранятся не более 30 дней, пока ждут проверки. После одобрения их видят все в приложении, пока их не удалят. Телефон сам определяет, написан ли отзыв на месте; на сервер отправляется только «да» или «нет», ваше местоположение — никогда.</li>
-  <li><b>Счётчик использования:</b> каждый день приложение хранит только общие числа (например, сколько телефонов открыли его сегодня, сколько добавили его на главный экран и сколько пришли из поста в Telegram, с QR-карточки или из поиска Google), а также сколько разных телефонов открыли его на этой неделе, с разбивкой по языку браузера (только фиксированный список кодов, например «tr» или «fa», иначе «other»; полная настройка языка браузера не сохраняется). Чтобы считать каждый телефон только один раз, телефон сам помнит дату, когда его посчитали в последний раз; эта запись не покидает телефон. Кто вы, ваш интернет-адрес и местоположение в этот счётчик не записываются.</li>
-  <li><b>Утреннее уведомление (если включите):</b> хранится только адрес уведомлений, который выдаёт браузер; имя, местоположение, язык и план не отправляются. Текст создаётся на телефоне. При выключении адрес удаляется.</li>
+  <li><b>Когда вы открываете приложение:</b> файлы приходят с GitHub Pages или Cloudflare Pages. Эти компании видят ваш интернет-адрес (IP); GitHub записывает его в целях безопасности. <i>Цель: открыть приложение и безопасность. Основание: законный интерес (ст. 5/2-f).</i></li>
+  <li><b>Когда вы спрашиваете кота или помощника:</b> отправляются написанный или сказанный текст, ваши последние сообщения (не больше 10), язык, дата и место, о котором идёт речь. Если вы включили передачу, отправляются также места из плана и ваше примерное местоположение. Перед первым вопросом вы выбираете, кто пишет ответы ИИ. <b>Google</b> (Gemini, бесплатная версия) может использовать написанное для улучшения своих продуктов, и его могут читать люди. <b>Cloudflare</b> (Workers AI) заявляет, что не обучает на этом ИИ. Если вы выбрали Google, а он перегружен, ответ пишет Cloudflare. Если вы подключаетесь из Европейской экономической зоны, Великобритании или Швейцарии, вопрос не уходит в Google. Выбор можно изменить на странице «Помощник и переводчик». Наш сервер не хранит ни вопрос, ни ответ. Не пишите имя, номер паспорта и сведения о здоровье. <i>Цель: дать ответ, который вы просите. Основание: услуга, о которой вы просите (ст. 5/2-c); для Google ваше согласие (ст. 5/1).</i></li>
+  <li><b>Перевод:</b> текст уходит в сервис, который вы выбрали для ответов (Google или Cloudflare). Наш сервер его не хранит. <i>Основание: то же, что выше.</i></li>
+  <li><b>Чтение вслух:</b> когда вы нажимаете, чтобы услышать фразу, её текст может уйти в Google (Cloud Text-to-Speech). На сервере хранится только звук готовых фраз приложения, не более 30 дней; ваш собственный текст и его звук не хранятся. Ответы кота туда не уходят: их озвучивает ваш телефон. <i>Основание: услуга, о которой вы просите (ст. 5/2-c).</i></li>
+  <li><b>Маршрут по улицам:</b> координаты двух мест отправляются в openrouteservice (HeiGIT, Германия). Маршрут хранится 30 дней без записи о том, кто его запросил. Ваше местоположение и место отеля, который вы добавили сами, не отправляются: пеший путь считает телефон, а для поездки на машине отправляется ближайшее место приложения или остановка (не дальше примерно 1,2 км). <i>Основание: услуга, о которой вы просите (ст. 5/2-c).</i></li>
+  <li><b>Когда вы открываете карточку места:</b> отправляются код места и язык; так приходят отзывы и история. Кто смотрел, не записывается. <i>Основание: услуга, о которой вы просите (ст. 5/2-c).</i></li>
+  <li><b>Сообщения об ошибках, идеи и запросы о данных:</b> ваш текст, язык, место, дата и версия приложения хранятся не более 1 года. Если вы хотите получить ответ, можно добавить контакт; он используется только для ответа вам и удаляется, когда вопрос закрыт, или самое позднее через 90 дней. Сообщение читает только владелец приложения. Копия текста без вашего контакта может остаться в списке исправлений. Если ответ не нужен, не пишите имя или номер телефона. <i>Цель: исправить ошибки и ответить вам. Основание: законный интерес (ст. 5/2-f).</i></li>
+  <li><b>Отзывы и фото, которыми вы делитесь:</b> отправляются, только если вы решили поделиться: оценка, текст, фото, язык и то, написан ли отзыв на месте (да или нет). Имя не спрашивается. Данные о месте съёмки удаляются из фото. Пока отзыв ждёт проверки, он хранится не более 30 дней; после одобрения его видят все в приложении. Для каждого места хранятся 12 самых новых отзывов. Написан ли отзыв на месте, определяет ваш телефон, мы это не проверяем; ваше местоположение не отправляется. <i>Основание: ваше согласие (ст. 5/1). Если передумаете, напишите нам, и отзыв будет удалён.</i></li>
+  <li><b>Счётчик использования:</b> хранятся только общие числа (например, сколько телефонов открыли приложение сегодня, сколько добавили его на главный экран, сколько пришли с QR-карточки, из поста в Telegram или из поиска Google). Раз в неделю язык браузера учитывается по фиксированному списку (например «tr», иначе «другой»). Чтобы считать каждый телефон один раз, он сам помнит дату последнего учёта; эта заметка не покидает телефон. Кто вы, ваш интернет-адрес и местоположение в счётчик не записываются.</li>
+  <li><b>Утреннее уведомление (если включите):</b> хранится только адрес уведомлений, который выдаёт браузер. Имя, местоположение, язык и план не отправляются; текст создаётся на телефоне. Уведомление доставляет компания вашего браузера (например Google, Apple, Mozilla или Microsoft). При выключении адрес удаляется. <i>Основание: ваше согласие (ст. 5/1).</i></li>
+  <li><b>Код доступа (если вы его вводите):</b> хранятся код, его срок и сокращённая сводка случайного номера, созданного в этот момент на вашем телефоне. Тот, кто выдал код, может добавить короткую заметку. Запись удаляется через 30 дней после окончания срока; код, которым не воспользовались, удаляется через 180 дней. <i>Цель: код работает на одном телефоне. Основание: договор (ст. 5/2-c).</i></li>
 </ul>
-<p>Чтобы ограничить злоупотребления, сервер смотрит на интернет-адрес, с которого пришёл запрос (для IPv6 — на первую половину адреса). Для дневных лимитов необратимая сводка (хеш) этого адреса хранится не более 2 дней; сам адрес не хранится.</p>
+<p>Чтобы ограничить злоупотребления, сервер смотрит на интернет-адрес, с которого пришёл запрос (для IPv6 не больше чем на первую половину адреса). Для дневных лимитов необратимая сводка (хеш) этого адреса хранится не более 2 дней; сам адрес не хранится. Журнал ошибок сервера хранится не более 7 дней и не содержит ваших вопросов. Основание: законный интерес (ст. 5/2-f).</p>
 
 <h2>Функции вашего телефона</h2>
 <ul>
-  <li><b>Микрофон:</b> для голосовых вопросов используется распознавание речи браузера. Некоторые браузеры, например Chrome, могут отправлять звук на свои серверы для распознавания. Это зависит от правил самого браузера.</li>
-  <li><b>Вид 360°:</b> если вы его откроете, загрузится Google Street View. Google видит координаты места и ваш интернет-адрес.</li>
-  <li><b>Карта и фото:</b> карта загружается на телефон и работает без интернета. Фото мест взяты с Wikimedia Commons.</li>
+  <li><b>Микрофон:</b> включается, только когда вы касаетесь кота или кнопки «Говорить». Голос превращает в текст служба распознавания речи браузера; некоторые браузеры, например Chrome, отправляют звук на свои серверы. На наш сервер звук не попадает, только текст. Когда вы замолкаете, фраза отправляется сама. Если вы говорите голосом, кот после ответа слушает снова; после 40 секунд тишины микрофон выключается.</li>
+  <li><b>Голос вашего телефона:</b> если ответ кота читает собственный голос телефона, текст может уйти компании, которой принадлежит этот голос (например Google или Microsoft).</li>
+  <li><b>Голосовой пакет (если вы его скачаете):</b> загружается с GitHub и jsDelivr; оба видят ваш интернет-адрес. После этого голос кота создаётся на вашем телефоне.</li>
+  <li><b>Карта и фото:</b> карта приходит с GitHub; после загрузки она работает без интернета. Фото мест и краткие сведения приходят прямо на телефон с Wikimedia Commons и из Википедии; они видят ваш интернет-адрес и место, которое вы смотрите.</li>
+  <li><b>Вид 360° и внешние ссылки:</b> ссылки на Google Карты, Uber, BiTaksi и дежурные аптеки открываются, только когда вы их касаетесь. Открывшийся сайт видит, куда вы хотите попасть, и ваш интернет-адрес.</li>
+  <li><b>Отправить моё местоположение:</b> местоположение получает только тот, кого вы выбрали.</li>
 </ul>
 
+<h2>В какие страны уходят данные?</h2>
+<ul>
+  <li><b>Cloudflare</b> (США, серверы по всему миру): сервер, записи, ИИ.</li>
+  <li><b>Google</b> (США, серверы по всему миру): ответы ИИ и перевод, если вы его выбрали; чтение вслух.</li>
+  <li><b>GitHub</b> (США): файлы приложения, карта, голосовой пакет.</li>
+  <li><b>HeiGIT</b> (Германия): маршрут по улицам.</li>
+  <li><b>Wikimedia</b> (США): фото мест и краткие сведения.</li>
+  <li><b>jsDelivr</b> (сеть доставки файлов): три файла голосового пакета.</li>
+  <li><b>Компания вашего браузера</b> (например Google, Apple): уведомления и распознавание речи.</li>
+</ul>
+<p>То есть часть данных покидает Турцию. Если вы этого не хотите, не пользуйтесь этой функцией: план, общественный транспорт и пеший маршрут работают на телефоне.</p>
+
+<h2>Искусственный интеллект</h2>
+<p>Ответы кота и помощника пишет ИИ, голос кота создаёт машина. Некоторые истории о местах тоже написал ИИ. Проверяйте цены и часы работы в официальном источнике. В экстренной ситуации не полагайтесь на ИИ: <b>звоните 112</b>.</p>
+
+<h2>Дети</h2>
+<p>Приложение создано для взрослых путешественников. Если вам меньше 18 лет, не выбирайте Google и спрашивайте кота вместе со взрослым. Если вы видите, что ребёнок отправил нам данные, напишите, и они будут удалены.</p>
+
+<h2>Ваши права</h2>
+<ul>
+  <li>Вы можете спросить, есть ли у нас данные о вас, зачем они используются и кто их получает.</li>
+  <li>Вы можете попросить исправить неверные данные, удалить ненужные и сообщить об этом компаниям, которые их получили.</li>
+  <li>Вы можете возразить против решения не в вашу пользу, которое принято только автоматически.</li>
+  <li>Если незаконное использование данных причинило вам вред, вы можете требовать его возмещения.</li>
+  <li>Вы можете отозвать согласие в любое время.</li>
+</ul>
+<p><b>Как обратиться:</b> в поле «Сообщить об ошибке или оставить отзыв» в приложении отметьте «Это запрос о моих персональных данных», напишите просьбу и контакт для ответа. Ответ бесплатный и придёт не позднее чем через 30 дней. Аккаунтов нет, поэтому помогите найти вашу запись: укажите место, дату и текст. Не пишите номер паспорта или другого документа.</p>
+<p>Если ответа нет или он вас не устраивает, вы можете подать жалобу в турецкий Совет по защите персональных данных (<a href="https://www.kvkk.gov.tr">kvkk.gov.tr</a>). Срок: 30 дней после получения ответа и в любом случае 60 дней после обращения.</p>
+<p><b>Если вы пользуетесь приложением из Европы,</b> может действовать и GDPR. Основания те же: услуга, о которой вы просите (ст. 6(1)(b)), законный интерес (ст. 6(1)(f)), согласие (ст. 6(1)(a)). Вы можете запросить копию своих данных, возразить против их использования и подать жалобу в орган по защите данных своей страны.</p>
+
 <h2>Удаление</h2>
-<p>Чтобы удалить всё на телефоне, очистите данные этого сайта в настройках браузера или удалите приложение с главного экрана. Если вы хотите удалить отправленное сообщение или отзыв, напишите об этом в поле приложения «Сообщить об ошибке или оставить отзыв». Добавьте контакт, чтобы мы могли подтвердить удаление.</p>
+<p>Чтобы удалить всё на телефоне, очистите данные этого сайта в настройках браузера или удалите приложение с главного экрана. Если вы хотите удалить отправленное сообщение или отзыв, напишите в то же поле и добавьте контакт, чтобы получить ответ. Если эта страница изменится, изменится и дата вверху.</p>
 </section>
 
 <hr>
-
 <section id="de" lang="de">
 <h1>Datenschutz</h1>
-<p class="small">Zuletzt aktualisiert: 13. Dezember 2026</p>
+<p class="small">Zuletzt aktualisiert: 24. Dezember 2026</p>
 
 <h2>Kurz gesagt</h2>
 <ul>
-  <li>Kein Konto, keine Cookies, keine Werbung, keine Tracking-Werkzeuge.</li>
-  <li>Deine Einstellungen, besuchten Orte, dein Plan und deine Abzeichen werden nur <b>auf deinem eigenen Handy</b> gespeichert.</li>
-  <li>Dein Standort wird auf deinem Handy verwendet. Zum Server gelangt er nur in dem unten beschriebenen Fall.</li>
+  <li>Kein Konto, keine Cookies, keine Werbung. Kein Werkzeug, das dir auf anderen Seiten folgt.</li>
+  <li>Deine Einstellungen, besuchten Orte, dein Plan und deine Abzeichen bleiben nur <b>auf deinem Handy</b>.</li>
+  <li>Dein Standort wird auf deinem Handy verwendet. Zum Server kommt er nur, wenn du das Teilen mit der Katze oder dem Assistenten einschaltest, und dann auf etwa 100 Meter gerundet.</li>
+  <li>Die Katze und der Assistent sind <b>künstliche Intelligenz (KI)</b>, keine Menschen. Sie können sich irren.</li>
+  <li>Du musst keine Angaben machen. Ohne sie funktioniert nur die jeweilige Funktion nicht.</li>
 </ul>
 
+<h2>Wer ist verantwortlich?</h2>
+<p>Verantwortlich für deine Daten ist der Betreiber dieser App. Du erreichst ihn über das Feld „Fehler melden oder Feedback geben“ in den <a href="./#ayarlar">Einstellungen</a> der App.</p>
+
 <h2>Was geht an den Server?</h2>
-<p>Die App hat einen kleinen Server (Cloudflare Workers). Er erhält Daten in diesen Fällen:</p>
+<p>Die App hat einen kleinen Server (Cloudflare Workers). Daten gehen dorthin über das Internet, während du die App benutzt. Am Ende der Punkte stehen Zweck und Rechtsgrundlage (Artikel 5 des türkischen Datenschutzgesetzes, KVKK).</p>
 <ul>
-  <li><b>Wenn du die Katze fragst:</b> was du schreibst, dazu Sprache und Datum. Wenn du das Teilen deines Plans oder Standorts eingeschaltet hast, werden auch die Orte in deinem Plan und dein ungefährer Standort (auf etwa 100 Meter gerundet) gesendet. Für die Antwort wird dies an einen kostenlosen KI-Dienst weitergegeben (Google Gemini oder Cloudflare Workers AI). Kostenlose Dienste können den gesendeten Text nutzen, um ihre Produkte zu verbessern. Schreib deshalb keine persönlichen Daten wie deinen Namen oder deine Passnummer.</li>
-  <li><b>Übersetzen und Vorlesen:</b> der Text wird an Google gesendet (Gemini oder Google Cloud Text-to-Speech). Antwortet Google nicht, übersetzt Cloudflare Workers AI. Der Ton wird höchstens 30 Tage auf dem Server gespeichert, damit derselbe Text nicht erneut angefragt wird.</li>
-  <li><b>Fußwege:</b> die Koordinaten zweier Orte werden an openrouteservice (HeiGIT) gesendet, und der Weg wird 30 Tage gespeichert. Ein Fußweg, der an deinem eigenen Standort beginnt, wird nicht an einen externen Dienst gesendet. Für eine Autoroute ab deinem Standort wird nicht deine Position gesendet, sondern der nächste Ort der App oder die nächste Haltestelle (höchstens etwa 1,2 km entfernt).</li>
-  <li><b>Fehlermeldungen und Feedback:</b> dein Text, Sprache, Ort, Datum und App-Version werden höchstens 1 Jahr gespeichert. Wenn du eine Antwort möchtest, kannst du eine Kontaktadresse angeben. Sie wird nur für die Antwort an dich verwendet und gelöscht, wenn die Sache erledigt ist, spätestens nach 90 Tagen. Nur der Inhaber der App kann sie lesen. Wenn du keine Antwort möchtest, schreib nicht deinen Namen oder deine Telefonnummer.</li>
-  <li><b>Bewertungen und Fotos:</b> Name, Sterne, Text und Foto, die du sendest, werden höchstens 30 Tage gespeichert, solange sie auf Freigabe warten. Nach der Freigabe sieht sie jeder in der App, bis sie gelöscht werden. Ob die Bewertung vor Ort geschrieben wurde, berechnet dein Handy selbst; an den Server geht nur Ja oder Nein, nie dein Standort.</li>
-  <li><b>Nutzungszähler:</b> die App speichert jeden Tag nur Gesamtzahlen (zum Beispiel wie viele Handys sie heute geöffnet, wie viele sie zum Startbildschirm hinzugefügt haben und wie viele über einen Telegram-Beitrag, eine QR-Karte oder eine Google-Suche kamen) und wie viele verschiedene Handys sie diese Woche geöffnet haben, gezählt nach Browsersprache (nur aus einer festen Liste von Kürzeln wie „tr“ oder „fa“, sonst „other“; deine vollständige Spracheinstellung wird nicht gespeichert). Damit jedes Handy nur einmal gezählt wird, merkt sich dein Handy selbst das Datum, an dem es zuletzt gezählt wurde; diese Notiz verlässt dein Handy nie. Wer du bist, deine Internetadresse und dein Standort werden nicht in diesen Zähler geschrieben.</li>
-  <li><b>Morgenmitteilung (wenn du sie einschaltest):</b> gespeichert wird nur die Push-Adresse deines Browsers; kein Name, Standort, keine Sprache und kein Plan. Der Text entsteht auf deinem Telefon. Beim Ausschalten wird die Adresse gelöscht.</li>
+  <li><b>Wenn du die App öffnest:</b> die Dateien kommen von GitHub Pages oder Cloudflare Pages. Diese Firmen sehen deine Internetadresse (IP); GitHub speichert sie zur Sicherheit. <i>Zweck: die App öffnen und Sicherheit. Grundlage: berechtigtes Interesse (Art. 5/2-f).</i></li>
+  <li><b>Wenn du die Katze oder den Assistenten fragst:</b> gesendet werden dein geschriebener oder gesprochener Text, deine letzten Nachrichten (höchstens 10), Sprache, Datum und der Ort, um den es geht. Wenn du das Teilen eingeschaltet hast, auch die Orte aus deinem Plan und dein ungefährer Standort. Vor der ersten Frage wählst du, wer die Antworten der KI schreibt. <b>Google</b> (Gemini, kostenlose Version) darf deine Texte zur Verbesserung seiner Produkte verwenden, und Menschen können sie lesen. <b>Cloudflare</b> (Workers AI) gibt an, damit keine KI zu trainieren. Wenn du Google gewählt hast und Google ausgelastet ist, antwortet Cloudflare. Wenn du aus dem Europäischen Wirtschaftsraum, dem Vereinigten Königreich oder der Schweiz verbunden bist, geht deine Frage nicht an Google. Deine Wahl kannst du auf der Seite „Assistent und Übersetzer“ ändern. Unser Server speichert weder Frage noch Antwort. Schreib keinen Namen, keine Passnummer und keine Gesundheitsdaten. <i>Zweck: die gewünschte Antwort geben. Grundlage: der Dienst, den du anforderst (Art. 5/2-c); für Google deine Einwilligung (Art. 5/1).</i></li>
+  <li><b>Übersetzung:</b> der Text geht an den Dienst, den du für die Antworten gewählt hast (Google oder Cloudflare). Unser Server speichert ihn nicht. <i>Grundlage: wie oben.</i></li>
+  <li><b>Vorlesen:</b> wenn du tippst, um einen Satz zu hören, kann sein Text an Google (Cloud Text-to-Speech) gehen. Nur der Ton der fertigen Sätze der App bleibt höchstens 30 Tage auf dem Server; Text, den du schreibst, und sein Ton werden nicht gespeichert. Die Antworten der Katze gehen nicht dorthin: dein Handy spricht sie. <i>Grundlage: der Dienst, den du anforderst (Art. 5/2-c).</i></li>
+  <li><b>Straßenroute:</b> die Koordinaten zweier Orte gehen an openrouteservice (HeiGIT, Deutschland). Die Route wird 30 Tage gespeichert, ohne zu notieren, wer gefragt hat. Dein eigener Standort und der Ort eines selbst eingetragenen Hotels werden nicht gesendet: den Fußweg berechnet dein Handy, und für eine Autoroute wird der nächste Ort der App oder die nächste Haltestelle gesendet (höchstens etwa 1,2 km entfernt). <i>Grundlage: der Dienst, den du anforderst (Art. 5/2-c).</i></li>
+  <li><b>Wenn du die Karte eines Ortes öffnest:</b> gesendet werden der Code des Ortes und die Sprache; so kommen Bewertungen und Geschichte. Wer geschaut hat, wird nicht notiert. <i>Grundlage: der Dienst, den du anforderst (Art. 5/2-c).</i></li>
+  <li><b>Fehlermeldungen, Feedback und Datenanfragen:</b> dein Text, Sprache, Ort, Datum und App-Version werden höchstens 1 Jahr gespeichert. Wenn du eine Antwort möchtest, kannst du einen Kontakt angeben; er dient nur der Antwort und wird gelöscht, wenn die Sache erledigt ist, spätestens nach 90 Tagen. Nur der Betreiber der App liest die Meldung. Eine Kopie des Textes, ohne deinen Kontakt, kann in der Liste der Korrekturen bleiben. Wenn du keine Antwort möchtest, schreib weder Namen noch Telefonnummer. <i>Zweck: Fehler beheben und dir antworten. Grundlage: berechtigtes Interesse (Art. 5/2-f).</i></li>
+  <li><b>Bewertungen und Fotos, die du teilst:</b> gesendet wird nur, wenn du teilen möchtest: Sterne, Text, Foto, Sprache und ob die Bewertung vor Ort geschrieben wurde (ja oder nein). Nach deinem Namen fragen wir nicht. Die Ortsangabe im Foto wird entfernt. Während eine Bewertung auf Freigabe wartet, wird sie höchstens 30 Tage gespeichert; danach sehen sie alle in der App. Pro Ort bleiben die 12 neuesten Bewertungen. Ob du vor Ort warst, ermittelt dein Handy, wir prüfen es nicht; dein Standort wird nicht gesendet. <i>Grundlage: deine Einwilligung (Art. 5/1). Wenn du es dir anders überlegst, schreib uns, dann wird sie gelöscht.</i></li>
+  <li><b>Nutzungszähler:</b> gespeichert werden nur Summen (zum Beispiel wie viele Handys die App heute geöffnet haben, wie viele sie zum Startbildschirm hinzugefügt haben, wie viele über eine QR-Karte, einen Telegram-Beitrag oder die Google-Suche kamen). Einmal pro Woche wird die Sprache deines Browsers aus einer festen Liste gezählt (zum Beispiel „tr“, sonst „andere“). Damit jedes Handy nur einmal zählt, merkt es sich selbst das Datum der letzten Zählung; diese Notiz verlässt dein Handy nicht. Wer du bist, deine Internetadresse und dein Standort kommen nicht in den Zähler.</li>
+  <li><b>Morgenhinweis (wenn du ihn einschaltest):</b> gespeichert wird nur die Adresse für Mitteilungen, die dein Browser vergibt. Name, Standort, Sprache oder Plan werden nicht gesendet; der Text entsteht auf deinem Handy. Zugestellt wird er von der Firma deines Browsers (zum Beispiel Google, Apple, Mozilla oder Microsoft). Beim Ausschalten wird die Adresse gelöscht. <i>Grundlage: deine Einwilligung (Art. 5/1).</i></li>
+  <li><b>Zugangscode (wenn du einen eingibst):</b> gespeichert werden der Code, seine Dauer und eine gekürzte Prüfsumme einer Zufallszahl, die in diesem Moment auf deinem Handy entsteht. Wer den Code vergeben hat, kann eine kurze Notiz hinzufügen. Der Eintrag wird 30 Tage nach Ablauf gelöscht; ein nie benutzter Code nach 180 Tagen. <i>Zweck: der Code gilt für ein Handy. Grundlage: Vertrag (Art. 5/2-c).</i></li>
 </ul>
-<p>Um Missbrauch zu begrenzen, schaut der Server auf die Internetadresse, von der eine Anfrage kommt (bei IPv6 auf die erste Hälfte der Adresse). Für tägliche Grenzen wird eine nicht umkehrbare Zusammenfassung (Hash) dieser Adresse höchstens 2 Tage gespeichert; die Adresse selbst wird nicht gespeichert.</p>
+<p>Um Missbrauch zu begrenzen, schaut der Server auf die Internetadresse, von der eine Anfrage kommt (bei IPv6 höchstens auf die erste Hälfte). Für Tagesgrenzen wird eine nicht umkehrbare Prüfsumme (Hash) dieser Adresse höchstens 2 Tage gespeichert; die Adresse selbst wird nicht gespeichert. Das Fehlerprotokoll des Servers bleibt höchstens 7 Tage und enthält deine Fragen nicht. Grundlage: berechtigtes Interesse (Art. 5/2-f).</p>
 
 <h2>Funktionen deines Handys</h2>
 <ul>
-  <li><b>Mikrofon:</b> gesprochene Fragen nutzen die Spracherkennung deines Browsers. Manche Browser, etwa Chrome, senden den Ton dafür an ihre eigenen Server. Das folgt den Regeln des Browsers.</li>
-  <li><b>360°-Ansicht:</b> wenn du sie öffnest, lädt Google Street View. Google sieht die Koordinaten des Ortes und deine Internetadresse.</li>
-  <li><b>Karte und Fotos:</b> die Karte wird auf dein Handy geladen und funktioniert offline. Die Fotos der Orte stammen von Wikimedia Commons.</li>
+  <li><b>Mikrofon:</b> es geht nur an, wenn du auf die Katze oder auf „Sprechen“ tippst. Die Spracherkennung deines Browsers macht aus deiner Stimme Text; manche Browser, etwa Chrome, senden den Ton an eigene Server. An unseren Server geht kein Ton, nur der Text. Wenn du aufhörst zu sprechen, wird dein Satz von selbst gesendet. Wenn du per Stimme sprichst, hört die Katze nach der Antwort wieder zu; nach 40 Sekunden Stille geht das Mikrofon aus.</li>
+  <li><b>Stimme deines Handys:</b> liest die eigene Stimme deines Handys die Antwort der Katze vor, kann der Text an die Firma hinter dieser Stimme gehen (zum Beispiel Google oder Microsoft).</li>
+  <li><b>Sprachpaket (wenn du es lädst):</b> es kommt von GitHub und jsDelivr; beide sehen deine Internetadresse. Danach entsteht die Stimme der Katze auf deinem Handy.</li>
+  <li><b>Karte und Fotos:</b> die Karte kommt von GitHub; einmal geladen, funktioniert sie ohne Internet. Fotos und kurze Infos zu Orten kommen direkt von Wikimedia Commons und Wikipedia auf dein Handy; sie sehen deine Internetadresse und den Ort, den du ansiehst.</li>
+  <li><b>360°-Ansicht und Links nach außen:</b> Links zu Google Maps, Uber, BiTaksi und zur Notdienst-Apotheke öffnen sich nur, wenn du darauf tippst. Die geöffnete Seite sieht dein Ziel und deine Internetadresse.</li>
+  <li><b>Meinen Standort senden:</b> dein Standort geht nur an die Person, die du auswählst.</li>
 </ul>
 
+<h2>In welche Länder gehen die Daten?</h2>
+<ul>
+  <li><b>Cloudflare</b> (USA, Server weltweit): Server, Einträge, KI.</li>
+  <li><b>Google</b> (USA, Server weltweit): KI-Antworten und Übersetzung, wenn du es gewählt hast; Vorlesen.</li>
+  <li><b>GitHub</b> (USA): Dateien der App, Karte, Sprachpaket.</li>
+  <li><b>HeiGIT</b> (Deutschland): Straßenroute.</li>
+  <li><b>Wikimedia</b> (USA): Fotos und kurze Infos zu Orten.</li>
+  <li><b>jsDelivr</b> (Netz zur Dateiverteilung): drei Dateien des Sprachpakets.</li>
+  <li><b>Die Firma deines Browsers</b> (zum Beispiel Google, Apple): Mitteilungen und Spracherkennung.</li>
+</ul>
+<p>Einige Daten verlassen also die Türkei. Wenn du das nicht möchtest, nutze die jeweilige Funktion nicht: dein Plan, Bus und Bahn und der Fußweg funktionieren auf deinem Handy.</p>
+
+<h2>Künstliche Intelligenz</h2>
+<p>Die Antworten der Katze und des Assistenten schreibt eine KI, die Stimme der Katze erzeugt eine Maschine. Auch einige Geschichten zu Orten hat eine KI geschrieben. Prüfe Preise und Öffnungszeiten bei der offiziellen Quelle. Verlass dich im Notfall nicht auf KI: <b>ruf 112 an</b>.</p>
+
+<h2>Kinder</h2>
+<p>Die App ist für erwachsene Reisende gemacht. Wenn du unter 18 bist, wähle nicht Google und frag die Katze zusammen mit einem Erwachsenen. Wenn du siehst, dass ein Kind uns Daten geschickt hat, schreib uns, dann werden sie gelöscht.</p>
+
+<h2>Deine Rechte</h2>
+<ul>
+  <li>Du kannst fragen, ob es Daten über dich gibt, wozu sie verwendet werden und wer sie bekommt.</li>
+  <li>Du kannst verlangen, dass falsche Daten berichtigt und nicht nötige gelöscht werden und dass die Firmen, die sie bekommen haben, davon erfahren.</li>
+  <li>Du kannst einem Ergebnis zu deinem Nachteil widersprechen, das nur ein automatisches System getroffen hat.</li>
+  <li>Wenn dir durch rechtswidrige Verwendung ein Schaden entstanden ist, kannst du Ersatz verlangen.</li>
+  <li>Du kannst deine Einwilligung jederzeit zurücknehmen.</li>
+</ul>
+<p><b>So geht es:</b> hake im Feld „Fehler melden oder Feedback geben“ der App „Das ist eine Anfrage zu meinen persönlichen Daten“ an und schreib deinen Wunsch und einen Kontakt. Du bekommst sie kostenlos innerhalb von 30 Tagen. Es gibt keine Konten, hilf uns also, deinen Eintrag zu finden: nenne Ort, Datum und Text. Schreib keine Pass- oder Ausweisnummer.</p>
+<p>Wenn keine Antwort kommt oder sie nicht ausreicht, kannst du dich bei der türkischen Datenschutzbehörde beschweren (<a href="https://www.kvkk.gov.tr">kvkk.gov.tr</a>). Frist: 30 Tage, nachdem du die Antwort kennst, in jedem Fall 60 Tage nach deiner Anfrage.</p>
+<p><b>Wenn du die App aus Europa nutzt,</b> kann auch die DSGVO gelten. Die Grundlagen sind dieselben: der angeforderte Dienst (Art. 6 Abs. 1 b), berechtigtes Interesse (Art. 6 Abs. 1 f), Einwilligung (Art. 6 Abs. 1 a). Du kannst eine Kopie deiner Daten verlangen, der Verwendung widersprechen und dich bei der Datenschutzbehörde deines Landes beschweren.</p>
+
 <h2>Löschen</h2>
-<p>Um alles auf deinem Handy zu löschen, lösche die Daten dieser Website in den Browsereinstellungen oder entferne die App vom Startbildschirm. Wenn eine Meldung oder Bewertung, die du gesendet hast, gelöscht werden soll, schreib das in das Feld „Fehler melden oder Feedback geben“ in der App. Gib eine Kontaktadresse an, damit wir es bestätigen können.</p>
+<p>Um alles auf deinem Handy zu löschen, lösche die Daten dieser Seite in den Browser-Einstellungen oder entferne die App vom Startbildschirm. Soll eine Meldung oder Bewertung gelöscht werden, schreib in dasselbe Feld und gib einen Kontakt an, damit du eine Antwort bekommst. Ändert sich diese Seite, ändert sich auch das Datum oben.</p>
 </section>
 
 <hr>
-
 <section id="ar" lang="ar" dir="rtl">
 <h1>الخصوصية</h1>
-<p class="small">آخر تحديث: 13 ديسمبر 2026</p>
+<p class="small">آخر تحديث: 24 ديسمبر 2026</p>
 
 <h2>باختصار</h2>
 <ul>
-  <li>لا حساب، ولا ملفات تعريف ارتباط (cookies)، ولا إعلانات، ولا أدوات تتبّع.</li>
+  <li>لا حساب، ولا ملفات تعريف ارتباط (cookies)، ولا إعلانات. ولا أداة تتبعك في مواقع أخرى.</li>
   <li>إعداداتك والأماكن التي زرتها وخطتك وشاراتك تُحفظ <b>على هاتفك فقط</b>.</li>
-  <li>يُستخدم موقعك على هاتفك. ولا يصل إلى الخادم إلا في الحالة الموضّحة أدناه.</li>
+  <li>يُستخدم موقعك على هاتفك. ولا يصل إلى الخادم إلا إذا فعّلت مشاركته مع القطة أو المساعد، ويُقرَّب عندها إلى نحو 100 متر.</li>
+  <li>القطة والمساعد <b>ذكاء اصطناعي</b> وليسا بشرًا، وقد يخطئان.</li>
+  <li>لست ملزمًا بتقديم أي معلومة. وإن لم تقدّمها فلن تعمل تلك الميزة وحدها.</li>
 </ul>
 
+<h2>من المسؤول؟</h2>
+<p>صاحب هذا التطبيق هو المسؤول عن بياناتك، ويسميه القانون «مراقب البيانات». للتواصل معه استخدم خانة «أبلغ عن خطأ أو شاركنا رأيك» في صفحة <a href="./#ayarlar">الإعدادات</a> في التطبيق.</p>
+
 <h2>ما الذي يُرسل إلى الخادم؟</h2>
-<p>للتطبيق خادم صغير (Cloudflare Workers). يتلقى بيانات في هذه الحالات:</p>
+<p>للتطبيق خادم صغير (Cloudflare Workers). تصل إليه البيانات عبر الإنترنت أثناء استخدامك للتطبيق. في نهاية البنود تجد السبب والأساس القانوني (المادة 5 من قانون حماية البيانات التركي KVKK).</p>
 <ul>
-  <li><b>عندما تسأل القطة:</b> ما تكتبه، ومعه اللغة والتاريخ. وإذا فعّلت مشاركة خطتك أو موقعك، تُرسل أيضًا أماكن خطتك وموقعك التقريبي (مقرّبًا إلى نحو 100 متر). وللإجابة يُمرَّر ذلك إلى خدمة ذكاء اصطناعي مجانية (Google Gemini أو Cloudflare Workers AI). قد تستخدم الخدمات المجانية النص المرسل لتحسين منتجاتها، لذلك لا تكتب بيانات شخصية مثل اسمك أو رقم جواز سفرك.</li>
-  <li><b>الترجمة والقراءة بصوت عالٍ:</b> يُرسل النص إلى Google (Gemini أو Google Cloud Text-to-Speech). وإذا لم تُجب Google، تتم الترجمة عبر Cloudflare Workers AI. ويُحفظ الصوت على الخادم 30 يومًا على الأكثر، حتى لا يُطلب النص نفسه مرة أخرى.</li>
-  <li><b>طريق المشي:</b> تُرسل إحداثيات مكانين إلى openrouteservice (HeiGIT)، ويُحفظ الطريق 30 يومًا. أما طريق المشي الذي يبدأ من موقعك أنت فلا يُرسل إلى أي خدمة خارجية. ولطريق السيارة الذي يبدأ من موقعك لا يُرسل موقعك، بل أقرب مكان في التطبيق أو أقرب محطة (على بُعد 1.2 كم تقريبًا على الأكثر).</li>
-  <li><b>الإبلاغ عن الأخطاء والآراء:</b> يُحفظ نصك واللغة والمكان والتاريخ وإصدار التطبيق لمدة سنة واحدة على الأكثر. وإذا أردت ردًا، يمكنك إضافة وسيلة للتواصل. تُستخدم فقط للرد عليك، وتُحذف عند إغلاق الموضوع أو بعد 90 يومًا على الأكثر. ولا يستطيع قراءتها إلا صاحب التطبيق. وإذا كنت لا تريد ردًا، فلا تكتب اسمك أو رقم هاتفك.</li>
-  <li><b>التقييمات والصور:</b> يُحفظ الاسم والنجوم والنص والصورة التي ترسلها 30 يومًا على الأكثر أثناء انتظار الموافقة. وبعد الموافقة يراها الجميع في التطبيق إلى أن تُحذف. يحسب هاتفك بنفسه ما إذا كان التقييم قد كُتب في المكان؛ ولا يُرسل إلى الخادم إلا «نعم» أو «لا»، ولا يُرسل موقعك أبدًا.</li>
-  <li><b>عدّاد الاستخدام:</b> يحفظ التطبيق كل يوم الأعداد الإجمالية فقط (مثلًا: كم هاتفًا فتحه اليوم، وكم شخصًا أضافه إلى الشاشة الرئيسية، وكم هاتفًا وصل من منشور في تيليغرام أو بطاقة QR أو بحث Google)، وكم هاتفًا مختلفًا فتحه هذا الأسبوع، مع تقسيمها حسب لغة المتصفح (من قائمة ثابتة من الرموز فقط مثل «tr» أو «fa»، وإلا «other»؛ ولا يُحفظ إعداد لغة المتصفح الكامل). ولكي يُحسب كل هاتف مرة واحدة فقط، يتذكّر هاتفك بنفسه تاريخ آخر مرة حُسب فيها؛ ولا تغادر هذه الملاحظة هاتفك. ولا يُكتب في هذا العدّاد من أنت ولا عنوان الإنترنت الخاص بك ولا موقعك.</li>
-  <li><b>إشعار الصباح (إذا فعّلته):</b> يُحفظ فقط عنوان الإشعارات الذي يعطيه متصفحك؛ لا يُرسل اسم أو موقع أو لغة أو خطة. يُكتب نص الإشعار على هاتفك. عند الإيقاف يُحذف العنوان.</li>
+  <li><b>عندما تفتح التطبيق:</b> تأتي الملفات من GitHub Pages أو Cloudflare Pages. ترى هذه الشركات عنوان الإنترنت الخاص بك (IP)، وتسجّله GitHub لأغراض الأمان. <i>السبب: فتح التطبيق والأمان. الأساس: المصلحة المشروعة (م.5/2-f).</i></li>
+  <li><b>عندما تسأل القطة أو المساعد:</b> يُرسل النص الذي تكتبه أو تقوله وآخر رسائلك (10 على الأكثر) واللغة والتاريخ والمكان الذي تتحدثان عنه. وإذا فعّلت المشاركة، تُرسل أيضًا أماكن خطتك وموقعك التقريبي. قبل السؤال الأول تختار أنت من يكتب إجابات الذكاء الاصطناعي. قد تستخدم <b>Google</b> (‏Gemini، النسخة المجانية) ما يُكتب لتحسين منتجاتها، وقد يقرؤه أشخاص. وتقول <b>Cloudflare</b> (‏Workers AI) إنها لا تدرّب به الذكاء الاصطناعي. إذا اخترت Google وكان مشغولًا تكتب Cloudflare الإجابة. وإذا كنت متصلًا من المنطقة الاقتصادية الأوروبية أو المملكة المتحدة أو سويسرا فلا يذهب سؤالك إلى Google. يمكنك تغيير اختيارك من صفحة «المساعد والمترجم». لا يحفظ خادمنا السؤال ولا الإجابة. لا تكتب اسمك أو رقم جواز سفرك أو معلومات صحية. <i>السبب: تقديم الإجابة التي طلبتها. الأساس: الخدمة التي تطلبها (م.5/2-c)، وبالنسبة إلى Google موافقتك (م.5/1).</i></li>
+  <li><b>الترجمة:</b> يذهب النص إلى الخدمة التي اخترتها للإجابات (Google أو Cloudflare). ولا يحفظه خادمنا. <i>الأساس: كما في البند السابق.</i></li>
+  <li><b>القراءة بصوت عالٍ:</b> عندما تلمس جملة لسماعها قد يذهب نصها إلى Google ‏(Cloud Text-to-Speech). يُحفظ على الخادم صوت جمل التطبيق الجاهزة فقط، 30 يومًا على الأكثر؛ أما النص الذي تكتبه أنت وصوته فلا يُحفظان. ولا تذهب إجابات القطة إلى هناك، فهاتفك هو الذي ينطقها. <i>الأساس: الخدمة التي تطلبها (م.5/2-c).</i></li>
+  <li><b>الطريق عبر الشوارع:</b> تُرسل إحداثيات مكانين إلى openrouteservice ‏(HeiGIT، ألمانيا). ويُحفظ الطريق 30 يومًا دون تسجيل من طلبه. لا يُرسل موقعك ولا مكان الفندق الذي أضفته بنفسك: يحسب هاتفك طريق المشي، ولطريق السيارة يُرسل أقرب مكان في التطبيق أو أقرب محطة (على بُعد 1.2 كم تقريبًا على الأكثر). <i>الأساس: الخدمة التي تطلبها (م.5/2-c).</i></li>
+  <li><b>عندما تفتح بطاقة مكان:</b> يُرسل رمز المكان واللغة، وبهذا تصل التقييمات والقصة. ولا يُسجَّل من نظر إليها. <i>الأساس: الخدمة التي تطلبها (م.5/2-c).</i></li>
+  <li><b>الإبلاغ عن الأخطاء والآراء وطلبات البيانات:</b> يُحفظ نصك واللغة والمكان والتاريخ وإصدار التطبيق سنة واحدة على الأكثر. إذا أردت ردًا يمكنك إضافة وسيلة تواصل؛ تُستخدم للرد عليك فقط وتُحذف عند إغلاق الموضوع أو بعد 90 يومًا على الأكثر. لا يقرأ البلاغ إلا صاحب التطبيق. قد تبقى نسخة من النص، دون وسيلة التواصل، في قائمة الإصلاحات. وإذا كنت لا تريد ردًا فلا تكتب اسمك أو رقم هاتفك. <i>السبب: إصلاح الأخطاء والرد عليك. الأساس: المصلحة المشروعة (م.5/2-f).</i></li>
+  <li><b>التقييمات والصور التي تشاركها:</b> لا تُرسل إلا إذا اخترت المشاركة: النجوم والنص والصورة واللغة وهل كُتب التقييم في المكان (نعم أو لا). لا نطلب اسمك. وتُحذف معلومات الموقع من داخل الصورة. يُحفظ التقييم 30 يومًا على الأكثر أثناء انتظار الموافقة، وبعدها يراه الجميع في التطبيق. نحتفظ بأحدث 12 تقييمًا لكل مكان. هاتفك هو الذي يحسب هل كُتب في المكان ونحن لا نتحقق من ذلك؛ ولا يُرسل موقعك. <i>الأساس: موافقتك (م.5/1). وإذا غيّرت رأيك فاكتب لنا ليُحذف.</i></li>
+  <li><b>عدّاد الاستخدام:</b> تُحفظ الأعداد الإجمالية فقط (مثلًا: كم هاتفًا فتح التطبيق اليوم، وكم شخصًا أضافه إلى الشاشة الرئيسية، وكم وصل من بطاقة QR أو منشور في تيليغرام أو بحث Google). ومرة في الأسبوع تُحسب لغة متصفحك من قائمة ثابتة (مثل «tr»، وإلا «أخرى»). ولكي يُحسب كل هاتف مرة واحدة، يتذكّر هاتفك بنفسه تاريخ آخر مرة حُسب فيها؛ ولا تغادر هذه الملاحظة هاتفك. ولا يُكتب في العدّاد من أنت ولا عنوان الإنترنت الخاص بك ولا موقعك.</li>
+  <li><b>إشعار الصباح (إذا فعّلته):</b> يُحفظ فقط عنوان الإشعارات الذي يعطيه متصفحك. لا يُرسل اسم أو موقع أو لغة أو خطة، ويُكتب النص على هاتفك. توصله الشركة صاحبة متصفحك (مثل Google أو Apple أو Mozilla أو Microsoft). وعند الإيقاف يُحذف العنوان. <i>الأساس: موافقتك (م.5/1).</i></li>
+  <li><b>رمز الوصول (إذا أدخلته):</b> يُحفظ الرمز ومدته وملخص مختصر لرقم عشوائي يُنشأ على هاتفك في تلك اللحظة. ويمكن لمن أعطى الرمز أن يضيف ملاحظة قصيرة. يُحذف السجل بعد 30 يومًا من انتهاء المدة، والرمز الذي لم يُستخدم أبدًا بعد 180 يومًا. <i>السبب: أن يعمل الرمز على هاتف واحد. الأساس: العقد (م.5/2-c).</i></li>
 </ul>
-<p>للحد من إساءة الاستخدام، ينظر الخادم إلى عنوان الإنترنت الذي يأتي منه الطلب (وفي IPv6 إلى النصف الأول من العنوان). وللحدود اليومية يُحفظ ملخص غير قابل للعكس (hash) لهذا العنوان يومين على الأكثر؛ أما العنوان نفسه فلا يُحفظ.</p>
+<p>للحد من إساءة الاستخدام، ينظر الخادم إلى عنوان الإنترنت الذي يأتي منه الطلب (وفي IPv6 إلى النصف الأول من العنوان على الأكثر). وللحدود اليومية يُحفظ ملخص غير قابل للعكس (hash) لهذا العنوان يومين على الأكثر؛ أما العنوان نفسه فلا يُحفظ. ويبقى سجل أخطاء الخادم 7 أيام على الأكثر ولا يحتوي على أسئلتك. الأساس: المصلحة المشروعة (م.5/2-f).</p>
 
 <h2>ميزات هاتفك</h2>
 <ul>
-  <li><b>الميكروفون:</b> تستخدم الأسئلة الصوتية خاصية التعرّف على الكلام في متصفحك. بعض المتصفحات، مثل Chrome، قد ترسل الصوت إلى خوادمها للتعرّف عليه. ويخضع ذلك لقواعد المتصفح نفسه.</li>
-  <li><b>عرض 360°:</b> إذا فتحته يُحمَّل Google Street View. ترى Google إحداثيات ذلك المكان وعنوان الإنترنت الخاص بك.</li>
-  <li><b>الخريطة والصور:</b> تُنزَّل الخريطة على هاتفك وتعمل بدون إنترنت. وصور الأماكن مأخوذة من Wikimedia Commons.</li>
+  <li><b>الميكروفون:</b> لا يعمل إلا عندما تلمس القطة أو زر «تحدث». تحوّل خدمة التعرّف على الكلام في متصفحك صوتك إلى نص؛ وترسل بعض المتصفحات مثل Chrome الصوت إلى خوادمها. لا يصل أي صوت إلى خادمنا، بل النص فقط. عندما تتوقف عن الكلام تُرسل جملتك تلقائيًا. وإذا كنت تتحدث بصوتك تستمع القطة من جديد بعد إجابتها؛ وبعد 40 ثانية من الصمت يتوقف الميكروفون.</li>
+  <li><b>صوت هاتفك:</b> إذا قرأ صوت هاتفك إجابة القطة فقد يذهب النص إلى الشركة صاحبة ذلك الصوت (مثل Google أو Microsoft).</li>
+  <li><b>حزمة الصوت (إذا نزّلتها):</b> تأتي من GitHub وjsDelivr، وكلاهما يرى عنوان الإنترنت الخاص بك. وبعد ذلك يُنشأ صوت القطة على هاتفك.</li>
+  <li><b>الخريطة والصور:</b> تأتي الخريطة من GitHub، وبعد تنزيلها تعمل بدون إنترنت. وتأتي صور الأماكن والمعلومات القصيرة مباشرة إلى هاتفك من Wikimedia Commons وويكيبيديا؛ وهما تريان عنوان الإنترنت الخاص بك والمكان الذي تنظر إليه.</li>
+  <li><b>عرض 360° والروابط الخارجية:</b> لا تُفتح روابط خرائط Google وUber وBiTaksi والصيدلية المناوبة إلا عندما تلمسها. ويرى الموقع الذي يُفتح المكان الذي تريد الذهاب إليه وعنوان الإنترنت الخاص بك.</li>
+  <li><b>إرسال موقعي:</b> لا يذهب موقعك إلا إلى الشخص الذي تختاره.</li>
 </ul>
 
+<h2>إلى أي بلدان تذهب البيانات؟</h2>
+<ul>
+  <li><b>Cloudflare</b> (الولايات المتحدة، خوادم حول العالم): الخادم والسجلات والذكاء الاصطناعي.</li>
+  <li><b>Google</b> (الولايات المتحدة، خوادم حول العالم): إجابات الذكاء الاصطناعي والترجمة إذا اخترته؛ والقراءة بصوت عالٍ.</li>
+  <li><b>GitHub</b> (الولايات المتحدة): ملفات التطبيق والخريطة وحزمة الصوت.</li>
+  <li><b>HeiGIT</b> (ألمانيا): الطريق عبر الشوارع.</li>
+  <li><b>Wikimedia</b> (الولايات المتحدة): صور الأماكن والمعلومات القصيرة.</li>
+  <li><b>jsDelivr</b> (شبكة لتوزيع الملفات): ثلاثة ملفات من حزمة الصوت.</li>
+  <li><b>الشركة صاحبة متصفحك</b> (مثل Google وApple): الإشعارات والتعرّف على الكلام.</li>
+</ul>
+<p>أي أن بعض البيانات تخرج من تركيا. إذا كنت لا تريد ذلك فلا تستخدم تلك الميزة: خطتك والمواصلات العامة وطريق المشي تعمل على هاتفك.</p>
+
+<h2>الذكاء الاصطناعي</h2>
+<p>يكتب الذكاء الاصطناعي إجابات القطة والمساعد، وصوت القطة تصنعه آلة. وكتب أيضًا بعض قصص الأماكن. تحقّق من الأسعار والمواعيد من المصدر الرسمي. وفي حالة الطوارئ لا تعتمد على الذكاء الاصطناعي: <b>اتصل بالرقم 112</b>.</p>
+
+<h2>الأطفال</h2>
+<p>أُعدّ التطبيق للمسافرين البالغين. إذا كان عمرك أقل من 18 عامًا فلا تختر Google، واسأل القطة مع شخص بالغ. وإذا رأيت أن طفلًا أرسل إلينا بيانات فاكتب لنا لتُحذف.</p>
+
+<h2>حقوقك</h2>
+<ul>
+  <li>يمكنك أن تسأل هل توجد بيانات عنك ولماذا تُستخدم ومن يتلقاها.</li>
+  <li>يمكنك أن تطلب تصحيح البيانات الخاطئة وحذف غير الضروري منها وإبلاغ الشركات التي تلقتها بذلك.</li>
+  <li>يمكنك الاعتراض على نتيجة ضدك صدرت عن نظام آلي وحده.</li>
+  <li>إذا لحق بك ضرر بسبب استخدام مخالف للقانون يمكنك المطالبة بالتعويض.</li>
+  <li>يمكنك سحب موافقتك في أي وقت.</li>
+</ul>
+<p><b>كيف تقدّم الطلب:</b> في خانة «أبلغ عن خطأ أو شاركنا رأيك» في التطبيق علّم على «هذا طلب يخص بياناتي الشخصية» واكتب طلبك ووسيلة تواصل للرد. يصلك الرد مجانًا خلال 30 يومًا على الأكثر. لا توجد حسابات، لذلك ساعدنا في العثور على سجلك: اكتب المكان والتاريخ والنص. ولا تكتب رقم جواز السفر أو الهوية.</p>
+<p>إذا لم يصلك رد أو لم يكن كافيًا يمكنك تقديم شكوى إلى هيئة حماية البيانات الشخصية التركية (<a href="https://www.kvkk.gov.tr">kvkk.gov.tr</a>). المهلة: 30 يومًا بعد معرفتك بالرد، وفي كل الأحوال 60 يومًا بعد طلبك.</p>
+<p><b>إذا كنت تستخدم التطبيق من أوروبا</b> فقد تسري أيضًا اللائحة العامة لحماية البيانات (GDPR). والأسس هي نفسها: الخدمة التي تطلبها (م.6(1)(b))، والمصلحة المشروعة (م.6(1)(f))، والموافقة (م.6(1)(a)). يمكنك طلب نسخة من بياناتك والاعتراض على استخدامها وتقديم شكوى إلى هيئة حماية البيانات في بلدك.</p>
+
 <h2>الحذف</h2>
-<p>لحذف كل شيء على هاتفك، امسح بيانات هذا الموقع من إعدادات المتصفح أو أزل التطبيق من الشاشة الرئيسية. وإذا أردت حذف بلاغ أو تقييم أرسلته، فاكتب ذلك في خانة «أبلغ عن خطأ أو شاركنا رأيك» في التطبيق. أضف وسيلة للتواصل حتى نؤكد لك الحذف.</p>
+<p>لحذف كل شيء على هاتفك، امسح بيانات هذا الموقع من إعدادات المتصفح أو أزل التطبيق من الشاشة الرئيسية. وإذا أردت حذف بلاغ أو تقييم أرسلته فاكتب في الخانة نفسها وأضف وسيلة تواصل ليصلك الرد. وإذا تغيّرت هذه الصفحة يتغيّر التاريخ في الأعلى أيضًا.</p>
 </section>
 
 <hr>
-
 <section id="fr" lang="fr">
 <h1>Confidentialité</h1>
-<p class="small">Dernière mise à jour : 13 décembre 2026</p>
+<p class="small">Dernière mise à jour : 24 décembre 2026</p>
 
 <h2>En bref</h2>
 <ul>
-  <li>Pas de compte, pas de cookies, pas de publicité, aucun outil de suivi.</li>
+  <li>Pas de compte, pas de cookies, pas de publicité. Aucun outil ne te suit sur d’autres sites.</li>
   <li>Tes réglages, les lieux visités, ton plan et tes badges sont enregistrés uniquement <b>sur ton téléphone</b>.</li>
-  <li>Ta position est utilisée sur ton téléphone. Elle n’est envoyée au serveur que dans le cas décrit ci-dessous.</li>
+  <li>Ta position est utilisée sur ton téléphone. Elle n’arrive au serveur que si tu actives son partage avec le chat ou l’assistant, et alors arrondie à environ 100 mètres.</li>
+  <li>Le chat et l’assistant sont une <b>intelligence artificielle (IA)</b>, pas des personnes. Ils peuvent se tromper.</li>
+  <li>Tu n’es obligé de donner aucune information. Sans elle, seule la fonction concernée ne marche pas.</li>
 </ul>
 
+<h2>Qui est responsable ?</h2>
+<p>Le propriétaire de cette application est responsable de tes données. La loi l’appelle « responsable du traitement ». Pour le joindre, utilise la case « Signaler une erreur ou donner ton avis » dans les <a href="./#ayarlar">Réglages</a> de l’application.</p>
+
 <h2>Qu’est-ce qui est envoyé au serveur ?</h2>
-<p>L’application a un petit serveur (Cloudflare Workers). Il reçoit des données dans ces cas :</p>
+<p>L’application a un petit serveur (Cloudflare Workers). Les données y arrivent par internet pendant que tu utilises l’application. À la fin des points, tu trouves la raison et la base légale (article 5 de la loi turque sur les données personnelles, KVKK).</p>
 <ul>
-  <li><b>Quand tu poses une question au chat :</b> ce que tu écris, ainsi que la langue et la date. Si tu as activé le partage de ton plan ou de ta position, les lieux de ton plan et ta position approximative (arrondie à environ 100 mètres) sont aussi envoyés. Pour répondre, ces données sont transmises à un service d’IA gratuit (Google Gemini ou Cloudflare Workers AI). Les services gratuits peuvent utiliser le texte envoyé pour améliorer leurs produits : n’écris donc pas de données personnelles comme ton nom ou ton numéro de passeport.</li>
-  <li><b>Traduction et lecture à voix haute :</b> le texte est envoyé à Google (Gemini ou Google Cloud Text-to-Speech). Si Google ne répond pas, la traduction est faite par Cloudflare Workers AI. Le son est conservé sur le serveur 30 jours au maximum, pour que le même texte ne soit pas redemandé.</li>
-  <li><b>Itinéraires à pied :</b> les coordonnées de deux lieux sont envoyées à openrouteservice (HeiGIT), et l’itinéraire est conservé 30 jours. Un itinéraire qui part de ta propre position n’est envoyé à aucun service extérieur. Pour un trajet en voiture depuis ta position, l’app envoie le lieu de l’app ou l’arrêt le plus proche (à environ 1,2 km au plus), pas ta position.</li>
-  <li><b>Signalements d’erreur et avis sur l’application :</b> ton texte, la langue, le lieu, la date et la version de l’application sont conservés 1 an au maximum. Si tu veux une réponse, tu peux ajouter un moyen de contact. Il sert uniquement à te répondre et il est supprimé quand le sujet est clos, ou au plus tard après 90 jours. Seul le propriétaire de l’application peut les lire. Si tu ne veux pas de réponse, n’écris ni ton nom ni ton numéro de téléphone.</li>
-  <li><b>Avis sur les lieux et photos :</b> le nom, les étoiles, le texte et la photo que tu envoies sont conservés 30 jours au maximum en attendant leur validation. Une fois validés, tout le monde peut les voir dans l’application jusqu’à leur suppression. Ton téléphone calcule lui-même si l’avis a été écrit sur place ; seul oui ou non est envoyé, jamais ta position.</li>
-  <li><b>Compteur d’utilisation :</b> chaque jour, l’application ne garde que des totaux (par exemple combien de téléphones l’ont ouverte aujourd’hui, combien l’ont ajoutée à l’écran d’accueil, combien sont venus d’un message Telegram, d’une carte QR ou d’une recherche Google), et combien de téléphones différents l’ont ouverte cette semaine, répartis par langue du navigateur (seulement parmi une liste fixe de codes comme « tr » ou « fa », sinon « other » ; le réglage complet de langue de ton navigateur n’est pas conservé). Pour compter chaque téléphone une seule fois, ton téléphone retient lui-même la date à laquelle il a été compté pour la dernière fois ; cette note ne quitte jamais ton téléphone. Ni ton identité, ni ton adresse internet, ni ta position ne sont inscrites dans ce compteur.</li>
-  <li><b>Notification du matin (si tu l’actives) :</b> seule l’adresse de notification donnée par ton navigateur est gardée ; aucun nom, lieu, langue ou plan n’est envoyé. Le texte est préparé sur ton téléphone. La désactiver supprime l’adresse.</li>
+  <li><b>Quand tu ouvres l’application :</b> les fichiers viennent de GitHub Pages ou de Cloudflare Pages. Ces entreprises voient ton adresse internet (IP) ; GitHub l’enregistre pour la sécurité. <i>Raison : ouvrir l’application et la sécurité. Base : intérêt légitime (art. 5/2-f).</i></li>
+  <li><b>Quand tu poses une question au chat ou à l’assistant :</b> le texte que tu écris ou dis, tes derniers messages (10 au plus), la langue, la date et le lieu dont vous parlez. Si tu as activé le partage, les lieux de ton plan et ta position approximative sont aussi envoyés. Avant la première question, tu choisis qui écrit les réponses de l’IA. <b>Google</b> (Gemini, version gratuite) peut utiliser ce qui est écrit pour améliorer ses produits, et des personnes peuvent le lire. <b>Cloudflare</b> (Workers AI) déclare ne pas entraîner d’IA avec. Si tu as choisi Google et qu’il est saturé, Cloudflare écrit la réponse. Si tu te connectes depuis l’Espace économique européen, le Royaume-Uni ou la Suisse, ta question ne va pas chez Google. Tu peux changer ton choix sur la page « Assistant et traducteur ». Notre serveur ne garde ni la question ni la réponse. N’écris pas ton nom, ton numéro de passeport ni d’informations de santé. <i>Raison : te donner la réponse demandée. Base : le service que tu demandes (art. 5/2-c) ; pour Google, ton consentement (art. 5/1).</i></li>
+  <li><b>Traduction :</b> le texte va au service que tu as choisi pour les réponses (Google ou Cloudflare). Notre serveur ne le garde pas. <i>Base : la même que ci-dessus.</i></li>
+  <li><b>Lecture à voix haute :</b> quand tu touches une phrase pour l’entendre, son texte peut aller chez Google (Cloud Text-to-Speech). Seul le son des phrases toutes prêtes de l’application est gardé sur le serveur, 30 jours au plus ; le texte que tu écris et son enregistrement ne sont pas gardés. Les réponses du chat n’y vont pas : c’est ton téléphone qui les dit. <i>Base : le service que tu demandes (art. 5/2-c).</i></li>
+  <li><b>Itinéraire par les rues :</b> les coordonnées de deux lieux sont envoyées à openrouteservice (HeiGIT, Allemagne). L’itinéraire est gardé 30 jours, sans noter qui l’a demandé. Ta position et le lieu d’un hôtel que tu as ajouté toi-même ne sont pas envoyés : ton téléphone calcule le trajet à pied et, pour un trajet en voiture, c’est le lieu de l’application ou l’arrêt le plus proche qui est envoyé (à environ 1,2 km au plus). <i>Base : le service que tu demandes (art. 5/2-c).</i></li>
+  <li><b>Quand tu ouvres la fiche d’un lieu :</b> le code du lieu et la langue sont envoyés ; c’est ainsi qu’arrivent les avis et l’histoire. On ne note pas qui a regardé. <i>Base : le service que tu demandes (art. 5/2-c).</i></li>
+  <li><b>Signalements d’erreur, idées et demandes sur tes données :</b> ton texte, la langue, le lieu, la date et la version de l’application sont gardés 1 an au plus. Si tu veux une réponse, tu peux ajouter un moyen de contact ; il sert uniquement à te répondre et il est supprimé quand le sujet est clos, ou au plus tard après 90 jours. Seul le propriétaire de l’application lit le message. Une copie du texte, sans ton contact, peut rester dans la liste des corrections. Si tu ne veux pas de réponse, n’écris ni ton nom ni ton numéro de téléphone. <i>Raison : corriger les erreurs et te répondre. Base : intérêt légitime (art. 5/2-f).</i></li>
+  <li><b>Avis et photos que tu partages :</b> envoyés seulement si tu choisis de partager : tes étoiles, ton texte, ta photo, la langue et si l’avis a été écrit sur place (oui ou non). Nous ne demandons pas ton nom. La position contenue dans la photo est effacée. En attendant sa validation, un avis est gardé 30 jours au plus ; une fois validé, tout le monde le voit dans l’application. Les 12 avis les plus récents de chaque lieu sont gardés. C’est ton téléphone qui calcule « sur place » et nous ne le vérifions pas ; ta position n’est pas envoyée. <i>Base : ton consentement (art. 5/1). Si tu changes d’avis, écris-nous et il sera supprimé.</i></li>
+  <li><b>Compteur d’utilisation :</b> seuls des totaux sont gardés (par exemple combien de téléphones ont ouvert l’application aujourd’hui, combien l’ont ajoutée à l’écran d’accueil, combien sont venus d’une carte QR, d’un message Telegram ou d’une recherche Google). Une fois par semaine, la langue de ton navigateur est comptée à partir d’une liste fixe (par exemple « tr », sinon « autre »). Pour compter chaque téléphone une seule fois, ton téléphone se souvient lui-même de la date du dernier comptage ; cette note ne quitte pas ton téléphone. Qui tu es, ton adresse internet et ta position ne sont pas inscrits dans le compteur.</li>
+  <li><b>Notification du matin (si tu l’actives) :</b> seule l’adresse de notification donnée par ton navigateur est gardée. Aucun nom, lieu, langue ou plan n’est envoyé ; le texte est préparé sur ton téléphone. L’entreprise de ton navigateur la transmet (par exemple Google, Apple, Mozilla ou Microsoft). La désactiver supprime l’adresse. <i>Base : ton consentement (art. 5/1).</i></li>
+  <li><b>Code d’accès (si tu en saisis un) :</b> le code, sa durée et un résumé raccourci d’un numéro aléatoire créé à ce moment sur ton téléphone sont gardés. La personne qui a donné le code peut ajouter une courte note. L’enregistrement est supprimé 30 jours après la fin du code ; un code jamais utilisé est supprimé après 180 jours. <i>Raison : le code marche sur un seul téléphone. Base : contrat (art. 5/2-c).</i></li>
 </ul>
-<p>Pour limiter les abus, le serveur regarde l’adresse internet d’où vient une requête (en IPv6, la première moitié de l’adresse). Pour les limites quotidiennes, un résumé irréversible (hash) de cette adresse est conservé 2 jours au maximum ; l’adresse elle-même n’est pas conservée.</p>
+<p>Pour limiter les abus, le serveur regarde l’adresse internet d’où vient une requête (en IPv6, au plus la première moitié de l’adresse). Pour les limites quotidiennes, un résumé irréversible (hash) de cette adresse est gardé 2 jours au plus ; l’adresse elle-même n’est pas gardée. Le journal d’erreurs du serveur est gardé 7 jours au plus et ne contient pas tes questions. Base : intérêt légitime (art. 5/2-f).</p>
 
 <h2>Les fonctions de ton téléphone</h2>
 <ul>
-  <li><b>Micro :</b> les questions à voix haute utilisent la reconnaissance vocale de ton navigateur. Certains navigateurs, comme Chrome, peuvent envoyer le son à leurs propres serveurs pour le reconnaître. Cela dépend des règles du navigateur.</li>
-  <li><b>Vue 360° :</b> si tu l’ouvres, Google Street View se charge. Google voit les coordonnées du lieu et ton adresse internet.</li>
-  <li><b>Carte et photos :</b> la carte est téléchargée sur ton téléphone et fonctionne hors ligne. Les photos des lieux viennent de Wikimedia Commons.</li>
+  <li><b>Micro :</b> il ne s’ouvre que si tu touches le chat ou le bouton « Parler ». La reconnaissance vocale de ton navigateur transforme ta voix en texte ; certains navigateurs, comme Chrome, envoient le son à leurs propres serveurs. Aucun son n’arrive à notre serveur, seulement le texte. Quand tu te tais, ta phrase part toute seule. Si tu parles à voix haute, le chat écoute de nouveau après sa réponse ; après 40 secondes de silence, le micro s’éteint.</li>
+  <li><b>La voix de ton téléphone :</b> si la voix de ton téléphone lit la réponse du chat, le texte peut aller à l’entreprise propriétaire de cette voix (par exemple Google ou Microsoft).</li>
+  <li><b>Pack de voix (si tu le télécharges) :</b> il vient de GitHub et de jsDelivr ; les deux voient ton adresse internet. Ensuite, la voix du chat est créée sur ton téléphone.</li>
+  <li><b>Carte et photos :</b> la carte vient de GitHub ; une fois téléchargée, elle marche hors ligne. Les photos et les courtes informations sur les lieux viennent directement de Wikimedia Commons et de Wikipédia ; ils voient ton adresse internet et le lieu que tu regardes.</li>
+  <li><b>Vue 360° et liens externes :</b> les liens vers Google Maps, Uber, BiTaksi et la pharmacie de garde ne s’ouvrent que si tu les touches. Le site ouvert voit le lieu où tu veux aller et ton adresse internet.</li>
+  <li><b>Envoyer ma position :</b> ta position ne va qu’à la personne que tu choisis.</li>
 </ul>
 
+<h2>Vers quels pays vont les données ?</h2>
+<ul>
+  <li><b>Cloudflare</b> (États-Unis, serveurs dans le monde entier) : serveur, enregistrements, IA.</li>
+  <li><b>Google</b> (États-Unis, serveurs dans le monde entier) : réponses de l’IA et traduction si tu l’as choisi ; lecture à voix haute.</li>
+  <li><b>GitHub</b> (États-Unis) : fichiers de l’application, carte, pack de voix.</li>
+  <li><b>HeiGIT</b> (Allemagne) : itinéraire par les rues.</li>
+  <li><b>Wikimedia</b> (États-Unis) : photos et courtes informations sur les lieux.</li>
+  <li><b>jsDelivr</b> (réseau de distribution de fichiers) : trois fichiers du pack de voix.</li>
+  <li><b>L’entreprise de ton navigateur</b> (par exemple Google, Apple) : notifications et reconnaissance vocale.</li>
+</ul>
+<p>Certaines données sortent donc de Turquie. Si tu ne le veux pas, n’utilise pas la fonction concernée : ton plan, les transports en commun et le trajet à pied marchent sur ton téléphone.</p>
+
+<h2>Intelligence artificielle</h2>
+<p>L’IA écrit les réponses du chat et de l’assistant, et la voix du chat est produite par une machine. L’IA a aussi écrit certaines histoires de lieux. Vérifie les prix et les horaires auprès de la source officielle. En cas d’urgence, ne compte pas sur l’IA : <b>appelle le 112</b>.</p>
+
+<h2>Enfants</h2>
+<p>L’application est faite pour des voyageurs adultes. Si tu as moins de 18 ans, ne choisis pas Google et pose tes questions au chat avec un adulte. Si tu vois qu’un enfant nous a envoyé des données, écris-nous et elles seront supprimées.</p>
+
+<h2>Tes droits</h2>
+<ul>
+  <li>Tu peux demander s’il existe des données sur toi, pourquoi elles sont utilisées et qui les reçoit.</li>
+  <li>Tu peux demander de corriger des données fausses, de supprimer celles qui ne sont pas nécessaires et d’en informer les entreprises qui les ont reçues.</li>
+  <li>Tu peux contester un résultat à ton désavantage décidé uniquement par un système automatique.</li>
+  <li>Si une utilisation illégale t’a causé un dommage, tu peux demander réparation.</li>
+  <li>Tu peux retirer ton consentement à tout moment.</li>
+</ul>
+<p><b>Comment faire :</b> dans la case « Signaler une erreur ou donner ton avis » de l’application, coche « C’est une demande sur mes données personnelles », puis écris ta demande et un moyen de contact. Tu la reçois gratuitement en 30 jours au plus. Il n’y a pas de compte, alors aide-nous à trouver ton enregistrement : indique le lieu, la date et le texte. N’écris pas ton numéro de passeport ou d’identité.</p>
+<p>Si tu n’as pas de réponse ou si elle ne suffit pas, tu peux te plaindre à l’autorité turque de protection des données (<a href="https://www.kvkk.gov.tr">kvkk.gov.tr</a>). Délai : 30 jours après avoir reçu la réponse et, dans tous les cas, 60 jours après ta demande.</p>
+<p><b>Si tu utilises l’application depuis l’Europe,</b> le RGPD peut aussi s’appliquer. Les bases sont les mêmes : le service que tu demandes (art. 6(1)(b)), l’intérêt légitime (art. 6(1)(f)), le consentement (art. 6(1)(a)). Tu peux demander une copie de tes données, t’opposer à leur utilisation et te plaindre à l’autorité de protection des données de ton pays.</p>
+
 <h2>Supprimer</h2>
-<p>Pour tout supprimer sur ton téléphone, efface les données de ce site dans les réglages du navigateur ou retire l’application de l’écran d’accueil. Pour faire supprimer un signalement ou un avis que tu as envoyé, écris-le dans la case « Signaler une erreur ou donner ton avis » de l’application. Ajoute un moyen de contact pour que nous puissions te le confirmer.</p>
+<p>Pour tout supprimer sur ton téléphone, efface les données de ce site dans les réglages du navigateur ou retire l’application de l’écran d’accueil. Pour faire supprimer un signalement ou un avis que tu as envoyé, écris dans la même case et ajoute un moyen de contact pour recevoir une réponse. Si cette page change, la date en haut change aussi.</p>
 </section>
 
 <hr>
-
 <section id="es" lang="es">
 <h1>Privacidad</h1>
-<p class="small">Última actualización: 13 de diciembre de 2026</p>
+<p class="small">Última actualización: 24 de diciembre de 2026</p>
 
 <h2>En resumen</h2>
 <ul>
-  <li>Sin cuenta, sin cookies, sin publicidad, sin herramientas de seguimiento.</li>
-  <li>Tus ajustes, los lugares visitados, tu plan y tus insignias se guardan solo <b>en tu propio teléfono</b>.</li>
-  <li>Tu ubicación se usa en tu teléfono. Solo llega al servidor en el caso que se describe abajo.</li>
+  <li>Sin cuenta, sin cookies, sin anuncios. Ninguna herramienta te sigue en otros sitios.</li>
+  <li>Tus ajustes, los lugares visitados, tu plan y tus insignias se guardan solo <b>en tu teléfono</b>.</li>
+  <li>Tu ubicación se usa en tu teléfono. Solo llega al servidor si activas compartirla con el gato o el asistente, y entonces redondeada a unos 100 metros.</li>
+  <li>El gato y el asistente son <b>inteligencia artificial (IA)</b>, no personas. Pueden equivocarse.</li>
+  <li>No tienes que dar ningún dato. Si no lo das, solo deja de funcionar esa función.</li>
 </ul>
 
+<h2>¿Quién es responsable?</h2>
+<p>El dueño de esta aplicación es responsable de tus datos. La ley lo llama «responsable del tratamiento». Para contactarlo, usa la casilla «Avisar de un error o dar tu opinión» en los <a href="./#ayarlar">Ajustes</a> de la aplicación.</p>
+
 <h2>¿Qué se envía al servidor?</h2>
-<p>La app tiene un pequeño servidor (Cloudflare Workers). Recibe datos en estos casos:</p>
+<p>La aplicación tiene un pequeño servidor (Cloudflare Workers). Los datos llegan allí por internet mientras usas la aplicación. Al final de los puntos están el motivo y la base legal (artículo 5 de la ley turca de protección de datos, KVKK).</p>
 <ul>
-  <li><b>Cuando le preguntas al gato:</b> lo que escribes, además del idioma y la fecha. Si activaste compartir tu plan o tu ubicación, también se envían los lugares de tu plan y tu ubicación aproximada (redondeada a unos 100 metros). Para responder, esto se pasa a un servicio de IA gratuito (Google Gemini o Cloudflare Workers AI). Los servicios gratuitos pueden usar el texto enviado para mejorar sus productos, así que no escribas datos personales como tu nombre o tu número de pasaporte.</li>
-  <li><b>Traducción y lectura en voz alta:</b> el texto se envía a Google (Gemini o Google Cloud Text-to-Speech). Si Google no responde, la traducción la hace Cloudflare Workers AI. El audio se guarda en el servidor como máximo 30 días, para no volver a pedir el mismo texto.</li>
-  <li><b>Rutas a pie:</b> las coordenadas de dos lugares se envían a openrouteservice (HeiGIT), y la ruta se guarda 30 días. Una ruta a pie que empieza en tu propia ubicación no se envía a ningún servicio externo. Para una ruta en coche desde tu ubicación, la app envía el lugar de la app o la parada más cercana (a unos 1,2 km como máximo), no tu posición.</li>
-  <li><b>Avisos de errores y opiniones:</b> tu texto, el idioma, el lugar, la fecha y la versión de la app se guardan como máximo 1 año. Si quieres una respuesta, puedes añadir un contacto. Solo se usa para responderte y se borra cuando el asunto se cierra o, como máximo, a los 90 días. Solo el dueño de la app puede leerlos. Si no quieres respuesta, no escribas tu nombre ni tu teléfono.</li>
-  <li><b>Reseñas y fotos:</b> el nombre, las estrellas, el texto y la foto que envías se guardan como máximo 30 días mientras esperan aprobación. Una vez aprobados, todos pueden verlos en la app hasta que se borren. Tu teléfono calcula por sí mismo si la reseña se escribió en el lugar; solo se envía sí o no, nunca tu ubicación.</li>
-  <li><b>Contador de uso:</b> cada día la app guarda solo totales (por ejemplo, cuántos teléfonos la abrieron hoy, cuántos la añadieron a la pantalla de inicio y cuántos llegaron desde una publicación de Telegram, una tarjeta QR o una búsqueda de Google) y cuántos teléfonos distintos la abrieron esta semana, repartidos por idioma del navegador (solo de una lista fija de códigos como «tr» o «fa», si no «other»; no se guarda tu ajuste de idioma completo). Para contar cada teléfono una sola vez, tu propio teléfono recuerda la fecha en que se contó por última vez; esa nota nunca sale de tu teléfono. Quién eres, tu dirección de internet y tu ubicación no se escriben en este contador.</li>
-  <li><b>Notificación de la mañana (si la activas):</b> solo se guarda la dirección de notificaciones que da tu navegador; no se envía nombre, ubicación, idioma ni plan. El texto se prepara en tu teléfono. Al desactivarla se borra la dirección.</li>
+  <li><b>Cuando abres la aplicación:</b> los archivos vienen de GitHub Pages o Cloudflare Pages. Estas empresas ven tu dirección de internet (IP); GitHub la registra por seguridad. <i>Motivo: abrir la aplicación y seguridad. Base: interés legítimo (art. 5/2-f).</i></li>
+  <li><b>Cuando preguntas al gato o al asistente:</b> se envían el texto que escribes o dices, tus últimos mensajes (10 como máximo), el idioma, la fecha y el lugar del que habláis. Si activaste compartir, también los lugares de tu plan y tu ubicación aproximada. Antes de la primera pregunta eliges quién escribe las respuestas de la IA. <b>Google</b> (Gemini, versión gratuita) puede usar lo escrito para mejorar sus productos y lo pueden leer personas. <b>Cloudflare</b> (Workers AI) declara que no entrena IA con ello. Si elegiste Google y está lleno, la respuesta la escribe Cloudflare. Si te conectas desde el Espacio Económico Europeo, el Reino Unido o Suiza, tu pregunta no va a Google. Puedes cambiar tu elección en la página «Asistente y traductor». Nuestro servidor no guarda ni la pregunta ni la respuesta. No escribas tu nombre, tu número de pasaporte ni datos de salud. <i>Motivo: darte la respuesta que pides. Base: el servicio que pides (art. 5/2-c); para Google, tu consentimiento (art. 5/1).</i></li>
+  <li><b>Traducción:</b> el texto va al servicio que elegiste para las respuestas (Google o Cloudflare). Nuestro servidor no lo guarda. <i>Base: la misma de arriba.</i></li>
+  <li><b>Lectura en voz alta:</b> cuando tocas una frase para oírla, su texto puede ir a Google (Cloud Text-to-Speech). En el servidor solo se guarda el audio de las frases preparadas de la aplicación, 30 días como máximo; el texto que escribes tú y su audio no se guardan. Las respuestas del gato no van allí: las dice tu teléfono. <i>Base: el servicio que pides (art. 5/2-c).</i></li>
+  <li><b>Ruta por las calles:</b> las coordenadas de dos lugares se envían a openrouteservice (HeiGIT, Alemania). La ruta se guarda 30 días sin anotar quién la pidió. Tu ubicación y el lugar de un hotel que añadiste tú no se envían: el camino a pie lo calcula tu teléfono y, para una ruta en coche, se envía el lugar de la aplicación o la parada más cercana (a 1,2 km como máximo, aproximadamente). <i>Base: el servicio que pides (art. 5/2-c).</i></li>
+  <li><b>Cuando abres la ficha de un lugar:</b> se envían el código del lugar y el idioma; así llegan las opiniones y la historia. No se anota quién miró. <i>Base: el servicio que pides (art. 5/2-c).</i></li>
+  <li><b>Avisos de errores, ideas y solicitudes sobre tus datos:</b> tu texto, el idioma, el lugar, la fecha y la versión de la aplicación se guardan 1 año como máximo. Si quieres respuesta, puedes añadir un contacto; solo se usa para responderte y se borra cuando se cierra el tema o, como muy tarde, a los 90 días. Solo el dueño de la aplicación lee el aviso. Una copia del texto, sin tu contacto, puede quedar en la lista de correcciones. Si no quieres respuesta, no escribas tu nombre ni tu número de teléfono. <i>Motivo: corregir errores y responderte. Base: interés legítimo (art. 5/2-f).</i></li>
+  <li><b>Opiniones y fotos que compartes:</b> se envían solo si eliges compartir: tus estrellas, tu texto, tu foto, el idioma y si se escribió en el lugar (sí o no). No pedimos tu nombre. Se borra la ubicación que lleva la foto. Mientras espera aprobación, una opinión se guarda 30 días como máximo; una vez aprobada, todos la ven en la aplicación. Se guardan las 12 opiniones más recientes de cada lugar. Si se escribió en el lugar lo calcula tu teléfono y nosotros no lo comprobamos; tu ubicación no se envía. <i>Base: tu consentimiento (art. 5/1). Si cambias de idea, escríbenos y se borrará.</i></li>
+  <li><b>Contador de uso:</b> solo se guardan totales (por ejemplo, cuántos teléfonos abrieron la aplicación hoy, cuántos la añadieron a la pantalla de inicio, cuántos llegaron desde una tarjeta QR, un mensaje de Telegram o una búsqueda de Google). Una vez por semana se cuenta el idioma de tu navegador a partir de una lista fija (por ejemplo «tr»; si no, «otro»). Para contar cada teléfono una sola vez, tu propio teléfono recuerda la fecha en que se contó; esa nota no sale de tu teléfono. Quién eres, tu dirección de internet y tu ubicación no se escriben en el contador.</li>
+  <li><b>Notificación de la mañana (si la activas):</b> solo se guarda la dirección de notificaciones que da tu navegador. No se envían nombre, ubicación, idioma ni plan; el texto se prepara en tu teléfono. La entrega la empresa de tu navegador (por ejemplo Google, Apple, Mozilla o Microsoft). Al desactivarla se borra la dirección. <i>Base: tu consentimiento (art. 5/1).</i></li>
+  <li><b>Código de acceso (si introduces uno):</b> se guardan el código, su duración y un resumen acortado de un número aleatorio creado en ese momento en tu teléfono. Quien dio el código puede añadir una nota breve. El registro se borra 30 días después de que termine el código; un código que nunca se usa se borra a los 180 días. <i>Motivo: que el código funcione en un solo teléfono. Base: contrato (art. 5/2-c).</i></li>
 </ul>
-<p>Para limitar abusos, el servidor mira la dirección de internet de la que llega una petición (en IPv6, la primera mitad de la dirección). Para los límites diarios, se guarda como máximo 2 días un resumen irreversible (hash) de esa dirección; la dirección en sí no se guarda.</p>
+<p>Para limitar los abusos, el servidor mira la dirección de internet desde la que llega una petición (en IPv6, como máximo la primera mitad de la dirección). Para los límites diarios se guarda un resumen irreversible (hash) de esa dirección 2 días como máximo; la dirección en sí no se guarda. El registro de errores del servidor se guarda 7 días como máximo y no contiene tus preguntas. Base: interés legítimo (art. 5/2-f).</p>
 
 <h2>Funciones de tu teléfono</h2>
 <ul>
-  <li><b>Micrófono:</b> las preguntas habladas usan el reconocimiento de voz de tu navegador. Algunos navegadores, como Chrome, pueden enviar el audio a sus propios servidores para reconocerlo. Eso depende de las reglas del navegador.</li>
-  <li><b>Vista 360°:</b> si la abres, se carga Google Street View. Google ve las coordenadas del lugar y tu dirección de internet.</li>
-  <li><b>Mapa y fotos:</b> el mapa se descarga en tu teléfono y funciona sin conexión. Las fotos de los lugares vienen de Wikimedia Commons.</li>
+  <li><b>Micrófono:</b> solo se abre cuando tocas el gato o el botón «Hablar». El reconocimiento de voz de tu navegador convierte tu voz en texto; algunos navegadores, como Chrome, envían el audio a sus propios servidores. A nuestro servidor no llega audio, solo el texto. Cuando dejas de hablar, tu frase se envía sola. Si hablas con la voz, el gato vuelve a escuchar después de responder; tras 40 segundos de silencio el micrófono se apaga.</li>
+  <li><b>La voz de tu teléfono:</b> si la voz de tu teléfono lee la respuesta del gato, el texto puede ir a la empresa dueña de esa voz (por ejemplo Google o Microsoft).</li>
+  <li><b>Paquete de voz (si lo descargas):</b> viene de GitHub y jsDelivr; ambos ven tu dirección de internet. Después, la voz del gato se crea en tu teléfono.</li>
+  <li><b>Mapa y fotos:</b> el mapa viene de GitHub; una vez descargado, funciona sin internet. Las fotos y los datos breves de los lugares llegan directamente a tu teléfono desde Wikimedia Commons y Wikipedia; ven tu dirección de internet y el lugar que miras.</li>
+  <li><b>Vista 360° y enlaces externos:</b> los enlaces a Google Maps, Uber, BiTaksi y la farmacia de guardia solo se abren cuando los tocas. El sitio que se abre ve adónde quieres ir y tu dirección de internet.</li>
+  <li><b>Enviar mi ubicación:</b> tu ubicación solo va a la persona que elijas.</li>
 </ul>
 
+<h2>¿A qué países van los datos?</h2>
+<ul>
+  <li><b>Cloudflare</b> (EE. UU., servidores en todo el mundo): servidor, registros, IA.</li>
+  <li><b>Google</b> (EE. UU., servidores en todo el mundo): respuestas de la IA y traducción si lo elegiste; lectura en voz alta.</li>
+  <li><b>GitHub</b> (EE. UU.): archivos de la aplicación, mapa, paquete de voz.</li>
+  <li><b>HeiGIT</b> (Alemania): ruta por las calles.</li>
+  <li><b>Wikimedia</b> (EE. UU.): fotos y datos breves de los lugares.</li>
+  <li><b>jsDelivr</b> (red de distribución de archivos): tres archivos del paquete de voz.</li>
+  <li><b>La empresa de tu navegador</b> (por ejemplo Google, Apple): notificaciones y reconocimiento de voz.</li>
+</ul>
+<p>Así que algunos datos salen de Turquía. Si no lo quieres, no uses esa función: tu plan, el transporte público y el camino a pie funcionan en tu teléfono.</p>
+
+<h2>Inteligencia artificial</h2>
+<p>La IA escribe las respuestas del gato y del asistente, y la voz del gato la produce una máquina. La IA también escribió algunas historias de lugares. Comprueba precios y horarios en la fuente oficial. En una emergencia no confíes en la IA: <b>llama al 112</b>.</p>
+
+<h2>Menores</h2>
+<p>La aplicación está hecha para viajeros adultos. Si tienes menos de 18 años, no elijas Google y pregunta al gato junto con un adulto. Si ves que un menor nos ha enviado datos, escríbenos y se borrarán.</p>
+
+<h2>Tus derechos</h2>
+<ul>
+  <li>Puedes preguntar si hay datos sobre ti, para qué se usan y quién los recibe.</li>
+  <li>Puedes pedir que se corrijan los datos incorrectos, que se borren los innecesarios y que se avise a las empresas que los recibieron.</li>
+  <li>Puedes oponerte a un resultado en tu contra tomado solo por un sistema automático.</li>
+  <li>Si un uso ilegal de tus datos te causó un daño, puedes pedir una compensación.</li>
+  <li>Puedes retirar tu consentimiento en cualquier momento.</li>
+</ul>
+<p><b>Cómo solicitarlo:</b> en la casilla «Avisar de un error o dar tu opinión» de la aplicación, marca «Es una solicitud sobre mis datos personales» y escribe tu petición y un contacto. La recibes gratis en 30 días como máximo. No hay cuentas, así que ayúdanos a encontrar tu registro: escribe el lugar, la fecha y el texto. No escribas tu número de pasaporte ni de identidad.</p>
+<p>Si no recibes respuesta o no es suficiente, puedes reclamar ante la autoridad turca de protección de datos (<a href="https://www.kvkk.gov.tr">kvkk.gov.tr</a>). Plazo: 30 días desde que conoces la respuesta y, en cualquier caso, 60 días desde tu solicitud.</p>
+<p><b>Si usas la aplicación desde Europa,</b> también puede aplicarse el RGPD. Las bases son las mismas: el servicio que pides (art. 6(1)(b)), interés legítimo (art. 6(1)(f)), consentimiento (art. 6(1)(a)). Puedes pedir una copia de tus datos, oponerte a su uso y reclamar ante la autoridad de protección de datos de tu país.</p>
+
 <h2>Borrar</h2>
-<p>Para borrar todo en tu teléfono, elimina los datos de este sitio en los ajustes del navegador o quita la app de la pantalla de inicio. Si quieres que se borre un aviso o una reseña que enviaste, escríbelo en la casilla «Avisar de un error o dar tu opinión» de la app. Añade un contacto para que podamos confirmártelo.</p>
+<p>Para borrar todo en tu teléfono, elimina los datos de este sitio en los ajustes del navegador o quita la aplicación de la pantalla de inicio. Para que se borre un aviso o una opinión que enviaste, escribe en la misma casilla y añade un contacto para recibir respuesta. Si esta página cambia, también cambia la fecha de arriba.</p>
 </section>
 </body>
 </html>

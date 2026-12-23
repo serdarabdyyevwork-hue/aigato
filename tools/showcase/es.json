@@ -5,7 +5,7 @@
   },
   "nav": { "sos": "SOS" },
   "hero": {
-    "bubble": "¡Hola! Te cuidaré en Estambul.",
+    "bubble": "¡Hola! Te enseñaré el camino en Estambul.",
     "title": "Tu *guía segura* por Estambul.",
     "lead": "Un gato guía en tu idioma: estimación justa de la tarifa del taxi, el 112 con un toque y un mapa que funciona sin conexión.",
     "cta": "Abrir Aigato",
@@ -80,7 +80,7 @@
     "title": "Un gato que camina contigo",
     "tips": ["Toca: habla", "Mantén pulsado: duerme la siesta", "Acaricia: ronronea"],
     "lines": [
-      "¡Hola! Te cuidaré en Estambul.",
+      "¡Hola! Te enseñaré el camino en Estambul.",
       "Los precios del taxi aquí son estimaciones. Comprueba que el taxímetro esté encendido.",
       "El 112 es un solo número para policía, ambulancia y bomberos.",
       "Descarga el mapa una vez y funcionará sin conexión.",

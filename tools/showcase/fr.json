@@ -5,7 +5,7 @@
   },
   "nav": { "sos": "SOS" },
   "hero": {
-    "bubble": "Bonjour ! Je veille sur vous à Istanbul.",
+    "bubble": "Bonjour ! Je vous montre le chemin à Istanbul.",
     "title": "Votre *guide sûr* pour Istanbul.",
     "lead": "Un chat guide dans votre langue : estimation honnête du prix du taxi, le 112 en un geste et une carte qui fonctionne hors ligne.",
     "cta": "Ouvrir Aigato",
@@ -80,7 +80,7 @@
     "title": "Un chat qui marche avec vous",
     "tips": ["Touchez : il parle", "Maintenez : il fait la sieste", "Caressez : il ronronne"],
     "lines": [
-      "Bonjour ! Je veille sur vous à Istanbul.",
+      "Bonjour ! Je vous montre le chemin à Istanbul.",
       "Les prix des taxis ici sont des estimations. Vérifiez que le compteur est allumé.",
       "Le 112 est un seul numéro pour la police, l'ambulance et les pompiers.",
       "Téléchargez la carte une fois et elle fonctionne hors ligne.",
