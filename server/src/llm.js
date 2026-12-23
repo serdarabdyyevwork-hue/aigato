@@ -92,7 +92,8 @@ export function geminiClient(key, fetchFn) {
       });
     } catch (e) { throw new LLMError(502, 'network'); }   // not reached, or dropped: withFallback goes on
     if (!r.ok) {
-      let why = ''; try { const e = await r.json(); why = String(((Array.isArray(e) ? e[0] : e).error || {}).message || '').slice(0, 200); } catch { /* no reason given */ }
+      // Only Google's own short code (like RESOURCE_EXHAUSTED) goes to the log: its message might repeat the question.
+      let why = ''; try { const e = await r.json(); why = String(((Array.isArray(e) ? e[0] : e).error || {}).status || '').replace(/[^A-Z_]/g, '').slice(0, 40); } catch { /* no reason given */ }
       throw new LLMError(r.status, why);
     }
     if (p.stream) return sseEvents(r.body, p.model);
@@ -136,7 +137,8 @@ export function withFallback(primary, backup) {
 }
 
 export function workersAiClient(ai, model) {
-  return { messages: { async create(p) {
+  // small: its free day is short, so chat() sends it fewer tables.
+  return { small: true, messages: { async create(p) {
     let d;
     try { d = await ai.run(model, toOpenAI(p)); }
     catch (e) { throw new LLMError(/429|limit|neuron/i.test(String(e && e.message)) ? 429 : 502); }

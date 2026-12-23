@@ -215,7 +215,7 @@ await test('reports go to D1: 10 a day per address with 0 KV writes, the 11th re
   const KV = countingKV(), D1 = fakeD1(), e = { ...env, REPORTS: KV, FEEDBACK: D1, ADMIN_TOKEN: 'gizli-123' };
   const r1 = await sendFrom(e, { text: ' Bu pazar perşembe kuruluyor ', lang: 'tr', place: 'kirazli', v: 'rota-v112', device: 'x', ip: 'y' }, '203.0.113.9');
   assert.equal(r1.status, 200);
-  for (let i = 0; i < 9; i++) assert.equal((await sendFrom(e, { text: 'a', v: 'rota-v112; drop table' }, '203.0.113.9')).status, 200);
+  for (let i = 0; i < 9; i++) assert.equal((await sendFrom(e, { text: 'a' + i, v: 'rota-v112; drop table' }, '203.0.113.9')).status, 200);   // not the same text: two in one millisecond are stored once
   assert.equal((await sendFrom(e, { text: 'a' }, '203.0.113.9')).status, 429);   // 11th from one address
   assert.equal((await sendFrom(e, { text: 'a' }, '203.0.113.10')).status, 200);   // another address still gets in
   assert.deepEqual(KV.puts, []);   // not one KV write
@@ -351,7 +351,7 @@ async function withFetch(fn, run) {
 const okTts = () => new Response(JSON.stringify({ audioContent: btoa('mp3-bytes') }));
 function speechEnv(cap) {
   const kv = new Map();
-  return { ...env, GOOGLE_TTS_KEY: 'k', TTS_MONTHLY_CHARS: cap || '1000', kv, REPORTS: {
+  return { ...env, FEEDBACK: fakeD1(), GOOGLE_TTS_KEY: 'k', TTS_MONTHLY_CHARS: cap || '1000', kv, REPORTS: {
     get: async (k) => kv.has(k) ? kv.get(k).v : null,
     getWithMetadata: async (k) => kv.has(k) ? { value: kv.get(k).v, metadata: kv.get(k).m } : { value: null, metadata: null },
     put: async (k, v, o) => { kv.set(k, { v, m: o.metadata }); }
@@ -388,14 +388,51 @@ await test('speech: the monthly character cap stops new texts and fails closed',
     assert.equal((await handle(say('tr', 'a'), { ...env, GOOGLE_TTS_KEY: 'k', TTS_MONTHLY_CHARS: '10' }, null)).status, 503);
     assert.equal((await handle(say('tr', 'a'), { ...speechEnv(), TTS_MONTHLY_CHARS: undefined }, null)).status, 503);
     assert.equal(calls.length, 1);
-    // a new day gets a new share, the month still adds up; an old plain-number count is read too
-    const key = 'n:tts:' + new Date().toISOString().slice(0, 7);
-    e3.kv.set(key, { v: JSON.stringify({ m: 8, d: 'xx', n: 8 }) });
+    // a new day gets a new share, the month still adds up
+    const day = new Date().toISOString().slice(0, 10), month = 'tts-month:' + day.slice(0, 7), db = e3.FEEDBACK.db, set = (k, n) => db.prepare('UPDATE daycount SET n = ? WHERE k = ?').run(n, k);
+    set('n:tts:' + day, 0);
     assert.equal((await handle(say('tr', '123'), e3, null)).status, 200);
-    assert.equal(JSON.parse(e3.kv.get(key).v).m, 11);
-    e3.kv.set(key, { v: '298' });
+    assert.equal(db.prepare('SELECT n FROM daycount WHERE k = ?').get(month).n, 11);
+    set('n:tts:' + day, 0); set(month, 298);
     assert.equal((await handle(say('tr', '1234'), e3, null)).status, 503);   // month full
   });
+});
+
+await test('shared limits: no KV write per spoken text, a /48 is one address for passwords, a used-up address takes nothing from the rest', async () => {
+  await withFetch(okTts, async () => {
+    const kv = countingKV(), e = { ...speechEnv('100000'), REPORTS: kv };
+    for (let i = 0; i < 5; i++) assert.equal((await handle(say('tr', 'a'), e, null)).status, 200);
+    assert.deepEqual(kv.puts, []);
+  });
+  const own = { ...env, ADMIN_TOKEN: 'gizli-123', REPORTS: countingKV(), FEEDBACK: fakeD1() };
+  const guess = (net) => handle(new Request('https://w.test/reports', { headers: { Origin: ORIGIN, Authorization: 'Bearer x', 'CF-Connecting-IP': '2001:db8:1:' + net + '::1' } }), own, null);
+  for (let i = 1; i <= 20; i++) assert.equal((await guess(i)).status, 401);
+  assert.equal((await guess(99)).status, 429);
+  assert.equal(own.FEEDBACK.db.prepare('SELECT n FROM daycount').get().n, 20);   // a refused try writes nothing
+  let shared = 0; const kv = countingKV(); kv.get = async (k) => (k.startsWith('n:ai:') ? '100' : null);   // this address has used its day
+  assert.equal((await handle(req('/chat', chatBody), { ...env, REPORTS: kv, GLOBAL_LIMITER: { limit: async () => { shared++; return { success: true }; } } }, fakeClient('x'))).status, 429);
+  assert.equal(shared, 0);
+  let runs = 0; const cf = { ...env, FEEDBACK: fakeD1(), AI: { run: async () => { runs++; return { choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] }; } } };
+  for (let i = 0; i < 12; i++) await handle(req('/chat', { ...chatBody, ai: 'cf' }), cf, fakeClient('x'));
+  assert.equal(runs, 10);
+  const full = { ...env, REPORTS: countingKV(), FEEDBACK: fakeD1() };
+  full.FEEDBACK.db.prepare('INSERT INTO daycount (k, n) VALUES (?, 600)').run('n:kvw:' + new Date().toISOString().slice(0, 10));
+  assert.equal((await handle(req('/review', { id: 'galata', stars: 5 }), full, null)).status, 503);   // visitors' share of the KV writes is used up
+  assert.deepEqual(full.REPORTS.puts, []);
+});
+
+await test('Cloudflare alone gets the big tables only when the talk is about them', async () => {
+  const sizes = []; const cf = { ...env, FEEDBACK: fakeD1(), AI: { run: async (m, p) => { sizes.push(JSON.stringify(p)); return { choices: [{ message: { content: 'ok' }, finish_reason: 'stop' }] }; } } };
+  const ask = (q) => handle(req('/chat', { ai: 'cf', messages: [{ role: 'user', content: q }], context: { lang: 'tr' } }), cf, fakeClient('x'));
+  await ask('Ayasofya saat kaçta açılıyor?'); await ask('Hangi metro hattına binmeliyim, havalimanına nasıl giderim?');
+  assert.equal(sizes.length, 2); assert.ok(sizes[0].length < sizes[1].length * 0.8, sizes.map((x) => x.length).join(' '));
+  assert.ok(!sizes[0].includes('airportLines')); assert.ok(sizes[1].includes('airportLines') && sizes[1].includes('\\"metro\\"'));
+});
+await test('a photo sent by a script loses its position before it is stored', async () => {
+  const kv = countingKV(), app1 = 'Exif\0\0GPS', jpg = '\xFF\xD8\xFF\xE1' + String.fromCharCode(0, app1.length + 2) + app1 + '\xFF\xDA\x00\x02px\xFF\xD9';
+  assert.equal((await handle(req('/review', { id: 'galata', stars: 5, photo: 'data:image/jpeg;base64,' + btoa(jpg) }), { ...env, REPORTS: kv }, null)).status, 200);
+  const kept = atob(JSON.parse([...kv.store].find(([k]) => k.startsWith('v:p:'))[1]).photo.slice(23));
+  assert.ok(!kept.includes('GPS') && kept.endsWith('px\xFF\xD9'));
 });
 await test('speech: bad input, no key, upstream error and wrong site are refused', async () => {
   assert.equal((await handle(say('xx', 'a'), { ...env, GOOGLE_TTS_KEY: 'k' }, null)).status, 404);

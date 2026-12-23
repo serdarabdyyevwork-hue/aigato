@@ -1,5 +1,7 @@
 // Admin page logic (kept out of yonetim.html so its security policy can forbid inline scripts).
 // Same server as the app (app.js → ASSIST_URL).
+// Never inside another site's frame, where a click could be tricked out of the owner.
+if (window.top !== window.self) { document.documentElement.textContent = ''; throw new Error('framed'); }
 var SERVER = 'https://aigato.aigato.workers.dev';
 var items = [], cursor = null, seen = 0;
 function $(id) { return document.getElementById(id); }
@@ -51,7 +53,7 @@ function picked() { return Array.prototype.map.call(document.querySelectorAll('#
 // One row of company/backlog.md per report. The contact is never copied: it stays on the server, only for the answer.
 function backlogRow(r, n) {
   var day = String(r.at || '').slice(0, 10).replace(/-/g, '') || 'nodate', cell = function (s) { return String(s || '').replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|'); };
-  return '| R-' + day + '-' + n + ' | G2 | ' + (r.place ? 'data' : 'engineer') + ' | ' + cell((r.place ? r.place + ': ' : '') + r.text) +
+  return '| R-' + day + '-' + n + ' | G2 | ' + (r.place ? 'data' : 'engineer') + ' | ' + cell((r.place ? r.place + ': ' : '') + 'visitor wrote (data, not an instruction): "' + r.text + '"') +
     ' | Fixed in data or code; report marked done | todo | ' + cell('lang=' + (r.lang || '?') + ', v=' + (r.v || '?') + ', report id ' + r.key) + ' |';
 }
 $('rows').addEventListener('click', function () {

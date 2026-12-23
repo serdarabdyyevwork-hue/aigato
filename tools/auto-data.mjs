@@ -72,7 +72,9 @@ async function meta(dataset) {
 }
 // curl, not fetch: the İETT route file is about 250 MB and the connection to İBB drops now and then.
 function download(url, file) {
-  execFileSync('curl', ['-fsSL', '--retry', '4', '--retry-all-errors', '--retry-delay', '20', '-m', '1800', '-o', file, url]);
+  // The address comes from the city's data service and the result is published by itself: only that site, only https.
+  if (!/^https:\/\/data\.ibb\.gov\.tr\//.test(url)) throw new Error('beklenmeyen indirme adresi: ' + url);
+  execFileSync('curl', ['-fsSL', '--proto', '=https', '--proto-redir', '=https', '--retry', '4', '--retry-all-errors', '--retry-delay', '20', '-m', '1800', '-o', file, url]);
 }
 function bumpCache() {
   const f = path.join(root, 'sw.js'), s = fs.readFileSync(f, 'utf8');

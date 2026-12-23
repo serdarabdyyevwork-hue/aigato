@@ -108,7 +108,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => keys.filter((k) => k !== CACHE && k !== MAP_CACHE && k !== VOICE_CACHE && k !== PUSH_CACHE))
+      .then((keys) => keys.filter((k) => /^rota-/.test(k) && k !== CACHE && k !== MAP_CACHE && k !== VOICE_CACHE && k !== PUSH_CACHE))
       .then((old) => carryHeavy(old).catch(() => {}).then(() => Promise.all(old.map((k) => caches.delete(k)))))
       .then(() => self.clients.claim())
       // Not awaited: the big files must not hold up the app. Fetch events below keep the worker alive for them.

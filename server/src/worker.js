@@ -55,6 +55,7 @@ export async function handle(request, env, client) {
   };
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   const path = new URL(request.url).pathname;
+  if (Number(request.headers.get('Content-Length')) > REV_BODY) return json({ error: 'too_big' }, 413, cors);   // before the body is read into memory
   // Storage that does not answer is "busy": an exception would reach the phone without CORS headers, as "no internet".
   try { return await serve(request, env, client, path, cors); }
   catch (err) { console.log(JSON.stringify({ path, error: errKind(err) })); return json({ error: 'busy' }, 503, cors); }
@@ -105,9 +106,12 @@ async function serve(request, env, client, path, cors) {
     catch (err) { console.log(JSON.stringify({ path, error: errKind(err) })); return json({ error: err instanceof LLMError && err.status === 429 ? 'busy' : 'upstream' }, err instanceof LLMError && err.status === 429 ? 429 : 502, cors); }
   }
   if (env.DEVICE_LIMITER && !(await env.DEVICE_LIMITER.limit({ key: path + ':' + device })).success) return json({ error: 'limit' }, 429, cors);
-  if (env.GLOBAL_LIMITER && !(await env.GLOBAL_LIMITER.limit({ key: 'all' })).success) return json({ error: 'busy' }, 429, cors);
   // Gemini's free tier is ~1000 answers a day for the whole app: one address may use at most 100 of them.
   if (!(await paidToday(env, request, 'ai', 100))) return json({ error: 'day' }, 429, cors);
+  // Where only Cloudflare answers, its free day is much smaller than Gemini's: 10 answers for one address.
+  if (((body && body.ai === 'cf') || (env.GEMINI_PAID !== '1' && NO_FREE.has((request.cf && request.cf.country) || ''))) && !(await ownShare(env, request, 'cfa', 10))) return json({ error: 'day' }, 429, cors);
+  // Last, so an address that has used its day takes nothing from the minute everybody shares.
+  if (env.GLOBAL_LIMITER && !(await env.GLOBAL_LIMITER.limit({ key: 'all' })).success) return json({ error: 'busy' }, 429, cors);
 
   try {
     const out = path === '/chat' ? await chat(body, env, client) : await translate(body, env, client);
@@ -142,6 +146,7 @@ async function pushSub(request, env, path, cors) {
   try {
     // Turning off is never limited: a visitor who wants no more pushes must always be able to stop them.
     if (path === '/push/unsub') await env.REPORTS.delete(key);
+    else if (!(await kvLeft(env, 2))) return json({ error: 'busy' }, 503, cors);
     else if (!(await perDay(env, request, 'push', 5))) return json({ error: 'limit' }, 429, cors);   // junk addresses would crowd out real ones (see pushDaily)
     else await env.REPORTS.put(key, '', { metadata: { e: endpoint } });   // the address rides in the metadata: one list reads them all
   } catch (e) { return json({ error: 'busy' }, 503, cors); }
@@ -258,8 +263,7 @@ async function reports(request, env, path, cors) {
     if (contact.length > CONTACT_MAX) return json({ error: 'bad_contact' }, 400, cors);
     let day; try { day = await dayKey(env, request, 'rep'); } catch (e) { return json({ error: 'limit' }, 429, cors); }   // no IP_HASH_SECRET: fail closed
     try {
-      const sent = await env.FEEDBACK.prepare('INSERT INTO daycount (k, n) VALUES (?, 1) ON CONFLICT (k) DO UPDATE SET n = n + 1 RETURNING n').bind(day).first('n');
-      if (!(sent <= REPORT_DAY)) return json({ error: 'limit' }, 429, cors);
+      if (!(await take(env, day, 1, REPORT_DAY))) return json({ error: 'limit' }, 429, cors);
       // The phone sends a report again when the answer got lost on the way: the same time and text are stored once.
       await env.FEEDBACK.prepare('INSERT INTO reports (got, at, lang, place, v, text, contact) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE NOT EXISTS (SELECT 1 FROM reports WHERE at = ?2 AND text = ?6)').bind(
         Date.now(),
@@ -359,7 +363,7 @@ async function licenses(request, env, path, cors) {
     if (!l) {
       let tried = 0; try { tried = Number(await env.REPORTS.get(failKey)) || 0; } catch (e) { /* cannot count now */ }
       if (tried >= 30) return json({ error: 'limit' }, 429, cors);
-      try { await env.REPORTS.put(failKey, String(tried + 1), { expirationTtl: 2 * 24 * 3600 }); } catch (e) { /* write limit reached */ }
+      if (await kvLeft(env)) try { await env.REPORTS.put(failKey, String(tried + 1), { expirationTtl: 2 * 24 * 3600 }); } catch (e) { /* write limit reached */ }
       return json({ exp: 0, ok: false }, 200, cors);   // 200: a 404 would look like an older server without this route
     }
     if (l.exp && l.exp <= Date.now()) return json({ exp: l.exp, ok: false }, 200, cors);
@@ -405,6 +409,12 @@ async function licenses(request, env, path, cors) {
 // with a review; only a daily count per hashed address ("n:rev:", gone after 2 days) to stop spam.
 const REV_BODY = 64000, REV_PHOTO = 60000, REV_DAY = 10, REV_TEXT = 280, REV_KEEP = 12, REV_WAIT = 30 * 24 * 3600, REV_ID = /^[a-z0-9-]{1,40}$/;
 const JPEG = /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/;   // "/9j/" is the JPEG start bytes FF D8 FF
+// A script can send a photo with its position still in it: EXIF/XMP (APP1), IPTC (APP13) and comments are cut out.
+function bareJpeg(url) {
+  const b = atob(url.slice(23)), c = (n) => b.charCodeAt(n); let out = b.slice(0, 2), i = 2;
+  while (i + 4 <= b.length && c(i) === 0xFF && c(i + 1) !== 0xDA) { const end = i + 2 + c(i + 2) * 256 + c(i + 3); if (![0xE1, 0xED, 0xFE].includes(c(i + 1))) out += b.slice(i, end); i = end; }
+  return url.slice(0, 23) + btoa(out + b.slice(i));
+}
 async function visitorReviews(request, env, path, cors) {
   if (!env.REPORTS) return json({ error: 'no_store' }, 503, cors);
   const admin = path === '/reviews/pending' || path === '/reviews/photo' || path === '/reviews/approve' || path === '/reviews/delete';
@@ -428,8 +438,9 @@ async function visitorReviews(request, env, path, cors) {
     if (!id || !stars || text.length > REV_TEXT) return json({ error: 'bad_review' }, 400, cors);
     if (photo && photo.length > REV_PHOTO) return json({ error: 'too_big' }, 413, cors);
     if (photo && !JPEG.test(photo)) return json({ error: 'bad_photo' }, 400, cors);
+    if (!(await kvLeft(env, 2))) return json({ error: 'busy' }, 503, cors);
     if (!(await perDay(env, request, 'rev', REV_DAY))) return json({ error: 'limit' }, 429, cors);
-    const item = { id, name: typeof b.name === 'string' ? b.name.trim().slice(0, 80) : '', stars, text, photo, lang: APP_LANGS.includes(b.lang) ? b.lang : 'tr', here: b.here === true, at: new Date().toISOString() };   // here: the phone says it was within 300 m
+    const item = { id, name: typeof b.name === 'string' ? b.name.trim().slice(0, 80) : '', stars, text, photo: photo && bareJpeg(photo), lang: APP_LANGS.includes(b.lang) ? b.lang : 'tr', here: b.here === true, at: new Date().toISOString() };   // here: the phone says it was within 300 m
     await env.REPORTS.put('v:p:' + String(9999999999999 - Date.now()).padStart(13, '0') + ':' + Math.random().toString(36).slice(2, 8), JSON.stringify(item), { expirationTtl: REV_WAIT });
     return json({ ok: true }, 200, cors);
   }
@@ -472,17 +483,28 @@ async function visitorReviews(request, env, path, cors) {
 // Limits count per address Cloudflare saw: X-Device is chosen by the phone, so a new one each time would never be limited.
 // The device id is only used where there is no address (local tests).
 const paidBy = new WeakMap();   // request -> its checked licence code
-function clientOf(request) {
+function clientOf(request, groups = 4) {
   if (paidBy.has(request)) return 'lic-' + paidBy.get(request);
   const ip = request.headers.get('CF-Connecting-IP');
-  return ip ? 'ip-' + (ip.includes(':') ? v6net(ip) : ip) : 'd-' + (String(request.headers.get('X-Device') || '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 64) || 'unknown');
+  return ip ? 'ip-' + (ip.includes(':') ? v6net(ip, groups) : ip) : 'd-' + (String(request.headers.get('X-Device') || '').replace(/[^a-zA-Z0-9-]/g, '').slice(0, 64) || 'unknown');
 }
 // One home or phone line gets a whole IPv6 /64 and can send each request from a new address in it, so IPv6 is
 // counted per /64 (the first four groups, written out in full).
-export function v6net(ip) {
+export function v6net(ip, groups = 4) {
   const [head, tail = ''] = ip.split('::'), a = head ? head.split(':') : [], b = tail ? tail.split(':') : [];
   const all = ip.includes('::') ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b] : a;
-  return all.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(':') + '::/64';
+  return all.slice(0, groups).map((g) => (parseInt(g, 16) || 0).toString(16)).join(':') + '::/' + groups * 16;
+}
+// Takes `by` from an allowance kept in D1 (daycount), in one step: true when it still fitted. A refused try writes nothing,
+// so refused calls cannot use up D1's own daily writes. Keys: "n:<three letters>:<date>", see tidyReports.
+const take = async (env, key, by, max) => (await env.FEEDBACK.prepare('INSERT INTO daycount (k, n) SELECT ?1, ?2 WHERE ?2 <= ?3 ON CONFLICT (k) DO UPDATE SET n = n + ?2 WHERE n + ?2 <= ?3 RETURNING n').bind(key, by, max).first('n')) !== null;
+// An exact daily allowance per address. If D1 cannot count, the call goes ahead (see paidToday).
+async function ownShare(env, request, kind, max) { try { return await take(env, await dayKey(env, request, kind), 1, max); } catch (e) { return true; } }
+// KV writes that visitors cause: at most 600 a day together, kept answers stop at 400. The free plan has 1000 a day for
+// everything, so licences, the owner and the morning tip always have some left.
+async function kvLeft(env, writes = 1, max = 600) {
+  if (!env.FEEDBACK) return true;
+  try { return await take(env, 'n:kvw:' + new Date().toISOString().slice(0, 10), writes, max); } catch (e) { return true; }
 }
 // A daily allowance per address for calls that spend a shared free quota (Gemini, openrouteservice). Counted only
 // when the call is really made (a kept answer costs nothing). If KV cannot count (its own daily limit is used up),
@@ -494,13 +516,14 @@ async function paidToday(env, request, kind, max) {
   try {
     const key = await dayKey(env, request, kind), sent = Number(await env.REPORTS.get(key)) || 0;
     if (sent >= max) return false;
-    if (Math.random() < 0.1) await env.REPORTS.put(key, String(sent + 10), { expirationTtl: 2 * 24 * 3600 });
+    if (Math.random() < 0.1 && (await kvLeft(env))) await env.REPORTS.put(key, String(sent + 10), { expirationTtl: 2 * 24 * 3600 });
   } catch (e) { /* KV cannot count now */ }
   return true;
 }
 // The address in a daily key is an HMAC with the secret IP_HASH_SECRET: a plain hash of an IPv4 address can be undone
 // by trying all 2^32 of them. Without the secret it throws, so nothing about the address is ever written.
-const dayKey = async (env, request, kind) => 'n:' + kind + ':' + new Date().toISOString().slice(0, 10) + ':' + (await ipHash(env, clientOf(request)));
+// What must not be tried or sent in bulk is counted per IPv6 /48: anybody can get one, and it holds 65,536 /64 networks.
+const dayKey = async (env, request, kind) => 'n:' + kind + ':' + new Date().toISOString().slice(0, 10) + ':' + (await ipHash(env, clientOf(request, /^(adm|lic|rep|rev|push)$/.test(kind) ? 3 : 4)));
 async function ipHash(env, text) {
   const secret = String(env.IP_HASH_SECRET || '').trim();
   if (!secret) throw new Error('no IP_HASH_SECRET');
@@ -511,16 +534,16 @@ async function ipHash(env, text) {
 // be counted the request is refused, so storage trouble never means unlimited guesses. After 20 the address is refused
 // before any compare; a right password takes its try back. Counted in D1: KV allows 1000 writes a day for everything (a
 // busy day would lock the owner out) and one write a second per key (the page asks for several lists at once).
-// ADMIN_LIMITER (a rate-limit binding) also caps tries for the whole app. Both sides are hashed first, so the compare
+// ADMIN_LIMITER counts per address too: one count for everybody would let a stranger lock the owner out. Both sides are hashed first, so the compare
 // takes the same time whatever the length of the guess.
 async function notAdmin(request, env, cors) {
-  if (env.ADMIN_LIMITER && !(await env.ADMIN_LIMITER.limit({ key: 'admin' })).success) return json({ error: 'limit' }, 429, cors);
-  let key, tried;
+  if (env.ADMIN_LIMITER && !(await env.ADMIN_LIMITER.limit({ key: 'admin:' + clientOf(request, 3) })).success) return json({ error: 'limit' }, 429, cors);
+  let key, ok;
   try {
     key = await dayKey(env, request, 'adm');   // three letters like 'rep': tidyReports finds the date at a fixed place
-    tried = await env.FEEDBACK.prepare('INSERT INTO daycount (k, n) VALUES (?, 1) ON CONFLICT (k) DO UPDATE SET n = n + 1 RETURNING n').bind(key).first('n');
+    ok = await take(env, key, 1, 20);
   } catch (e) { return json({ error: 'busy' }, 503, cors); }
-  if (!(tried <= 20)) return json({ error: 'limit' }, 429, cors);
+  if (!ok) return json({ error: 'limit' }, 429, cors);
   const auth = request.headers.get('Authorization') || '';
   if (!(env.ADMIN_TOKEN && sameText(await sha(auth), await sha('Bearer ' + String(env.ADMIN_TOKEN).trim())))) return json({ error: 'auth' }, 401, cors);
   try { await env.FEEDBACK.prepare('UPDATE daycount SET n = n - 1 WHERE k = ?').bind(key).run(); } catch (e) { /* the try stays counted: safe side */ }
@@ -553,7 +576,7 @@ async function cachedCall(cacheKey, keep, request, env, cors, make) {
   // At most 60 new kept answers a day per address: any trip inside Istanbul may ask to be kept, so without a cap
   // one script could spend the day's KV writes. Past it the answer is still given, just not kept.
   // Counted like paidToday (1 write in 10), so a kept answer costs about 1.1 KV writes, not 2.
-  if (store && (await paidToday(env, request, 'keep', 60))) { try { await store.put('c:' + cacheKey, out.bytes, { expirationTtl: CACHE_TTL, metadata: { type: out.type } }); } catch (e) { /* daily write limit reached: just answer */ } }
+  if (store && (await paidToday(env, request, 'keep', 60)) && (await kvLeft(env, 1, 400))) { try { await store.put('c:' + cacheKey, out.bytes, { expirationTtl: CACHE_TTL, metadata: { type: out.type } }); } catch (e) { /* daily write limit reached: just answer */ } }
   return new Response(out.bytes, { status: 200, headers: { 'Content-Type': out.type, ...cors } });
 }
 async function sha(text) {
@@ -574,23 +597,14 @@ export const TTS_VOICES = {
   uk: ['uk-UA', 'uk-UA-Wavenet-B'], zh: ['cmn-CN', 'cmn-CN-Wavenet-A'], ja: ['ja-JP', 'ja-JP-Wavenet-A'], ko: ['ko-KR', 'ko-KR-Wavenet-A']
 };
 // Money guard: Google has no daily limit of its own and charges automatically above the free monthly characters.
-// Characters are counted BEFORE each call, in KV; without the counter nothing is sent. KV counts a little late when
-// many requests come at once, so the cap (TTS_MONTHLY_CHARS) is set well below Google's free amount.
+// Characters are counted BEFORE each call, in D1; without the counter nothing is sent. The cap (TTS_MONTHLY_CHARS) is set
+// well below Google's free amount.
 // One day may use at most a 30th of the month, so a script cannot spend the whole month in a few hours.
-// Both counts live in one key, so a call still costs one KV write.
+// Not in KV: with one write per text, a script asking for one letter 40 times a minute used up its 1000 writes a day.
 async function underCap(env, chars) {
-  const cap = Number(env.TTS_MONTHLY_CHARS);
-  if (!env.REPORTS || !(cap > 0)) return false;
-  const now = new Date().toISOString(), day = now.slice(8, 10);
-  const key = 'n:tts:' + now.slice(0, 7);
-  try {
-    const v = JSON.parse((await env.REPORTS.get(key)) || '0');
-    const used = typeof v === 'number' ? v : Number(v.m) || 0;   // a plain number: written before the daily share
-    const today = v && v.d === day ? Number(v.n) || 0 : 0;
-    if (used + chars > cap || today + chars > Math.ceil(cap / 30)) return false;
-    await env.REPORTS.put(key, JSON.stringify({ m: used + chars, d: day, n: today + chars }), { expirationTtl: 62 * 24 * 3600 });
-    return true;
-  } catch (e) { return false; }
+  const cap = Number(env.TTS_MONTHLY_CHARS), now = new Date().toISOString();
+  if (!env.FEEDBACK || !(cap > 0)) return false;
+  try { return (await take(env, 'n:tts:' + now.slice(0, 10), chars, Math.ceil(cap / 30))) && (await take(env, 'tts-month:' + now.slice(0, 7), chars, cap)); } catch (e) { return false; }
 }
 async function tts(body, request, env, cors) {
   if (body.cat === true) return json({ error: 'gone' }, 503, cors);   // asked only by apps older than rota-v127: 503 makes them use the phone's voice
@@ -605,7 +619,7 @@ async function tts(body, request, env, cors) {
   return cachedCall('tts/' + l + '/' + (await sha(text)), body.keep === true, request, env, cors, async () => {
     if (!paid) return paid === null ? { status: 503, body: { error: 'busy' } } : { status: 402, body: { error: 'license' } };   // not kept yet: needs a code
     const [code, name] = TTS_VOICES[l];
-    if (!(await underCap(env, text.length))) return { status: 503, body: { error: 'cap' } };
+    if (!(await ownShare(env, request, 'spk', 500)) || !(await underCap(env, text.length))) return { status: 503, body: { error: 'cap' } };
     const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': env.GOOGLE_TTS_KEY },
@@ -773,8 +787,8 @@ async function story(body, env, client, device, request) {
   const p = data && (JSON.parse(data).places || []).find((x) => x.id === id);
   if (!p) return { status: 404, body: { error: 'no_place' } };
   if (env.GET_LIMITER && !(await env.GET_LIMITER.limit({ key: 'story:' + device })).success) return { status: 429, body: { error: 'limit' } };
-  if (env.GLOBAL_LIMITER && !(await env.GLOBAL_LIMITER.limit({ key: 'all' })).success) return { status: 429, body: { error: 'busy' } };
   if (request && !(await paidToday(env, request, 'story', 30))) return { status: 429, body: { error: 'limit' } };
+  if (env.GLOBAL_LIMITER && !(await env.GLOBAL_LIMITER.limit({ key: 'all' })).success) return { status: 429, body: { error: 'busy' } };
   const res = await callClaude(client, env.MODEL, {
     max_tokens: 700, output_config: { effort: 'low' }, system: STORY_RULES,
     messages: [{ role: 'user', content: 'Language: ' + (LANG_NAMES[l] || 'Turkish') + '. Place: ' + JSON.stringify({ name: p.name, district: p.district, kind: p.cat, note: p.note }) }]
@@ -786,7 +800,7 @@ async function story(body, env, client, device, request) {
   const out = { bits };
   // The story is paid for already: give it even when KV cannot keep it (its daily write limit is used up).
   // Made again after 90 days, so a corrected note reaches it.
-  if (env.REPORTS) { try { await env.REPORTS.put(key, JSON.stringify(out), { expirationTtl: 90 * 24 * 3600 }); } catch (e) { /* kept next time */ } }
+  if (env.REPORTS && (await kvLeft(env))) { try { await env.REPORTS.put(key, JSON.stringify(out), { expirationTtl: 90 * 24 * 3600 }); } catch (e) { /* kept next time */ } }
   return { body: out };
 }
 
@@ -805,7 +819,7 @@ async function chat(body, env, client) {
     output_config: { effort: 'low' },
     system: [
       // Stable part first and cached: rules + the app's own data (same bytes for every user in this language).
-      { type: 'text', text: CHAT_RULES + (guide ? '\n\n' + GUIDE_RULES : '') + '\n\nAPP DATA (JSON):\n' + data.text, cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: CHAT_RULES + (guide ? '\n\n' + GUIDE_RULES : '') + '\n\nAPP DATA (JSON):\n' + (client.small ? fewTables(data.text, messages) : data.text), cache_control: { type: 'ephemeral' } },
       // Changing part after the cache breakpoint.
       { type: 'text', text: contextText(ctx) + (breed ? '\n\nYour character: you are ' + breed + '. This changes only the manner of speaking. Facts, safety, length and every rule above stay the same. If the traveller seems hurt, lost or in danger, drop the character and be plain and helpful.' : '') + (details.length ? '\n\nDETAILS (JSON) of the places and markets that matter in this talk:\n' + JSON.stringify(details) : '') }
     ],
@@ -903,6 +917,18 @@ async function chatData(env, lang) {
     d[k] = cols.join('|') + '\n' + d[k].map((x) => cols.map((c) => x[c] ?? '').join('|')).join('\n');
   }
   return (slimCache[lang] = { src: text, text: JSON.stringify(d), full });
+}
+// Workers AI's free day holds about 28 full questions for the whole app. Where only Cloudflare answers, the big tables go
+// along when the talk is about them: a third less for most questions.
+const TABLE_WORDS = {
+  metro: /metro|tram|marmaray|rail|train|bahn|zug|tren|hatt?i|subway|метро|трамва|поезд|مترو|ترام|قطار/,
+  airportLines: /airport|havaliman|havaalan|havaist|havabus|flughafen|aeropor|aeropuer|аэропорт|مطار|sabiha/,
+  routes: /rota|route|routen|itin|tour|plan|gezi|gun|day|tag|jour|dia|маршрут|день|дня|план|يوم|مسار|خطة/
+};
+function fewTables(text, messages) {
+  const talk = fold(messages.map((m) => m.content).join(' ')), d = JSON.parse(text);
+  for (const [k, re] of Object.entries(TABLE_WORDS)) if (!re.test(talk)) delete d[k];
+  return JSON.stringify(d);
 }
 const fold = (t) => String(t).toLocaleLowerCase('tr').replace(/[ıİ]/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export function relevant(data, messages, ctx) {

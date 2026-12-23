@@ -722,9 +722,9 @@ function money(n) { return num(Math.round(n)) + ' TL'; }
 function fmtDate(iso) { var p = iso.split('-'); return lang === 'en' ? iso : p[2] + '.' + p[1] + '.' + p[0]; }
 // Goals outside the app's own list (a quarter, a hospital, a restaurant ...) live only while the app is open.
 var EXTRA = {};
-function extraPlace(h) {
+function extraPlace(h, mine) {      // mine: the visitor's own spot ("I am here" as hotel), see isPublic
   var id = 'x-' + Math.round(h.lng * 1e4) + '-' + Math.round(h.lat * 1e4);
-  EXTRA[id] = { id: id, extra: true, cat: 'semt', district: onIsland({ lat: h.lat, lng: h.lng }) ? 'Adalar' : '', lng: h.lng, lat: h.lat, name: { tr: h.name, en: h.name }, note: { tr: '', en: '' }, fees: [] };
+  EXTRA[id] = { id: id, extra: true, mine: !!mine, cat: 'semt', district: onIsland({ lat: h.lat, lng: h.lng }) ? 'Adalar' : '', lng: h.lng, lat: h.lat, name: { tr: h.name, en: h.name }, note: { tr: '', en: '' }, fees: [] };
   return id;
 }
 // A place to visit: everything except ordinary hotels. Historic ones (Pera Palas, Çırağan…) carry heritage: true.
@@ -1714,7 +1714,7 @@ var ORS_CREDIT = '© <a href="https://openrouteservice.org" target="_blank" rel=
 var routeTurn = 0, streetNoted = false, streetDown = 0, streetWait = {}, STREETS = {};
 try { STREETS = JSON.parse(localStorage.getItem('rota-streets') || '{}') || {}; } catch (e) { STREETS = {}; }
 function streetKey(m, a, b) { return m + '|' + a.lng.toFixed(4) + ',' + a.lat.toFixed(4) + '|' + b.lng.toFixed(4) + ',' + b.lat.toFixed(4); }
-function isPublic(p) { return !!(p && (p.id || p.station)) && !(isHotel(p) && !prefs.hotel.id); }   // a hotel saved with "I am here" is the visitor's own position
+function isPublic(p) { return !!(p && (p.id || p.station)) && !p.mine && !(isHotel(p) && !prefs.hotel.id); }   // a hotel saved with "I am here" is the visitor's own position
 function isMine(p) { return !!myPos && p.lat === myPos.lat && p.lng === myPos.lng; }
 function knownStreet(m, a, b) { return STREETS[streetKey(m, a, b)] || (m === 'foot' && walkMemo[walkKey(a, b)]) || null; }
 // Walks from the streets in our own map file (walk.js): nothing leaves the phone.
@@ -2670,7 +2670,7 @@ function chosenWay(a, b) {
   return taxi || walk || opts[0];
 }
 // ---------- My hotel: kept only on this phone; the way back to it puts comfort first ----------
-function hotelId() { var h = prefs.hotel; return h && h.lat ? (h.id && place(h.id) ? h.id : extraPlace(h)) : null; }
+function hotelId() { var h = prefs.hotel; return h && h.lat ? (h.id && place(h.id) ? h.id : extraPlace(h, true)) : null; }
 function isHotel(b) { var h = prefs.hotel; return !!(h && b && Math.abs(b.lat - h.lat) < 1e-4 && Math.abs(b.lng - h.lng) < 1e-4); }
 // Few changes, little walking, and at night (22–06 İstanbul time) a taxi rather than a long walk on dark streets.
 function comfortWay(opts) {
@@ -3587,7 +3587,7 @@ function renderMemories() {
 }
 function reviewHtml(id) {
   var r = window.RotaCat && RotaCat.review(id); if (!r) return '';
-  return '<div class="vitem" style="padding-top:0">' + (r.photo ? '<img src="' + r.photo + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px">' : '') + (r.stars ? '<span aria-label="' + r.stars + '/5" style="color:#E0A100;font-size:18px">' + '★★★★★'.slice(0, r.stars) + '<span style="opacity:.3">' + '★★★★★'.slice(r.stars) + '</span></span>' : '') + (r.text ? '<p>' + esc(r.text) + '</p>' : '') + '</div>';
+  return '<div class="vitem" style="padding-top:0">' + (r.photo ? '<img src="' + esc(r.photo) + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px">' : '') + (r.stars ? '<span aria-label="' + (+r.stars) + '/5" style="color:#E0A100;font-size:18px">' + '★★★★★'.slice(0, r.stars) + '<span style="opacity:.3">' + '★★★★★'.slice(r.stars) + '</span></span>' : '') + (r.text ? '<p>' + esc(r.text) + '</p>' : '') + '</div>';
 }
 function onMemClick(e) {
   var b = e.target.closest('button'); if (!b) return;

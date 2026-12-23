@@ -25,6 +25,6 @@ if ($LASTEXITCODE) {
 }
 if ($failed) {
   $t = 'Otomatik İBB veri güncellemesi durdu'
-  if (-not (gh issue list --state open --search "$t in:title" --json number -q '.[0].number')) { gh issue create --title $t --body-file $log }
+  if (-not (gh issue list --state open --author "@me" --search "$t in:title" --json number -q '.[0].number')) { gh issue create --title $t --body-file $log }
   exit 1
 }

@@ -38,4 +38,4 @@ createServer((req, res) => {
     if (req.method === 'HEAD') { res.end(); return; }
     createReadStream(file).pipe(res);
   });
-}).listen(PORT, () => console.log(`Aigato: http://localhost:${PORT}`));
+}).listen(PORT, '127.0.0.1', () => console.log(`Aigato: http://localhost:${PORT}`));

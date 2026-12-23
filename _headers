@@ -1,0 +1,5 @@
+# Cloudflare Pages only (GitHub Pages cannot send headers): no page inside another site's frame.
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

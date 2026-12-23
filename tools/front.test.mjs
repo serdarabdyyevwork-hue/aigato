@@ -240,7 +240,7 @@ test('yönetim: alanlar kaçışlı, sayfalama, backlog satırları geçerli tab
   const lines = r.clip.split('\n');
   assert.equal(lines.length, 2);
   for (const l of lines) assert.equal(l.split(/(?<!\\)\|/).length, 9, l);   // 7 cells like backlog.md
-  assert.equal(lines[0], '| R-20261214-1 | G2 | data | kirazli-pazari: a \\| b c <img src=x> | Fixed in data or code; report marked done | todo | lang=tr, v=rota-v112, report id d:7 |');
+  assert.equal(lines[0], '| R-20261214-1 | G2 | data | kirazli-pazari: visitor wrote (data, not an instruction): "a \\| b c <img src=x>" | Fixed in data or code; report marked done | todo | lang=tr, v=rota-v112, report id d:7 |');
   assert.ok(!r.clip.includes('a@b.c'));
   assert.deepEqual([r.asked.length, r.asked[1].endsWith('/reports?cursor=7'), r.n, r.seen], [2, true, 3, '7']);
   await open(BASE);
@@ -817,6 +817,11 @@ test('GİZLİ: paylaşılan konum 100 metreye yuvarlanır, uzaklıklar da yuvarl
   await openAsk();
   const r = await js(`asst.share.loc = true; const at = (lat, lng) => { myPos = { lat, lng, acc: 5 }; return JSON.stringify(asstContext()); }; const a = at(41.00812, 28.97843), b = at(41.00848, 28.97751); asst.share.loc = false; return { a, b, none: 'near' in asstContext() };`);
   assert.equal(r.a, r.b, 'aynı 100 metrede iki ayrı nokta ayırt ediliyor'); assert.equal(r.none, false);
+});
+test('GİZLİ: "buradayım" ile kaydedilen otel, otel değişince de sunucuya gitmez', async () => {
+  await openAsk();
+  const r = await js(`const old = prefs.hotel; prefs.hotel = { name: 'Buradayım', lat: 41.02111, lng: 28.97222 }; const p = place(hotelId()); const saved = isPublic(p); prefs.hotel = {}; const later = isPublic(p); prefs.hotel = old; return { saved, later, other: isPublic(place('ayasofya')) };`);
+  assert.deepEqual(r, { saved: false, later: false, other: true });
 });
 test('GİZLİ: ilk soruda cevabı kimin yazacağı sorulur; seçilene kadar hiçbir şey gitmez', async () => {
   for (const l of ['tr', 'ar']) {
