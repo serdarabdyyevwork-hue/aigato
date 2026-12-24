@@ -241,7 +241,8 @@ ok('language picker name contains its visible code, QR alt in page language');
 const siteRoot = path.join(dir, '..', '..');
 const sitemap = fs.readFileSync(path.join(siteRoot, 'sitemap.xml'), 'utf8');
 for (const l of LANGS) assert.ok(sitemap.includes(`<loc>${BASE}tanitim/${pageFile(l)}</loc>`), 'sitemap has no tanitim/' + pageFile(l));
-ok('sitemap.xml lists all 7 tanitim pages');
+assert.ok(sitemap.includes(`<loc>${BASE}sss.html</loc>`), 'sitemap has no sss.html');
+ok('sitemap.xml lists all 7 tanitim pages and the FAQ page');
 for (const l of LANGS) {
   const idx = fs.readFileSync(path.join(siteRoot, 'yer', l === 'tr' ? 'index.html' : `index.${l}.html`), 'utf8');
   assert.ok(idx.includes(`href="../tanitim/${pageFile(l)}"`), l + ': yer index has no link to its showcase page');

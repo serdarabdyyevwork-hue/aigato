@@ -274,6 +274,7 @@ for (const l of INDEX_LANGS) write(indexFile(l), indexPage(l), INDEX_ALTS);
 for (const h of hubs) for (const l of HUB_LANGS) write(h.file(l), hubPage(h, l), altsFor(HUB_LANGS, h.file));
 for (const r of routes) for (const l of ROUTE_LANGS) write(routeFile(r, l), routePage(r, l), altsFor(ROUTE_LANGS, (x) => routeFile(r, x)));
 for (const l of SHOW_LANGS) entries.push([BASE + 'tanitim/' + pageFile(l), altsFor(SHOW_LANGS, pageFile), 'tanitim/']);
+entries.push([BASE + 'sss.html', null]);
 
 const day = (data.updated || new Date().toISOString()).slice(0, 10);
 const xd = (alts) => (alts.find((a) => a[0] === 'en') || alts[0])[1];

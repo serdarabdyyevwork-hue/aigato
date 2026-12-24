@@ -1087,14 +1087,15 @@ test('SSS sayfası: Ayarlar\'dan açılır, düğme adları uygulamayla aynı', 
 });
 test('gizlilik sayfası: 7 dilde aynı bölümler, uygulamadaki adlarla; seçilen dil tek başına', async () => {
   await open(BASE);
-  const langs = ['tr', 'en', 'ru', 'de', 'ar', 'fr', 'es'], names = {};
+  const langs = ['tr', 'en', 'ru', 'de', 'ar', 'fr', 'es'], names = {}, answer = { tr: 'cevap', en: 'answer', ru: 'ответ', de: 'antwort', ar: 'الرد', fr: 'réponse', es: 'respuesta' };
   for (const l of langs) { await js(`setLang("${l}")`); await until(`document.documentElement.lang === "${l}" && document.getElementById("t-report-h").textContent === t("reportH")`); names[l] = await js('return ["reportH", "reportKvkk", "asstTitle", "tabAyarlar", "catMic"].map((k) => t(k))'); }
   await js('setLang("tr")');
   await openStatic(BASE + 'gizlilik.html');
   for (const l of langs) {
-    const s = await js(`const e = document.getElementById('${l}'); return { h: e.querySelectorAll('h2').length, li: e.querySelectorAll('li').length, text: e.textContent }`);
+    const s = await js(`const e = document.getElementById('${l}'); return { h: e.querySelectorAll('h2').length, li: e.querySelectorAll('li').length, text: e.textContent, apply: [...e.querySelectorAll('p')].map((p) => p.textContent).find((x) => x.includes(${JSON.stringify(names[l][1])})) }`);
     assert.equal(s.h, 9, l); assert.equal(s.li, 34, l);
     for (const n of names[l]) assert.ok(s.text.toLowerCase().includes(n.toLowerCase()), l + ': ' + n);
+    assert.ok(s.apply.includes('30') && s.apply.toLowerCase().includes(answer[l]), l + ': ' + s.apply);   // how to apply: an answer within 30 days
     for (const n of ['Google', 'Cloudflare', 'GitHub', 'HeiGIT', 'Wikimedia', 'jsDelivr', '112', 'KVKK']) assert.ok(s.text.includes(n), l + ': ' + n);
   }
   await openStatic(BASE + 'gizlilik.html?x#ar');
@@ -1425,10 +1426,10 @@ test('KAYIP YOK: depolama doluysa bildirim yine gider; meşgulken yazılan soru 
   assert.equal(r.busy, 'Hangi müzeler açık?'); assert.equal(r.soon, 'Hangi müzeler açık?'); assert.equal(r.sentQ, '');
 });
 test('YENİDEN DENE: metro verisi bir kez gelmezse sonra gelir; hiç bitmeyen cevap asistanı kilitlemez', async () => {
-  await open(BASE + '?lang=tr#ulasim');
+  await open(BASE + '?lang=tr#ulasim'); await until('RAIL');   // the page's own first load is over: it would answer for the second try
   const r = await js(`const f = window.fetch, T = window.setTimeout; let n = 0; window.setTimeout = (fn, ms, ...a) => T(fn, ms >= 15000 ? 60 : ms, ...a);
     window.fetch = (u, o) => String(u).endsWith('rail.json') ? (n++ ? f(u, o) : Promise.reject(new Error('net'))) : String(u).endsWith('/chat') ? Promise.resolve(new Response(new ReadableStream({ start(c) { o.signal.addEventListener('abort', () => c.error(new Error('abort'))); } }))) : f(u, o);
-    RAIL = railIdx = railWait = null; await loadRail(); await new Promise((k) => T(k, 900)); const rail = !!RAIL;
+    RAIL = railIdx = railWait = null; await loadRail(); for (let i = 0; i < 60 && !RAIL; i++) await new Promise((k) => T(k, 100)); const rail = !!RAIL;
     const chat = await Promise.race([askServer('/chat', {}).then(() => 'ok', (e) => e.message), new Promise((k) => T(() => k('asılı kaldı'), 1500))]); window.fetch = f; window.setTimeout = T; return { rail, n, chat };`);
   assert.equal(r.rail, true); assert.equal(r.n, 2); assert.equal(r.chat, 'error');
 });
