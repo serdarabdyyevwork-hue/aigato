@@ -294,6 +294,7 @@ test('kaynak: ?src=qr-<otel> yalnız "src-qr" olarak sayılıyor, adres temizlen
   assert.ok(s.hits.done.includes('src-qr'), JSON.stringify(s.hits));
   assert.ok(!JSON.stringify(s.hits).includes('hostel5'), 'otel adı saklandı');
   assert.equal(s.url, '#rotalar');
+  for (const tag of ['otel', 'video', 'ani', 'sira']) { await open(BASE + '?src=' + tag + '-x'); assert.ok(JSON.parse(await js('return localStorage.getItem("rota-hits")')).done.includes('src-' + tag), tag); }
   await open(BASE + '?src=xyz&lang=tr');
   assert.ok(JSON.parse(await js('return localStorage.getItem("rota-hits")')).done.includes('src-other'));
   assert.equal(await js('return location.search'), '?lang=tr');
@@ -824,8 +825,8 @@ test('GİZLİ: cihaz numarası yalnızca erişim koduyla gider, kodsuz telefonda
   const sent = `const got = []; const f = window.fetch; window.fetch = (u, o) => { if (String(u).startsWith(ASSIST_URL)) { got.push([String(u).slice(ASSIST_URL.length), new Headers(o && o.headers).get('X-Device')]); return Promise.reject(new Error('x')); } return f(u, o); }; asst.last = 0;`;
   let r = await js(sent + `const kept = localStorage.getItem('rota-device'); await askServer('/chat', {}).catch(() => {}); await askServer('/translate', {}).catch(() => {}); await askStream({}, () => {}).catch(() => {}); await serverPost('/reviews', {}).catch(() => {}); window.fetch = f; return { kept, got, after: localStorage.getItem('rota-device') };`);
   assert.equal(r.kept, null, 'eski numara silinmedi'); assert.equal(r.after, null); assert.ok(r.got.length >= 4); assert.deepEqual(r.got.filter((x) => x[1] !== null), []);
-  r = await js(sent + `localStorage.setItem('rota-lic', JSON.stringify({ code: 'KOD', exp: Date.now() + 864e5 })); await askServer('/chat', {}).catch(() => {}); const id = localStorage.getItem('rota-device'); localStorage.removeItem('rota-lic'); localStorage.removeItem('rota-device'); window.fetch = f; return { got, id };`);
-  assert.ok(r.id && r.got[0][1] === r.id, 'erişim kodu varken numara gitmeli');
+  r = await js(sent + `localStorage.setItem('rota-lic', JSON.stringify({ code: 'KOD', exp: Date.now() + 864e5 })); await askServer('/chat', {}).catch(() => {}); await serverPost('/hit', { e: ['open'] }).catch(() => {}); const id = localStorage.getItem('rota-device'); localStorage.removeItem('rota-lic'); localStorage.removeItem('rota-device'); window.fetch = f; return { got, id };`);
+  assert.ok(r.id && r.got[0][1] === r.id, 'erişim kodu varken numara gitmeli'); assert.deepEqual(r.got.filter((x) => x[0] === '/hit').map((x) => x[1]), [null], 'sayaç kimseyi tanımaz');
 });
 test('GİZLİ: paylaşılan konum 100 metreye yuvarlanır, uzaklıklar da yuvarlanmış yerden hesaplanır', async () => {
   await openAsk();
@@ -872,7 +873,7 @@ const SOS = {
   ru: ['Помогите', 'Спасите', 'Меня ограбили', 'Не могу дышать', 'Пожар', 'Инфаркт', 'Авария', 'скорая'],
   ar: ['النجدة', 'ساعدوني', 'سرقوني', 'لا أستطيع التنفس', 'حريق', 'نوبة قلبية', 'حادث', 'إسعاف'],
 };
-const CALM = ['Bu şehre bayıldım', 'Kazancı Yokuşu nerede', 'Kazakhstan restaurant', "Yangın Kulesi'ne götür", '112 numaralı otobüs nereden kalkar', 'bus 112', 'acılı adana nerede yenir', 'help me find a quiet café', 'I love this place', 'en yakın polis merkezi nerede', 'where is the nearest police station', 'fire tower', 'can you help me choose a museum',
+const CALM = ['Bu şehre bayıldım', 'Kazancı Yokuşu nerede', 'Kazakhstan restaurant', "Yangın Kulesi'ne götür", '112 numaralı otobüs nereden kalkar', 'bus 112', 'acılı adana nerede yenir', 'help me find a quiet café', 'I love this place', 'en yakın polis merkezi nerede', 'where is the nearest police station', 'I need a police station', 'fire tower', 'can you help me choose a museum',
   'помогите найти кафе у моря', 'где пожарная башня', 'wo ist der nächste Taxistand', 'au feu rouge je tourne à droite', 'estoy buscando ayuda para elegir un museo', 'أريد الذهاب إلى تقسيم', 'هل يمكننا المحادثة', 'Deprem riski yüksek mi İstanbul için', 'telefonum çaldı', 'kapı kaçta açılır', 'plane accidentally late'];
 test('ACİL: yedi dilde acil sözler tanınır, benzer sözler tanınmaz', async () => {
   await openAsk();
@@ -1308,6 +1309,82 @@ test('GEZİ: yürürken harita bütün plana uzaklaşmaz, kedi götürürken pla
   assert.equal(r.asked, true); assert.equal(r.hidden, true, 'eski geziye dönme sorusu açık kaldı'); assert.equal(r.watches, 1);
   assert.deepEqual(r.free, [2, 0]); assert.equal(r.led, 0);
 });
+test('GEZİ bugün: başlayan gezi planı bugüne alır, sürdürülen gezi plana dokunmaz', async () => {
+  await open(BASE + '?lang=tr#plan');
+  const r = await js(`Object.defineProperty(navigator, 'geolocation', { value: { watchPosition: () => 7, clearWatch() {}, getCurrentPosition() {} }, configurable: true });
+    const today = () => planStartDate().toDateString() === istNow().toDateString(), set = () => { plan = { stops: ['galata'], start: 'tomorrow', modes: {} }; savePlan(); };
+    set(); const before = today(); startTrip({ start: Date.now() - 6e4 }); const resumed = today(); stopTrip(); set(); startTrip(); const started = today(); stopTrip(); plan = { stops: [], start: 'tomorrow', modes: {} }; savePlan(); return { before, resumed, started };`);
+  assert.deepEqual(r, { before: false, resumed: false, started: true });
+});
+test('BİLDİRİM: gezilen yer ve eklenen rota sabah notuna hemen geçer', async () => {
+  await open(BASE + '?lang=tr&push3#rotalar');
+  const r = await js(`Object.defineProperty(Notification, 'permission', { value: 'granted', configurable: true }); localStorage.setItem('rota-push', '1');
+    const note = async () => { await new Promise((k) => setTimeout(k, 300)); const d = await (await (await caches.open('rota-push')).match('push.json')).json(); return d.items.filter((x) => x.once).map((x) => x.body).join(' '); }, name = (id) => tx(place(id).name);
+    plan = { stops: ['galata', 'topkapi'], start: 'tomorrow', modes: {} }; planChanged(); const all = await note(); toggleVisit('galata'); const seen = await note(); toggleVisit('galata');
+    plan = { stops: [], start: 'tomorrow', modes: {} }; planChanged(); const none = await note(); const route = DATA.routes[0]; addRouteToPlan(route); const added = await note();
+    const first = name(route.stops.filter((s) => s.place)[0].place); plan = { stops: [], start: 'tomorrow', modes: {} }; planChanged(); localStorage.removeItem('rota-push');
+    return { all: all.includes(name('galata')), seen: seen.includes(name('galata')), left: seen.includes(name('topkapi')), none, added: added.includes(first) };`);
+  assert.deepEqual(r, { all: true, seen: false, left: true, none: '', added: true });
+});
+test('ERİŞİM: yol adımları liste kalır, her adım düğmedir; planı silme onayı acele ettirmez', async () => {
+  await open(BASE + '?lang=tr#plan'); await js('await Promise.all([loadRail(), loadTransit(), loadFerry(), loadAir()])');
+  const r = await js(`${clockAt('2026-12-23T11:00:00')} const a = place('topkapi'), b = place('galata'), o = wayOptions(a, b).filter((x) => x.rail || x.legs)[0], box = document.createElement('div'); document.body.append(box);
+    const went = []; const m = mapTo; mapTo = (at) => { went.push(at.map((n) => n.toFixed(2)).join()); };
+    box.innerHTML = tripStepsHtml([{ txt: 'Düz git', at: [28.97, 41.01] }, { txt: 'Sağa dön', at: [28.98, 41.02] }]); bindSteps(box.querySelector('.ts'), [{ at: [28.97, 41.01] }, { at: [28.98, 41.02] }]);
+    const walk = [box.querySelectorAll('li[role], li[tabindex]').length, box.querySelectorAll('li > button').length]; box.querySelectorAll('li > button')[1].click();
+    box.innerHTML = wayPlanHtml(o, a, b, 660, 'A', 'B') + railStepsHtml(railRoute(railIdx.stops['Taksim'], railIdx.stops['Yenikapı'])); const line = [box.querySelectorAll('li[role], li[tabindex]').length, box.querySelectorAll('.tl-node[data-ll]').length - box.querySelectorAll('.tl-node[data-ll] > button').length, box.querySelectorAll('.tl-node[data-ll]').length > 3];
+    box.querySelector('.tl-node[data-ll] > button').click(); mapTo = m; box.remove();
+    plan = { stops: ['galata'], start: 'tomorrow', modes: {} }; renderPlan(); const T = window.setTimeout; let ms = 0; window.setTimeout = (f, n) => { ms = Math.max(ms, n || 0); return T(f, n); }; const clear = () => document.querySelector('[data-act=clear]');
+    clear().click(); window.setTimeout = T; const ask = clear().textContent; renderPlan(); const still = clear().textContent; clear().click(); return { walk, line, went: went.length, second: went[0], ask, still, sure: t('planClearConfirm'), left: plan.stops.length, ms };`);
+  assert.deepEqual(r.walk, [0, 2]); assert.deepEqual(r.line, [0, 0, true]); assert.equal(r.went, 2); assert.equal(r.second, '28.98,41.02');
+  assert.equal(r.ask, r.sure); assert.equal(r.still, r.sure, 'yeniden çizilen düğme "Temizle" diyor ama tek dokunuşta siliyor'); assert.equal(r.left, 0); assert.ok(r.ms >= 15000, 'onay süresi: ' + r.ms);
+});
+test('ERİŞİM: hareketi azaltan telefonda sayfa kayarak gitmez', async () => {
+  await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  try {
+    await open(BASE + '?lang=tr&calm#rotalar');
+    const seen = await js(`const how = [], S = Element.prototype.scrollIntoView; Element.prototype.scrollIntoView = function (o) { how.push(o && o.behavior); }; openPlace('topkapi'); document.getElementById('report-place').click();
+      location.hash = '#yardim'; show(); document.querySelector('#phrase-list [data-big]').click(); Element.prototype.scrollIntoView = S; return how;`);
+    assert.deepEqual(seen, ['auto', 'auto']);
+  } finally { await page('Emulation.setEmulatedMedia', { features: [] }); }
+});
+test('ERİŞİM: 320 piksel genişlikte (yüzde 400 büyütme) hiçbir ekran yana kaymaz', async () => {
+  await page('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: true });
+  try {
+    const bad = [];
+    for (const l of ['tr', 'de', 'ar']) {
+      await open(BASE + '?lang=' + l + '&dar#rotalar');
+      bad.push(...await js(`let last = ''; const out = [], wait = (n) => new Promise((k) => setTimeout(k, n)), body = document.querySelector('.sheet-body');
+        // Too wide: sticks out of the panel, and no parent that scrolls sideways holds it.
+        const wide = () => { const w = body.getBoundingClientRect(); return [...body.querySelectorAll('*')].filter((e) => { const r = e.getBoundingClientRect(); if (!r.width || !r.height || r.right <= w.right + 1 && r.left >= w.left - 1) return false; for (let p = e.parentElement; p && p !== body; p = p.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)) return false; return !e.closest('.vh, svg'); }).slice(0, 2).map((e) => e.tagName + '.' + e.className); };
+        const probe = document.createElement('p'); probe.style.cssText = 'width:600px;height:9px'; body.querySelector('[id^=view-]:not([hidden])').append(probe); if (!wide().length) out.push('ölçü geniş öğeyi görmüyor'); probe.remove();
+        for (const tab of ['#rotalar', '#plan', '#anilar', '#ulasim', '#pazarlar', '#ayarlar', '#yardim', '#asistan', '#yer']) { if (tab === '#yer') openPlace('topkapi'); else { location.hash = tab; show(); } await wait(250);
+          const page = document.scrollingElement.scrollWidth - innerWidth, w = wide(), seen = [...body.querySelectorAll('[id^=view-]')].filter((v) => !v.hidden).map((v) => v.id).join(); if (seen !== last) last = seen; else out.push(tab + ' açılmadı'); if (page > 0 || w.length) out.push('${l} ' + tab + ' ' + page + ' ' + w.join()); } return out;`));
+    }
+    assert.deepEqual(bad, []);
+  } finally { await page('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); }
+});
+test('YOL gece: saati bilinmeyen hat gece yarısından altıya kadar önerilmez', async () => {
+  await open(BASE + '?lang=tr#rotalar');
+  const r = await js(`await loadRail(); const L = RAIL.lines.filter((l) => !l.hours); return { ids: L.map((l) => l.id), night: L.map((l) => lineRunsAt(l, 30)).concat(L.map((l) => lineRunsAt(l, 1440 + 200))), day: L.map((l) => lineRunsAt(l, 720)) };`);
+  assert.ok(r.ids.includes('MARMARAY')); assert.ok(r.night.every((x) => x === false), JSON.stringify(r)); assert.ok(r.day.every((x) => x === null));
+});
+test('ASİSTAN: kedi hiç açılmadan da sorulan yerin adı sunucuya gider', async () => {
+  await js('localStorage.setItem("rota-ai", "cf")'); await open(BASE + '?lang=ru&hint#asistan');
+  const r = await js(`const early = RotaNames.ready(); asstState = () => 'ready'; let sent = ''; askServer = (p, b) => { sent = b.messages[b.messages.length - 1].content; return Promise.resolve({ reply: 'ok' }); };
+    asst.last = 0; asstSend('Сколько стоит вход в Галатскую башню?'); for (let i = 0; i < 100 && !sent; i++) await new Promise((k) => setTimeout(k, 50)); return { early, sent };`);
+  assert.equal(r.early, false, 'adlar zaten yüklüydü, sınama bir şey göstermez'); assert.match(r.sent, /galata/);
+});
+test('KEDİ: plan hazır cümlesi hiçbir dilde kedilere dokun demez', async () => {
+  const say = [await js('return UI.cgByOk.tr'), await js('return UI.cgByOk.en')].concat(['ru', 'de', 'ar', 'fr', 'es'].map((l) => JSON.parse(fs.readFileSync(path.join(ROOT, 'data/i18n/' + l + '.json'), 'utf8')).ui.cgByOk));
+  for (const s of say) assert.ok(!/sevmeyi|pet the|поглад|streichel|تداعب|caresse|acaricia/i.test(s), s);
+});
+test('MİKROFON: dinlerken düğme ekran okuyucuya da "basılı" der', async () => {
+  await openAsk();
+  const r = await js(`window.SpeechRec = function () { this.start = () => {}; this.stop = this.abort = () => {}; }; RotaCat.ask(null); const b = document.querySelector('#cat-panel .cp-mic'), wait = (n) => new Promise((k) => setTimeout(k, n)); await wait(200);
+    const a = [b.classList.contains('on'), b.getAttribute('aria-pressed')]; b.click(); await wait(100); const c = [b.classList.contains('on'), b.getAttribute('aria-pressed')]; return [a, c];`);
+  for (const [on, said] of r) assert.equal(said, String(on)); assert.notEqual(r[0][0], r[1][0]);
+});
 test('HARİTA: indirme sürerken düğme yeniden açılmaz, ikinci indirme başlamaz', async () => {
   await open(BASE + '?lang=tr#ayarlar');
   const r = await js(`const f = window.fetch; let n = 0; window.fetch = (u, o) => String(u).includes('.pmtiles') && !(o && o.headers) ? (n++, Promise.resolve(new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array(1e6)); } })))) : f(u, o);
@@ -1378,6 +1455,13 @@ test('ESKİ TELEFON: pencere açamayan tarayıcıda asistan Google\'a bir şey v
   const r = await js(`localStorage.removeItem('rota-ai'); aiKept = ''; const M = HTMLDialogElement.prototype.showModal; delete HTMLDialogElement.prototype.showModal; let ran = 0; askAiWho(() => ran++); const who = aiWho(), left = document.querySelectorAll('dialog.aiwho').length; HTMLDialogElement.prototype.showModal = M; aiKept = ''; return { ran, who, left };`);
   assert.deepEqual(r, { ran: 1, who: 'cf', left: 0 });
 });
+test('İLK AÇILIŞ: çizim sonradan gelince düğmeler yerinden oynamaz, hiç gelmezse boşluk kalmaz', async () => {
+  await open(BASE + '?lang=tr');
+  const r = await js(`const box = document.getElementById('onb'), keep = SKETCH, top = () => Math.round(box.querySelector('[data-onb=next]').getBoundingClientRect().top); SKETCH = null; box.innerHTML = ''; onbOpen(); const before = top();
+    SKETCH = keep; renderOnb(); const after = top(), drawn = !!box.querySelector('.hero .boat'); SKETCH = null; box.innerHTML = ''; renderOnb(); const f = window.fetch; window.fetch = () => Promise.reject(new Error('net')); await loadSketch(); window.fetch = f;
+    const empty = !!box.querySelector('.hero'); SKETCH = keep; onbEnd(); return { before, after, drawn, empty };`);
+  assert.equal(r.after, r.before, 'düğme çizim gelince kaydı'); assert.equal(r.drawn, true); assert.equal(r.empty, false);
+});
 test('KAPALI GÜN: yılbaşında ve bayramda kapalı yer planda, kartta ve "bugün açık" süzgecinde bilinir', async () => {
   const r = await js(`const see = (iso) => { istNow = () => new Date(iso); plan = { stops: ['dolmabahce'], start: 'now', modes: {} }; renderPlan(); const w = document.querySelector('#plan-body .warn'); filt.open = true; renderExplore(); const listed = !!document.querySelector('#explore-list [data-add=dolmabahce]'); openPlace('dolmabahce'); return [w ? w.textContent.replace(/[\u2066-\u2069]/g, '') : '', listed, document.querySelector('#view-yer .facts').textContent.includes('Bugün kapalı')]; };
     const o = { newYear: see('2027-01-01T10:00:00'), monday: see('2027-01-04T10:00:00'), open: see('2027-01-05T10:00:00'), eid: see('2027-03-09T10:00:00'), eidNextYear: see('2028-03-09T10:00:00') }; filt.open = false; plan.stops = []; renderPlan(); renderExplore(); return o;`);
@@ -1391,10 +1475,10 @@ test('LİSANS: kayıtlı harita yalnızca biten kodda ve internet varken silinir
     window.fetch = (u, o) => String(u).endsWith('/license') ? Promise.resolve(new Response(JSON.stringify(ok ? { ok: true, exp: soon() } : { ok: false }))) : f(u, o); PAYWALL = true; const o = {};
     licSet(null); put(); await licEnforce(); o.never = !!mapFile;
     licSet({ code: 'K', exp: Date.now() - 1000, at: Date.now() }); net(false); await licEnforce(); o.offline = !!mapFile; net(true); await licEnforce(); o.over = !!mapFile;
-    licSet({ code: 'K', exp: soon(), at: Date.now() }); put(); licLost(); await wait(200); o.mistake = [licOk(), !!mapFile]; ok = false; licLost(); await wait(200); o.taken = licOk();
+    licSet({ code: 'K', exp: soon(), at: Date.now() }); put(); licLost(); await wait(200); o.mistake = [licOk(), !!mapFile]; ok = false; licLost(); await wait(200); o.taken = [licOk(), !!mapFile];
     const S = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'rota-lic') throw new Error('blocked'); return S.call(this, k, v); }; ok = true; await licAsk('K2', true); o.blocked = licOk(); Storage.prototype.setItem = S;
     licSet(null); PAYWALL = false; mapFile = null; window.fetch = f; delete navigator.onLine; renderMapStatus(); renderPaywall(); return o;`);
-  assert.deepEqual(r, { never: true, offline: true, over: false, mistake: [true, true], taken: false, blocked: true });
+  assert.deepEqual(r, { never: true, offline: true, over: false, mistake: [true, true], taken: [false, false], blocked: true });
 });
 
 // ---------- No network or a slow one, in the real browser: what the service worker (sw.js) shows ----------

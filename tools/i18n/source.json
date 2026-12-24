@@ -217,7 +217,7 @@
   "tipBus": "We're on the bus! Grab a window seat if you can; Istanbul looks different from there. Press the stop button one stop before ours, okay?",
   "tipTaxi": "We're in a taxi. Just check the meter is on. If we wait in traffic, shall we count street cats from the window? I've already spotted three!",
   "byAuto": "Mix, you choose",
-  "cgByOk": "Ooh, lovely, I'm so glad! The plan is ready: {w}. Don't forget to pet the cats on the way! 🐾",
+  "cgByOk": "Ooh, lovely, I'm so glad! The plan is ready: {w}. If you see a cat on the way, say hello from a distance! 🐾",
   "waysH": "How can I get there?",
   "wWalk": "On foot",
   "wRail": "Metro / tram",

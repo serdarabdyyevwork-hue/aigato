@@ -553,6 +553,10 @@ await test('the guide cat: notes of the model to itself are never spoken, answer
   const long = await say('a'.repeat(60) + ' ', 'b'.repeat(60) + ' ', 'son.');
   assert.equal(long.map((x) => x.t || '').join(''), 'a'.repeat(60) + ' ' + 'b'.repeat(60) + ' son.');
 });
+await test('stories: a storage read that fails does not stop the story', async () => {
+  const r = await handle(req('/story', { id: 'kumkapi', l: 'tr' }), { ...env, REPORTS: { get: async () => { throw new Error('KV down'); }, put: async () => {} } }, fakeClient('Bir.\nİki.\nÜç.\nDört.'));
+  assert.deepEqual([r.status, (await r.json()).bits], [200, ['Bir.', 'İki.', 'Üç.', 'Dört.']]);
+});
 await test('stories: made once, then kept; bad ids and unknown places are refused without a paid call', async () => {
   const kv = new Map(), e6 = { ...env, REPORTS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
   const c = fakeClient('Bir.\nİki.\n\nÜç.\nDört.');
@@ -641,6 +645,7 @@ await test('usage counter: channel tags are a fixed list, stored as [day, tag] l
   assert.equal((await hit(['open', 'src-tg', 'src-qr', 'src-gsc', 'src-other', 'src-tg-mychat', 'src-qr-hostel5'])).status, 200);
   assert.deepEqual(points.map((p) => p.blobs.length + ':' + p.blobs[1]), ['2:open', '2:src-tg', '2:src-qr', '2:src-gsc', '2:src-other']);   // a chat or hostel name is never stored
   assert.equal((await hit(['src-x'])).status, 400);
+  points.length = 0; assert.equal((await hit(['src-otel', 'src-video', 'src-ani', 'src-sira'])).status, 200); assert.deepEqual(points.map((p) => p.blobs[1]), ['src-otel', 'src-video', 'src-ani', 'src-sira']);
   assert.equal((await hit(['open', 'new', 'app', 'route', 'ask', 'week', 'src-other'])).status, 200);   // all events still fit the 300-byte limit
   const day = points[0].blobs[0];
   await withFetch(() => new Response(JSON.stringify({ data: [{ d: day, e: 'src-qr', n: 4 }, { d: day, e: 'src-x', n: 9 }] })), async () => {
@@ -704,6 +709,16 @@ await test('push: 100 phones get the tip over several runs, 45 a run, none twice
   const got = [], oldFetch = globalThis.fetch; globalThis.fetch = async (url) => { got.push(url); return new Response(null, { status: 201 }); };
   try { const runs = []; for (let i = 0; i < 4; i++) runs.push((await pushDaily(e12)).sent); assert.deepEqual(runs, [45, 45, 10, 0]); } finally { globalThis.fetch = oldFetch; }
   assert.equal(new Set(got).size, 100);
+});
+await test('push: an address ends by itself 14 days after the phone last sent it; old ones without an end get one', async () => {
+  const ends = {}, kv = countingKV(), put = kv.put; kv.put = async (k, v, o) => { ends[k] = o && o.expirationTtl; await put(k, v); };
+  const e = { ...env, REPORTS: kv }, day = 24 * 3600;
+  assert.equal((await handle(new Request('https://w.test/push/sub', { method: 'POST', headers: { Origin: ORIGIN }, body: JSON.stringify({ endpoint: 'https://fcm.googleapis.com/fcm/send/new' }) }), e, null)).status, 200);
+  assert.deepEqual(Object.keys(ends).filter((k) => k.startsWith('p:')).map((k) => ends[k]), [14 * day]);
+  kv.list = async () => ({ keys: [{ name: 'p:old', metadata: { e: 'https://fcm.googleapis.com/fcm/send/old' } }, { name: 'p:has', expiration: 2e9, metadata: { e: 'https://fcm.googleapis.com/fcm/send/has' } }], list_complete: true });
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']), oldFetch = globalThis.fetch; globalThis.fetch = async () => new Response(null, { status: 201 });
+  try { assert.equal((await pushDaily({ ...e, VAPID_PUBLIC: 'x', VAPID_PRIVATE: JSON.stringify(await crypto.subtle.exportKey('jwk', pair.privateKey)) })).sent, 2); } finally { globalThis.fetch = oldFetch; }
+  assert.equal(ends['p:old'], 14 * day); assert.ok(!('p:has' in ends));
 });
 await test('push: keeps only real push addresses, sends a signed empty push, drops dead ones', async () => {
   const all = new Map(), kv = { get size() { return [...all.keys()].filter((k) => k.startsWith('p:')).length; } };   // kv.size: push addresses only

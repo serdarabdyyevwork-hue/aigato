@@ -301,7 +301,7 @@ var UI = {
   tipBus: { tr: 'Otobüsteyiz! Cam kenarı boşsa hemen kap, İstanbul pencereden bambaşka görünür. İneceğimiz duraktan bir önce düğmeye basmayı unutma, tamam mı?', en: "We're on the bus! Grab a window seat if you can; Istanbul looks different from there. Press the stop button one stop before ours, okay?" },
   tipTaxi: { tr: 'Taksideyiz. Taksimetre açık mı, bir bakıver. Trafikte beklersek pencereden sokak kedilerini sayalım mı? Ben şimdiden üç tane gördüm!', en: "We're in a taxi. Just check the meter is on. If we wait in traffic, shall we count street cats from the window? I've already spotted three!" },
   byAuto: { tr: 'Karışık, sen seç', en: 'Mix, you choose' },
-  cgByOk: { tr: 'Aaa, çok güzel, sevindim! Plan hazır: {w}. Yolda kedileri sevmeyi unutma! 🐾', en: "Ooh, lovely, I'm so glad! The plan is ready: {w}. Don't forget to pet the cats on the way! 🐾" },
+  cgByOk: { tr: 'Aaa, çok güzel, sevindim! Plan hazır: {w}. Yolda bir kedi görürsen uzaktan selam ver! 🐾', en: "Ooh, lovely, I'm so glad! The plan is ready: {w}. If you see a cat on the way, say hello from a distance! 🐾" },
   waysH: { tr: 'Nasıl gidebilirim?', en: 'How can I get there?' },
   wWalk: { tr: 'Yürüyerek', en: 'On foot' },
   wRail: { tr: 'Metro / tramvay', en: 'Metro / tram' },
@@ -761,6 +761,8 @@ function factsHtml(p) {
 
 // ---------- Keyboard and screen readers ----------
 // Screen readers only speak a change inside a region that was already on the page, so every short message goes through this one.
+// How the page moves to something: at once on a phone that asks for less motion.
+var GLIDE = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 function srSay(s) { var el = $('sr-say'); el.textContent = ''; setTimeout(function () { el.textContent = s; }, 60); }
 function focusHead(box) { var h = box.querySelector('h2, h3'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 function focusKey(box) {
@@ -905,7 +907,7 @@ function askFace() {
 var SKETCH = null;
 function loadSketch() {
   return fetch('data/sketch.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (d) { SKETCH = d; if (routeId === null) renderRoutes(); renderMemories(); if (onbStep >= 0) renderOnb(); }).catch(function () {});
+    .then(function (d) { SKETCH = d; if (routeId === null) renderRoutes(); renderMemories(); if (onbStep >= 0) renderOnb(); }).catch(function () { var h = document.querySelector('#onb .hero'); if (h && !h.firstChild) h.remove(); });
 }
 function sketch(r) {
   var s = SKETCH && SKETCH.routes[r.id], ids = routeStopIds(r);
@@ -1014,7 +1016,7 @@ function openPlace(id) {
     location.hash = '#ayarlar'; show();
     $('report-text').value = tx(p.name) + ': ';
     reportPlaceId = p.id;   // sent with the report so the owner knows which place it is about
-    $('report-section').scrollIntoView({ behavior: 'smooth' });
+    $('report-section').scrollIntoView({ behavior: GLIDE });
     $('report-text').focus();
   });
   Array.prototype.forEach.call($('view-yer').querySelectorAll('[data-route]'), function (el) {
@@ -1278,12 +1280,11 @@ function tripSteps(a, p, way) {
 }
 function tripStepsHtml(steps) {
   return '<ol class="rail-steps ts">' + steps.map(function (s, i) {
-    return '<li class="rstep ' + (s.kind === 'ride' ? 'ride' : 'walk') + '"' + (s.color ? ' style="border-inline-start-color:' + esc(s.color) + '"' : '') + ' data-ts="' + i + '" tabindex="0" role="button"><span><b>' + (i + 1) + '.</b> ' + esc(s.txt) + '</span>' + (s.more ? '<small>' + esc(s.more) + '</small>' : '') + '</li>';
+    return '<li class="rstep ' + (s.kind === 'ride' ? 'ride' : 'walk') + '"' + (s.color ? ' style="border-inline-start-color:' + esc(s.color) + '"' : '') + ' data-ts="' + i + '"><button type="button" class="stepgo"><b>' + (i + 1) + '.</b> ' + esc(s.txt) + '</button>' + (s.more ? '<small>' + esc(s.more) + '</small>' : '') + '</li>';
   }).join('') + '</ol>';
 }
 // Tap a step: the map goes there.
 function bindSteps(node, steps) {
-  node.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.hasAttribute('data-ts')) { e.preventDefault(); e.target.click(); } });
   node.addEventListener('click', function (e) {
     var li = e.target.closest('[data-ts]'); if (!li) return;
     var s = steps[+li.getAttribute('data-ts')]; if (s && s.at) mapTo(s.at);
@@ -2873,13 +2874,16 @@ function wayCard(o, a, b, start, pressed) {
     '<span class="wc-chips">' + wayChips(pl) + '</span><small>' + esc(sub) + '</small>' + (late ? '<small class="warn-line">' + esc(t('wLate')) + '</small>' : '') + '</span></button>';
 }
 // The chosen trip, stop by stop: stations as dots with times, rides as a bar in the line's colour, walks dotted.
+// One stop of a journey. With a position it is a button: a tap shows it on the map (the click listener is in init).
+function tlNode(name, c, color, tag, time) {
+  var text = '<b>' + esc(name) + '</b>' + (tag ? ' <small>' + esc(tag) + '</small>' : '');
+  return '<li class="tl-node"' + (c ? ' data-ll="' + c[0] + ',' + c[1] + '"' : '') + ' style="--c:' + esc(color || 'var(--muted)') + '"><span class="tl-dot"></span>' +
+    (c ? '<button type="button" class="stepgo">' + text + '</button>' : '<span>' + text + '</span>') + '<time>' + time + '</time></li>';
+}
 function wayPlanHtml(o, a, b, start, fromName, toName) {
   var pl = wayPlan(o, a, b, start); if (!pl) return '';
   var walkIcon = '<span class="rwalk" aria-hidden="true">🚶</span>';
-  var node = function (name, c, color, tag, tm) {
-    return '<li class="tl-node"' + (c ? ' data-ll="' + c[0] + ',' + c[1] + '" tabindex="0" role="button"' : '') + ' style="--c:' + esc(color || 'var(--muted)') + '">' +
-      '<span class="tl-dot"></span><span><b>' + esc(name) + '</b>' + (tag ? ' <small>' + esc(tag) + '</small>' : '') + '</span><time>' + clock(tm) + '</time></li>';
-  };
+  var node = function (name, c, color, tag, tm) { return tlNode(name, c, color, tag, clock(tm)); };
   var seg = function (cls, color, inner) { return '<li class="tl-seg ' + cls + '" style="--c:' + esc(color || 'var(--muted)') + '"><span class="tl-bar"></span><div>' + inner + '</div></li>'; };
   var html = '<div class="wcard open"><span class="wc-dur">' + durHtml(pl.end - start) + '</span><span class="wc-main"><span class="wc-top"><span>' + clock(start) + ' – ' + clock(pl.end) + '</span><span class="wc-fare">' + esc(fareTxt(pl)) + '</span></span>' +
     '<span class="wc-chips">' + wayChips(pl) + '</span></span></div><ol class="tl">' + node(fromName, [a.lng, a.lat], '', '', start);
@@ -2998,7 +3002,7 @@ var licMem = null;   // the code while the phone's storage is blocked
 function licGet() { if (licMem) return licMem; try { var l = JSON.parse(localStorage.getItem('rota-lic') || 'null'); return l && typeof l.code === 'string' && isFinite(l.exp) ? l : null; } catch (e) { return null; } }
 function licSet(l) { licMem = null; try { if (l) localStorage.setItem('rota-lic', JSON.stringify(l)); else localStorage.removeItem('rota-lic'); } catch (e) { licMem = l; } }
 // The server refused the code (402): it ended or was taken back. One refusal can be a mistake, so the code itself is asked about first.
-function licLost() { var l = licGet(); (l ? licAsk(l.code).catch(function () {}) : Promise.resolve()).then(licEnforce); }
+function licLost() { var l = licGet(); (l ? licAsk(l.code).catch(function () {}) : Promise.resolve()).then(function () { return licEnforce(l); }); }
 // Subscriptions have not started yet: everything is open. Set true together with PAYWALL = "on" in server/wrangler.toml.
 var PAYWALL = false;
 function licOk() { if (!PAYWALL) return true; var l = licGet(); return !!l && l.exp > Date.now(); }
@@ -3011,8 +3015,9 @@ function licAsk(code, take) {
   }, function (e) { if (e.status === 400) { licSet(null); return false; } throw e; });   // other errors: no answer, keep what we have
 }
 // The saved map goes when a code this phone had is over and the map can be loaded again (online). Otherwise the lock screen is enough.
-function licEnforce() {
-  var l = licGet();
+// had: the code the server just refused; licAsk has already dropped it from the phone.
+function licEnforce(had) {
+  var l = licGet() || had;
   // A "checked" date in the future (set by hand in the browser) counts as never checked.
   var check = l && navigator.onLine && (Date.now() - (l.at || 0) > 864e5 || l.at > Date.now() + 6e4) ? licAsk(l.code).catch(function () {}) : Promise.resolve();
   return check.then(function () {
@@ -3062,13 +3067,15 @@ function renderOnb() {
   var box = $('onb'); if (onbStep < 0) return;
   var s = ONB[onbStep], last = onbStep === ONB.length - 1, key = box.dataset.step === String(onbStep) && !box.hidden ? focusKey(box) : '';
   box.hidden = false; box.dataset.step = onbStep;
-  if (!box.firstChild) box.innerHTML = '<div class="pw"></div>';
-  if (SKETCH && SKETCH.hero && !box.querySelector('.hero')) {
+  // The drawing comes later; its place is kept from the start, so the buttons do not move under the finger.
+  if (!box.firstChild) box.innerHTML = '<svg class="hero" viewBox="0 0 390 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="pw"></div>';
+  var art = box.querySelector('.hero');
+  if (art && !art.firstChild && SKETCH && SKETCH.hero) {
     var hero = SKETCH.hero;
-    box.insertAdjacentHTML('afterbegin', '<svg class="hero" viewBox="0 0 390 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path class="sk-w" d="' + hero.w + '"/><path class="sk-l" d="' + hero.l + '"/>' +
-      hero.s.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5"/>'; }).join('') + '<g class="boat"><circle r="17"/><path transform="translate(-12 -12.500)" d="' + CAT_ICON.iskele + '"/></g></svg>');
+    art.innerHTML = '<path class="sk-w" d="' + hero.w + '"/><path class="sk-l" d="' + hero.l + '"/>' +
+      hero.s.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5"/>'; }).join('') + '<g class="boat"><circle r="17"/><path transform="translate(-12 -12.500)" d="' + CAT_ICON.iskele + '"/></g>';
   }
-  if (box.querySelector('.hero')) {
+  if (art && art.firstChild) {
     var at = SKETCH.hero.s[onbStep] || SKETCH.hero.s[SKETCH.hero.s.length - 1];
     box.querySelectorAll('.hero > circle').forEach(function (c, i) { c.classList.toggle('on', i <= onbStep); });
     box.querySelector('.boat').style.transform = 'translate(' + at[0] + 'px,' + at[1] + 'px)';
@@ -3240,7 +3247,7 @@ function togglePlan(id) {
 }
 function addRouteToPlan(r) {
   r.stops.forEach(function (s) { if (s.place && !inPlan(s.place)) plan.stops.push(s.place); });
-  savePlan(); renderPlan(); renderExplore();
+  planChanged();
   location.hash = '#plan';
 }
 function visitMin(p) { return p.visitMin || VISIT_MIN[p.cat] || 60; }
@@ -3334,7 +3341,7 @@ function renderPlan() {
   html += '<div class="actions"><button type="button" class="btn" data-act="map">' + esc(t('planMap')) + '</button>' +
     '<button type="button" class="btn ghost" data-act="opt">' + esc(t('planOptimize')) + '</button>' +
     '<button type="button" class="btn ghost" data-act="ics">' + esc(t('planCalendar')) + '</button>' +
-    '<button type="button" class="btn ghost" data-act="clear">' + esc(t('planClear')) + '</button></div>' +
+    '<button type="button" class="btn ghost" data-act="clear">' + esc(t(clearArmed ? 'planClearConfirm' : 'planClear')) + '</button></div>' +
     '<p class="where" style="margin-top:10px">' + esc(t('planNote')) + '</p>';
   $('plan-body').innerHTML = html;
 }
@@ -3444,7 +3451,7 @@ function downloadIcs() {
   document.body.appendChild(a); a.click();
   setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
-var clearArmed = false;
+var clearArmed = 0;   // "Sure?" is asked: the timer that takes the question back
 function onPlanClick(e) {
   var b = e.target.closest('button');
   if (!b) return;
@@ -3467,8 +3474,12 @@ function onPlanClick(e) {
   else if (act === 'opt') optimizePlan();
   else if (act === 'ics') downloadIcs();
   else if (act === 'clear') {
-    if (!clearArmed) { clearArmed = true; b.textContent = t('planClearConfirm'); setTimeout(function () { clearArmed = false; if (b.isConnected) b.textContent = t('planClear'); }, 4000); return; }
-    clearArmed = false; plan.stops = []; planChanged();
+    if (!clearArmed) {
+      b.textContent = t('planClearConfirm'); srSay(b.textContent);
+      clearArmed = setTimeout(function () { clearArmed = 0; var c = document.querySelector('[data-act=clear]'); if (c) c.textContent = t('planClear'); }, 15000);
+      return;
+    }
+    clearTimeout(clearArmed); clearArmed = 0; plan.stops = []; planChanged();
   }
 }
 
@@ -3562,7 +3573,7 @@ function toast(msg) {
 function toggleVisit(id) {
   var before = memStats();
   if (visits[id]) delete visits[id]; else visits[id] = { date: new Date().toISOString() };
-  saveVisits();
+  saveVisits(); pushTexts();
   var after = memStats(), msgs = [];
   if (visits[id]) {
     cat('visit', place(id));
@@ -3733,6 +3744,7 @@ function startTrip(resume) {
   if (!navigator.geolocation) { toast(t('noGeo')); return; }
   $('nearby').hidden = true;   // the question about the old trip is answered by this one
   var r = resume && resume.start ? resume : null;
+  if (!r && plan.stops.length && planStartDate() > istNow()) { plan.start = 'now'; planChanged(); }   // the plan is walked today: its hours and "closed" warnings are today's
   trip.on = true; trip.start = r ? r.start : Date.now(); trip.meters = r ? r.meters || 0 : 0; trip.motionSteps = 0; trip.motionOK = false; trip.last = null; trip.dismissed = r && r.dismissed || {}; trip.fix = false; trip.follow = true;
   if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
     DeviceMotionEvent.requestPermission().then(function (s) { if (s === 'granted') window.addEventListener('devicemotion', onMotion); }).catch(function () {});
@@ -4135,7 +4147,7 @@ function onHelpClick(e) {
   bigPhrase = bigPhrase === k ? null : k;
   renderPhraseList();
   var box = $('phrase-list').querySelector('.show-big');
-  if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (box) box.scrollIntoView({ behavior: GLIDE, block: 'center' });
 }
 function onPhraseInput(e) {
   if (e.target.id !== 'phrase-q') return;
@@ -4190,8 +4202,8 @@ function asstContext() {
 // Headers of every call to the app's server. The phone's random number goes only together with an access code (the server
 // ties a code to one phone with it). Without a code there is no number: start() removes an old one.
 function serverHeaders(path) {
-  var h = { 'Content-Type': 'application/json' }, lc = licGet(), dev = lc || path === '/license' ? deviceId() : '';
-  if (dev) h['X-Device'] = dev;
+  var h = { 'Content-Type': 'application/json' }, lc = path === '/hit' ? null : licGet(), dev = lc || path === '/license' ? deviceId() : '';
+  if (dev) h['X-Device'] = dev;   // never with the usage counter: it knows no one
   if (lc) h['X-License'] = lc.code;   // paid server features
   return h;
 }
@@ -4284,9 +4296,12 @@ function asstSend(text) {
   asst.busy = true; renderAssistant();
   var history = asst.msgs.filter(function (m) { return m.role === 'user' || m.role === 'assistant'; }).slice(-10)
     .map(function (m) { return { role: m.role, content: m.text }; });
-  // The name of the place asked about, so the server sends its checked facts along.
-  if (window.RotaCat && text.length < 520) history[history.length - 1].content += RotaCat.hint(text);
-  askServer('/chat', withAi({ messages: history, context: asstContext() })).then(function (r) {
+  // The name of the place asked about, so the server sends its checked facts along. The names come with the cat's window;
+  // when it was never opened they are fetched here (3 seconds at most, then the question goes without).
+  Promise.race([window.RotaNames ? RotaNames.load() : 0, new Promise(function (ok) { setTimeout(ok, 3000); })]).then(function () {
+    if (window.RotaCat && text.length < 520) history[history.length - 1].content += RotaCat.hint(text);
+    return askServer('/chat', withAi({ messages: history, context: asstContext() }));
+  }).then(function (r) {
     asst.msgs.push({ role: 'assistant', text: String(r.reply || '') }); srSay(String(r.reply || '').replace(/\*\*/g, ''));
   }, function (err) { asstNote(asstErrKey(err)); }).then(function () {
     asst.busy = false; renderAssistant();
@@ -4520,9 +4535,9 @@ function lineBadge(l) {
 function minutesOfDay(hhmm) { var p = String(hhmm || '').split(':'); return p.length === 2 ? (+p[0]) * 60 + (+p[1]) : null; }
 function lineRunningNow(l) { var d = istNow(); return lineRunsAt(l, d.getHours() * 60 + d.getMinutes()); }
 function lineRunsAt(l, now) {
-  if (!l.hours) return null;
-  var f = minutesOfDay(l.hours.first), last = minutesOfDay(l.hours.last);
   now = now % 1440;
+  if (!l.hours) return now < 360 ? false : null;   // hours not known (no official page gives them): not offered between midnight and 6
+  var f = minutesOfDay(l.hours.first), last = minutesOfDay(l.hours.last);
   if (f === null || last === null) return null;
   if (last < f) last += 24 * 60;                  // last train after midnight
   if (now < f && now + 24 * 60 <= last) return true;
@@ -4597,10 +4612,7 @@ function railStepsHtml(r) {
   var rides = r.steps.filter(function (s) { return s.ride; }), at = 0;
   var walkIcon = '<span class="rwalk" aria-hidden="true">🚶</span>';
   var chips = (r.startWalk ? [walkIcon] : []).concat(rides.map(function (s) { return lineBadge(railLine(s.line)); }), r.endWalk ? [walkIcon] : []);
-  var node = function (name, c, color, tag) {
-    return '<li class="tl-node"' + (c ? ' data-ll="' + c[0] + ',' + c[1] + '" tabindex="0" role="button"' : '') + ' style="--c:' + esc(color || 'var(--muted)') + '">' +
-      '<span class="tl-dot"></span><span><b>' + esc(name) + '</b>' + (tag ? ' <small>' + esc(tag) + '</small>' : '') + '</span><time>' + clockIn(at) + '</time></li>';
-  };
+  var node = function (name, c, color, tag) { return tlNode(name, c, color, tag, clockIn(at)); };
   var seg = function (cls, color, inner) { return '<li class="tl-seg ' + cls + '" style="--c:' + esc(color || 'var(--muted)') + '"><span class="tl-bar"></span><div>' + inner + '</div></li>'; };
   var walkSeg = function (w) { return seg('walk', '', '<span>' + walkIcon + ' ' + esc(t('railWalkSeg', { min: w.min, m: w.m })) + '</span>' + (w.far ? '<p class="warn-line">' + esc(t('railFar')) + '</p>' : '')); };
   var html = '<div class="rail-sum"><div class="rchips">' + chips.join('<span class="rsep" aria-hidden="true">›</span>') + '</div>' +
@@ -5009,7 +5021,6 @@ function bind() {
   window.addEventListener('hashchange', show);
   window.addEventListener('online', updateOnline);
   document.addEventListener('click', function (e) { var n = e.target.closest && e.target.closest('.tl-node[data-ll]'); if (n) mapTo(n.getAttribute('data-ll').split(',').map(Number)); });
-  document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.tl-node[data-ll]')) { e.preventDefault(); e.target.click(); } });
   window.addEventListener('offline', updateOnline);
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (prefs.theme === 'auto') onThemeChange(); });
   $('locate').addEventListener('click', function () { startCompass(); locate(); });
@@ -5158,10 +5169,11 @@ function startRest(firstOpen, deep, deepRoute, tour) {
   try { if (localStorage.getItem('rota-week') !== istWeek()) { countUse('week'); var bl = String(navigator.language || '').split('-')[0].toLowerCase(); countUse('lang-' + (['tr', 'en', 'ru', 'de', 'ar', 'fa', 'fr', 'es', 'uk', 'az', 'zh', 'it'].indexOf(bl) >= 0 ? bl : 'other')); } } catch (e) {}
   if (firstOpen) countUse('new');
   if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) countUse('app');
-  // Which channel sent this visit: ?src=tg-<chat> / qr-<hostel> / gsc, or a Google search. Only the fixed tag before '-' is
+  // Which channel sent this visit: ?src=tg-<chat> / qr-<hostel> / otel (the hotel's message) / video / ani (memory card) /
+  // sira (card at a queue) / gsc, or a Google search. Only the fixed tag before '-' is
   // counted (the chat or hostel name never leaves the phone), then ?src= is dropped so a reload or home-screen copy is not counted again.
   var q = new URLSearchParams(location.search), src = (q.get('src') || '').split('-')[0].toLowerCase();
-  if (src) { countUse('src-' + (['tg', 'qr', 'gsc'].indexOf(src) >= 0 ? src : 'other')); q.delete('src'); history.replaceState(history.state, '', location.pathname + (String(q) ? '?' + q : '') + location.hash); }
+  if (src) { countUse('src-' + (['tg', 'qr', 'gsc', 'otel', 'video', 'ani', 'sira'].indexOf(src) >= 0 ? src : 'other')); q.delete('src'); history.replaceState(history.state, '', location.pathname + (String(q) ? '?' + q : '') + location.hash); }
   else if (/^https:\/\/(www\.)?google\.[a-z.]+\/$/.test(document.referrer)) countUse('src-gsc');
   // Opened from a place's web page (yer/<id>.html): show that place, then drop ?yer= so a reload starts normally.
   // ?rota=<id> (a route's web page or a QR card) does the same for a ready route.

@@ -127,6 +127,9 @@ async function serve(request, env, client, path, cors) {
 
 // ---------- Daily tip notifications (Web Push) ----------
 // Only the push address the phone's browser gives is kept: no device id, no IP, no language, no place.
+// It ends by itself PUSH_TTL after the phone last sent it. The app sends it again once a week while it is used (checkPush in
+// app.js), so a visitor who has gone home stops getting tips and the address is not kept for ever (gizlilik.html says so).
+const PUSH_TTL = 14 * 24 * 3600;
 // The push carries no message, so nothing needs encrypting: the phone's service worker picks the words itself
 // (its language, its plan, the tip of the day). Signed with VAPID (secret VAPID_PRIVATE as JWK, var VAPID_PUBLIC).
 const PUSH_HOSTS = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9.-]+\.notify\.windows\.com)$/;
@@ -148,7 +151,7 @@ async function pushSub(request, env, path, cors) {
     if (path === '/push/unsub') await env.REPORTS.delete(key);
     else if (!(await kvLeft(env, 2))) return json({ error: 'busy' }, 503, cors);
     else if (!(await perDay(env, request, 'push', 5))) return json({ error: 'limit' }, 429, cors);   // junk addresses would crowd out real ones (see pushDaily)
-    else await env.REPORTS.put(key, '', { metadata: { e: endpoint } });   // the address rides in the metadata: one list reads them all
+    else await env.REPORTS.put(key, '', { metadata: { e: endpoint }, expirationTtl: PUSH_TTL });   // the address rides in the metadata: one list reads them all
   } catch (e) { return json({ error: 'busy' }, 503, cors); }
   return json({ ok: true }, 200, cors);
 }
@@ -175,6 +178,7 @@ export async function pushDaily(env) {
   for (const k of list.keys) {
     const u = k.metadata && pushHost(k.metadata.e);
     if (!u) { await env.REPORTS.delete(k.name); gone++; continue; }
+    if (!k.expiration) await env.REPORTS.put(k.name, '', { metadata: k.metadata, expirationTtl: PUSH_TTL }).catch(() => {});   // saved before addresses had an end
     auths[u.origin] = auths[u.origin] || (await vapidAuth(env, u.origin, key));
     try {
       const r = await fetch(k.metadata.e, { method: 'POST', headers: { TTL: '43200', Urgency: 'normal', Authorization: auths[u.origin], 'Content-Length': '0' } });
@@ -194,7 +198,7 @@ export async function pushDaily(env) {
 // 'src-*': the channel a visit came from (a ?src= link or a Google search), one of these fixed tags, once a day per phone.
 // 'lang-*': the phone's browser language, one of these fixed codes (anything else is 'other'), sent only together with 'week', so summed over a week it is weekly phones per language.
 const LANGS = ['tr', 'en', 'ru', 'de', 'ar', 'fa', 'fr', 'es', 'uk', 'az', 'zh', 'it', 'other'];
-const HIT_EVENTS = ['open', 'new', 'app', 'route', 'ask', 'week', 'src-tg', 'src-qr', 'src-gsc', 'src-other', ...LANGS.map((l) => 'lang-' + l)];
+const HIT_EVENTS = ['open', 'new', 'app', 'route', 'ask', 'week', 'src-tg', 'src-qr', 'src-otel', 'src-video', 'src-ani', 'src-sira', 'src-gsc', 'src-other', ...LANGS.map((l) => 'lang-' + l)];
 const istDay = (ms) => new Date(ms + 108e5).toISOString().slice(0, 10);   // Istanbul date (UTC+3)
 async function usage(request, env, path, cors) {
   if (path === '/hit') {
@@ -781,7 +785,7 @@ async function story(body, env, client, device, request) {
   const l = APP_LANGS.includes(body.l) ? body.l : null, id = typeof body.id === 'string' && /^[a-z0-9-]{1,40}$/.test(body.id) ? body.id : null;
   if (!l || !id) return { status: 400, body: { error: 'bad_story' } };
   const key = 's:2:' + l + ':' + id;
-  const hit = env.REPORTS && await env.REPORTS.get(key);
+  const hit = env.REPORTS && await env.REPORTS.get(key).catch(() => null);   // storage down: the story is made anew
   if (hit) return { body: JSON.parse(hit) };
   const data = await appData(env, l === 'tr' ? 'tr' : 'en');
   const p = data && (JSON.parse(data).places || []).find((x) => x.id === id);
