@@ -774,8 +774,9 @@ function focusBack(box, key) { var n = key && (box.querySelector(key) || box.que
 // ---------- Bottom sheet ----------
 function setSheet(size) { $('sheet').dataset.size = size; $('handle').setAttribute('aria-expanded', size !== 'peek'); }
 function sheetPx() { return $('sheet').getBoundingClientRect().height; }
-// bottom leaves room for the cat, which sits just above the sheet: it must not cover a place or a route end.
-function mapPadding() { return { top: 80, bottom: Math.round(sheetPx()) + 96, left: 30, right: 30 }; }
+// bottom leaves room for the cat, which sits just above the sheet: it must not cover a place or a route end. At least
+// 100 px stay for the map: with less (a phone on its side, the panel fully up) MapLibre shows a wrong part of the city.
+function mapPadding() { return { top: 80, bottom: Math.min(Math.round(sheetPx()) + 96, innerHeight - 180), left: 30, right: 30 }; }
 // Drag the panel up or down with a finger, from the handle or from anywhere on it (like a maps app); on release it snaps to small, half or full.
 var sheetDragged = false;
 function bindSheetDrag() {
@@ -1550,9 +1551,7 @@ function ensureMap() {
   overlaysReady = false;
   map = new maplibregl.Map({
     container: 'map', style: mapStyle(), center: [28.979, 41.012], zoom: 12.5,
-    // The app covers only the area of the offline map file (lng 28.55–29.35, lat 40.85–41.31), with a small
-    // margin, so the map cannot be scrolled out into the empty dark area around it.
-    minZoom: 9, maxZoom: 18, maxBounds: [[28.45, 40.8], [29.45, 41.3]], attributionControl: false,
+    minZoom: 9, maxZoom: 18, maxBounds: mapLimits(9), attributionControl: false,
     // A finger moves a little while tapping; the default (3 px) turned many taps into tiny drags that opened nothing.
     clickTolerance: 10
   });
@@ -1563,6 +1562,7 @@ function ensureMap() {
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.on('error', function (e) { console.warn('map error:', e && e.error ? (e.error.message || e.error) : e); if (e && e.sourceId === 'protomaps') mapFailed(); });
   map.on('dragstart', function () { if (trip.on && trip.follow) { trip.follow = false; renderTrip(); } });
+  ['dragstart', 'zoomend'].forEach(function (e) { map.on(e, function () { map.setMaxBounds(mapLimits(map.getZoom())); }); });
   map.on('load', function () {
     addOverlays();
     if (guide && myPos) drawGuide(myPos, true);
@@ -1709,15 +1709,20 @@ function addOverlays() {
 function clearRoute() { drawnStops = []; pendingRoute = null; routeTurn++; if (map && overlaysReady) map.getSource('route').setData(emptyFC()); }
 // easeTo/flyTo with padding leave that padding on the map, and fitBounds adds its own padding on top: with the
 // sheet open the two together are taller than the screen and fitBounds silently does nothing. Clear it first.
-function fitMap(b, opts) { map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); map.fitBounds(b, opts); }
+function fitMap(b, opts) { map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); map.setMaxBounds(mapLimits(9)); map.fitBounds(b, opts); }
+// The app covers only the area of the offline map file (lng 28.55–29.35, lat 40.85–41.31), with a small margin, so the
+// map cannot be scrolled out into the empty dark area around it. MapLibre applies the limit to the whole map, also to the
+// part under the panel, so the south one is lowered by the panel's height: without that a far-out view was pushed north
+// until the old city lay under the panel, and the islands could not be moved above it.
+function mapLimits(zoom) {
+  var y = maplibregl.MercatorCoordinate.fromLngLat([29, 40.8]).y + sheetPx() / (512 * Math.pow(2, zoom));
+  return [[28.45, new maplibregl.MercatorCoordinate(0, y).toLngLat().lat], [29.45, 41.3]];
+}
 function fitAll() {
   if (!map) return;
-  var b = new maplibregl.LngLatBounds([DATA.places[0].lng, DATA.places[0].lat], [DATA.places[0].lng, DATA.places[0].lat]);
-  // Frame the central city only: far beaches, airports and forests would zoom the map out too much.
-  DATA.places.forEach(function (p) {
-    if (p.district !== 'Sarıyer' && p.district !== 'Adalar' && p.lat > 40.95 && p.lat < 41.11 && p.lng > 28.83 && p.lng < 29.13) b.extend([p.lng, p.lat]);
-  });
-  fitMap(b, { padding: mapPadding(), maxZoom: 14 });
+  // What most visitors look for first: the old city, Galata, Taksim, the Bosphorus up to Dolmabahçe, and Üsküdar.
+  // Framing every place would zoom out so far that the map shows only suburbs and dots.
+  fitMap(new maplibregl.LngLatBounds([28.95, 41.002], [29.02, 41.045]), { padding: mapPadding(), maxZoom: 14 });
 }
 // ---------- Ways to travel between two points ----------
 // Street lines come from our server (openrouteservice, real streets); trips between places are kept on the phone.

@@ -1364,6 +1364,29 @@ test('ERİŞİM: 320 piksel genişlikte (yüzde 400 büyütme) hiçbir ekran yan
     assert.deepEqual(bad, []);
   } finally { await page('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); }
 });
+test('HARİTA ilk görünüm: tarihî yarımada ve Galata panelin üstünde, görünen yerde durur', async () => {
+  await open(BASE + '?lang=tr&ilk#rotalar'); await until('map && overlaysReady && firstFitDone'); await until('!map.isMoving() && map.areTilesLoaded()', 15000);
+  const r = await js(`const top = document.querySelector('.sheet').getBoundingClientRect().top, w = innerWidth, at = (id) => { const p = place(id), q = map.project([p.lng, p.lat]); return [Math.round(q.x), Math.round(q.y)]; };
+    return { top, w, zoom: map.getZoom(), pad: map.getPadding(), c: map.getCenter().toArray(), spots: ['ayasofya', 'topkapi', 'galata', 'kapalicarsi', 'dolmabahce'].map((id) => [id, ...at(id)]) };`);
+  for (const [id, x, y] of r.spots) assert.ok(x > 0 && x < r.w && y > 60 && y < r.top, id + ' görünmüyor: ' + JSON.stringify(r));
+  assert.ok(r.zoom >= 11.5, 'yer simgeleri görünecek kadar yakın değil: ' + r.zoom);
+  // The two widest routes (forests and islands): every stop must lie above the panel too.
+  for (const id of ['yesil', 'vapur']) {
+    const y = await js(`drawRoute(DATA.routes.find((x) => x.id === '${id}')); await new Promise((k) => map.once('moveend', k));
+      return [document.querySelector('.sheet').getBoundingClientRect().top].concat(DATA.routes.find((x) => x.id === '${id}').stops.filter((s) => s.place).map((s) => { const c = place(s.place); return Math.round(map.project([c.lng, c.lat]).y); }));`);
+    assert.ok(Math.max(...y.slice(1)) < y[0] && Math.min(...y.slice(1)) > 60, id + ' rotasının durağı panelin altında: ' + y);
+  }
+  // Moved as far south as it goes, the part above the panel ends at the edge of the map file (40.85) with its small margin.
+  const s = await js(`map.jumpTo({ center: [29.1, 41], zoom: 12 }); map.jumpTo({ center: [29.1, 40.5] }); return map.unproject([195, document.querySelector('.sheet').getBoundingClientRect().top]).lat;`);
+  assert.ok(Math.abs(s - 40.8) < 0.002, 'güney sınırı: ' + s);
+  // A phone turned on its side: the panel and the cat's room leave little, the old city must still be in the strip above the panel.
+  await page('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
+  try {
+    await open(BASE + '?lang=tr&yan#rotalar'); await until('map && overlaysReady && firstFitDone'); await until('!map.isMoving()', 15000);
+    const t = await js(`const p = place('ayasofya'); return [document.querySelector('.sheet').getBoundingClientRect().top, map.project([p.lng, p.lat]).y];`);
+    assert.ok(t[1] > 60 && t[1] < t[0], 'yan çevrilmiş telefonda Ayasofya görünmüyor: ' + t);
+  } finally { await page('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); }
+});
 test('YOL gece: saati bilinmeyen hat gece yarısından altıya kadar önerilmez', async () => {
   await open(BASE + '?lang=tr#rotalar');
   const r = await js(`await loadRail(); const L = RAIL.lines.filter((l) => !l.hours); return { ids: L.map((l) => l.id), night: L.map((l) => lineRunsAt(l, 30)).concat(L.map((l) => lineRunsAt(l, 1440 + 200))), day: L.map((l) => lineRunsAt(l, 720)) };`);
