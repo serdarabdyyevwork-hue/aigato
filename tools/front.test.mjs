@@ -1181,7 +1181,7 @@ test('YENI ekran okuyucu ve klavye: adlar dile uyar, odak kaybolmaz, cevaplar ok
     trip.start -= 60000; renderTrip(); const now = document.querySelector('#trip-panel .stats b').textContent, same = document.activeElement === b; trip.on = false; renderTrip(); return { was, now, same };`);
   assert.equal(trip.same, true); assert.notEqual(trip.was, trip.now);
   // Answers and short messages go to one region that is always on the page.
-  await js('asstState = () => "ready"; askServer = () => Promise.resolve({ reply: "Hello from the test" }); asst.last = 0; asstSend("hi")');
+  await js('localStorage.setItem("rota-ai", "cf"); asstState = () => "ready"; askServer = () => Promise.resolve({ reply: "Hello from the test" }); asst.last = 0; asstSend("hi")');
   await until('document.getElementById("sr-say").textContent === "Hello from the test"', 3000);
   await js('toast("Short message")'); await until('document.getElementById("sr-say").textContent === "Short message"', 3000);
   // The photo field can be reached with the keyboard, unverified fees say so in words.
@@ -1277,7 +1277,7 @@ test('YOL puan ve yorum: gezilmedi denen yerin puanı da anılarda görünür', 
 test('PLAN: "yarın" bir tarihtir; gün geçince kaymaz, kapalı uyarısı doğru günde kalır', async () => {
   await open(BASE + '?lang=tr#plan');
   const r = await js(`const at = (iso) => { istNow = () => new Date(iso); }, wall = (d) => d.toLocaleString('sv').slice(0, 16), id = DATA.places.find((p) => (p.closedDays || []).join() === '1' && sight(p)).id;
-    const see = () => { renderPlan(); return [wall(planStartDate()), schedule().items[0].closed, document.querySelector('[data-start=tomorrow]').getAttribute('aria-pressed'), document.getElementById('plan-custom').value]; };
+    const see = () => { renderPlan(); return [wall(planStartDate()), !!schedule().items[0].closed, document.querySelector('[data-start=tomorrow]').getAttribute('aria-pressed'), document.getElementById('plan-custom').value]; };
     at('2026-12-20T18:00:00'); plan = { stops: [], start: 'tomorrow', modes: {} }; myPos = null; togglePlan(id); const out = { sunday: see() };
     at('2026-12-21T08:30:00'); out.monday = see(); at('2026-12-21T14:10:00'); out.begun = see(); at('2026-12-23T10:00:00'); out.over = see();
     plan.start = 'now'; out.now = see(); return out;`);
@@ -1310,9 +1310,9 @@ test('GEZİ: yürürken harita bütün plana uzaklaşmaz, kedi götürürken pla
 });
 test('HARİTA: indirme sürerken düğme yeniden açılmaz, ikinci indirme başlamaz', async () => {
   await open(BASE + '?lang=tr#ayarlar');
-  const r = await js(`const f = window.fetch; let n = 0; window.fetch = (u, o) => String(u).includes('.pmtiles') ? (n++, Promise.resolve(new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array(1e6)); } })))) : f(u, o);
+  const r = await js(`const f = window.fetch; let n = 0; window.fetch = (u, o) => String(u).includes('.pmtiles') && !(o && o.headers) ? (n++, Promise.resolve(new Response(new ReadableStream({ start(c) { c.enqueue(new Uint8Array(1e6)); } })))) : f(u, o);
     mapFile = null; downloadMap(); await new Promise((k) => setTimeout(k, 300)); updateOnline(); const b = document.getElementById('map-download'), s = document.getElementById('map-status').textContent; downloadMap(); await new Promise((k) => setTimeout(k, 100)); window.fetch = f;
-    return { n, off: b.disabled, s, online: t('mapOnline') };`);
+    return { n, off: b.disabled, s, online: t('mapOnline') };`);   // the map's own reads ask for a range and are not counted
   assert.equal(r.off, true); assert.equal(r.n, 1); assert.notEqual(r.s, r.online);
 });
 test('KAYIP YOK: depolama doluysa bildirim yine gider; meşgulken yazılan soru kutuda kalır', async () => {
@@ -1377,6 +1377,13 @@ test('BOZUK KAYIT: bozuk ziyaret ya da bildirim kaydı uygulamayı kapatmaz; Mal
 test('ESKİ TELEFON: pencere açamayan tarayıcıda asistan Google\'a bir şey vermeden çalışır', async () => {
   const r = await js(`localStorage.removeItem('rota-ai'); aiKept = ''; const M = HTMLDialogElement.prototype.showModal; delete HTMLDialogElement.prototype.showModal; let ran = 0; askAiWho(() => ran++); const who = aiWho(), left = document.querySelectorAll('dialog.aiwho').length; HTMLDialogElement.prototype.showModal = M; aiKept = ''; return { ran, who, left };`);
   assert.deepEqual(r, { ran: 1, who: 'cf', left: 0 });
+});
+test('KAPALI GÜN: yılbaşında ve bayramda kapalı yer planda, kartta ve "bugün açık" süzgecinde bilinir', async () => {
+  const r = await js(`const see = (iso) => { istNow = () => new Date(iso); plan = { stops: ['dolmabahce'], start: 'now', modes: {} }; renderPlan(); const w = document.querySelector('#plan-body .warn'); filt.open = true; renderExplore(); const listed = !!document.querySelector('#explore-list [data-add=dolmabahce]'); openPlace('dolmabahce'); return [w ? w.textContent.replace(/[\u2066-\u2069]/g, '') : '', listed, document.querySelector('#view-yer .facts').textContent.includes('Bugün kapalı')]; };
+    const o = { newYear: see('2027-01-01T10:00:00'), monday: see('2027-01-04T10:00:00'), open: see('2027-01-05T10:00:00'), eid: see('2027-03-09T10:00:00'), eidNextYear: see('2028-03-09T10:00:00') }; filt.open = false; plan.stops = []; renderPlan(); renderExplore(); return o;`);
+  assert.ok(r.newYear[0].startsWith('Bu yer 1 Ocak günü kapalı'), r.newYear[0]); assert.deepEqual(r.newYear.slice(1), [false, true]);
+  assert.ok(r.monday[0].startsWith('Bu yer Pazartesi günü kapalı'), r.monday[0]); assert.deepEqual(r.open, ['', true, false]);
+  assert.deepEqual(r.eid.slice(1), [false, true]); assert.deepEqual(r.eidNextYear, ['', true, false]);
 });
 // PAYWALL is off today; these hold on the day it is switched on.
 test('LİSANS: kayıtlı harita yalnızca biten kodda ve internet varken silinir; tek yanlış 402 kodu düşürmez', async () => {

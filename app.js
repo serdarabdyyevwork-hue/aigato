@@ -68,6 +68,7 @@ function applyTheme() {
   var t = tokens(), root = document.documentElement;
   Object.keys(t).forEach(function (k) { root.style.setProperty('--' + k, t[k]); });
   root.style.setProperty('--help', HELP_RED[isDark() ? 1 : 0]);
+  root.style.setProperty('--map-icon', isDark() ? 'invert(1)' : 'none');   // the map library draws its icons in black
   // "only light": browsers with a forced dark mode for websites (Samsung Internet, Chrome's auto dark) must not
   // darken the page over the visitor's choice; a forced dark filter also washes out the colours.
   var scheme = isDark() ? 'dark' : 'only light';
@@ -378,7 +379,8 @@ var UI = {
   streetOff: { tr: 'Sokak yolu şu an alınamadı. Numaralar durak sırasını gösterir.', en: 'Street directions are not available right now. The numbers show the order of the stops.' },
   leave: { tr: 'çıkış {t}', en: 'leave {t}' },
   stayMin: { tr: '~{m} dk', en: '~{m} min' },
-  closedWarn: { tr: 'Bu yer {d} günleri kapalı. Başka bir güne al ya da plandan çıkar.', en: 'This place is closed on {d}. Move it to another day or remove it.' },
+  closedToday: { tr: 'Bugün kapalı', en: 'Closed today' },
+  closedWarn: { tr: 'Bu yer {d} günü kapalı. Başka bir güne al ya da plandan çıkar.', en: 'This place is closed on {d}. Move it to another day or remove it.' },
   lateWarn: { tr: 'Bu saatte kapalı olabilir (açık {o}–{c})', en: 'May be closed at this time (open {o}–{c})' },
   catAsk: { tr: 'Kediye sor', en: 'Ask the cat' },
   catListening: { tr: 'Seni dinliyorum… Susunca gönderirim.', en: 'I am listening… I send it when you stop speaking.' },
@@ -739,6 +741,12 @@ function haversineKm(a, b) {
   var h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.pow(Math.sin(dLng / 2), 2);
   return 2 * R * Math.asin(Math.sqrt(h));
 }
+// Is the place closed on that day: 'day' for a weekday of closedDays, 'date' for one of closedDates ("01-01" every year, "2027-03-09" once), else ''.
+function closedOn(p, d) {
+  if ((p.closedDays || []).indexOf(d.getDay()) >= 0) return 'day';
+  var iso = wallIso(d).slice(0, 10);
+  return (p.closedDates || []).some(function (x) { return x === iso || x === iso.slice(5); }) ? 'date' : '';
+}
 function factsHtml(p) {
   var out = (p.fees || []).map(function (f) {
     var s = tx(f), q = t('toVerify');
@@ -746,6 +754,7 @@ function factsHtml(p) {
   });
   if (p.approx) out.push('<span class="fact check">' + esc(t('approx')) + '</span>');
   var last = (p.fees || []).map(function (f) { return f.checked || ''; }).sort().pop();   // newest date a fee was checked at its source
+  if (closedOn(p, istNow())) out.unshift('<span class="fact shut">' + esc(t('closedToday')) + '</span>');
   if (last) out.push('<span class="fact">' + esc(t('checkedOn') + ' ' + new Date(last + 'T12:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })) + '</span>');
   return '<div class="facts">' + out.join('') + '</div>';
 }
@@ -3187,7 +3196,7 @@ function renderExplore() {
   $('explore-district').innerHTML = '<option value="all">' + esc(t('allDistricts')) + '</option>' + districts.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('');
   $('explore-district').value = filt.district;
   // Search looks at the name in every language, the district, the category and the note.
-  var q = fold(filt.q || '').trim(), today = istNow().getDay();
+  var q = fold(filt.q || '').trim(), today = istNow();
   var list = DATA.places.filter(function (p) {
     // Hotels only when asked for: the hotel filter, or a search for one by name.
     if (!sight(p) && filt.cats.indexOf('otel') < 0 && !q) return false;
@@ -3196,7 +3205,7 @@ function renderExplore() {
       if (q.split(/\s+/).some(function (w) { return hay.indexOf(w) < 0; })) return false;
     }
     return (!filt.cats.length || filt.cats.indexOf(p.cat) >= 0) && (!filt.free || isFree(p)) && (filt.district === 'all' || p.district === filt.district) &&
-      (!filt.open || (p.closedDays || []).indexOf(today) < 0) && (!filt.short || visitMin(p) <= 60);
+      (!filt.open || !closedOn(p, today)) && (!filt.short || visitMin(p) <= 60);
   });
   var dist = function (p) { return myPos ? haversineKm(myPos, { lat: p.lat, lng: p.lng }) : 0; };
   list.sort(filt.near && myPos ? function (a, b) { return dist(a) - dist(b); } : function (a, b) { return tx(a.name).localeCompare(tx(b.name), lang); });
@@ -3270,7 +3279,7 @@ function schedule() {
       if (leg.mode === 'walk') walkKm += leg.km;
     }
     var arrive = new Date(cur), leave = new Date(cur.getTime() + visitMin(p) * 60000);
-    var closed = (p.closedDays || []).indexOf(arrive.getDay()) >= 0;
+    var closed = closedOn(p, arrive);
     items.push({ p: p, leg: leg, arrive: arrive, leave: leave, closed: closed, late: !closed && lateAt(p.hours, arrive, leave) });
     cur = leave; prev = p;
   });
@@ -3315,7 +3324,7 @@ function renderPlan() {
     html += '<div class="pstop"><div class="time">' + hhmm(it.arrive) + '<small>' + esc(t('leave', { t: hhmm(it.leave) })) + '</small></div>' +
       '<button type="button" class="open" data-open="' + esc(it.p.id) + '" style="border:0;background:transparent;text-align:start;padding:0;cursor:pointer;min-width:0;color:inherit">' +
       '<h3>' + esc(tx(it.p.name)) + '</h3><span class="where">' + esc(tx(DATA.categories[it.p.cat])) + ' · ' + esc(it.p.district) + ' · ' + esc(t('stayMin', { m: visitMin(it.p) })) + '</span>' +
-      (it.closed ? '<p class="warn">' + esc(t('closedWarn', { d: dayName(it.arrive.getDay()) })) + '</p>' : '') +
+      (it.closed ? '<p class="warn">' + esc(t('closedWarn', { d: it.closed === 'date' ? it.arrive.toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) : dayName(it.arrive.getDay()) })) + '</p>' : '') +
       (it.late ? '<p class="warn">' + esc(t('lateWarn', { o: clock(it.p.hours.open), c: clock(it.p.hours.close) })) + '</p>' : '') + '</button>' +
       '<div class="tools"><button type="button" class="tool' + (isVisited(it.p.id) ? ' done' : '') + '" data-visit="' + esc(it.p.id) + '" aria-label="' + esc(t('markVisit') + ': ' + tx(it.p.name)) + '" aria-pressed="' + (isVisited(it.p.id) ? 'true' : 'false') + '">✓</button>' +
       '<button type="button" class="tool" data-up="' + i + '" aria-label="' + esc(t('moveUp') + ': ' + tx(it.p.name)) + '">↑</button>' +

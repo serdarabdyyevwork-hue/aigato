@@ -232,9 +232,9 @@ await test('reports go to D1: 10 a day per address with 0 KV writes, the 11th re
 await test('report contact: optional, trimmed, at most 120 characters', async () => {
   const D1 = fakeD1(), e = { ...env, REPORTS: countingKV(), FEEDBACK: D1 };
   assert.equal((await sendFrom(e, { text: 'a', contact: '  t.me/ornek  ' })).status, 200);
-  assert.equal((await sendFrom(e, { text: 'a', contact: '   ' })).status, 200);
-  assert.equal((await sendFrom(e, { text: 'a', contact: 'x'.repeat(121) })).status, 400);
-  assert.equal((await sendFrom(e, { text: 'a', contact: 'x'.repeat(120) })).status, 200);
+  assert.equal((await sendFrom(e, { text: 'b', contact: '   ' })).status, 200);   // not the same text: two in one millisecond are stored once
+  assert.equal((await sendFrom(e, { text: 'c', contact: 'x'.repeat(121) })).status, 400);
+  assert.equal((await sendFrom(e, { text: 'c', contact: 'x'.repeat(120) })).status, 200);
   assert.deepEqual(D1.db.prepare('SELECT contact FROM reports ORDER BY id').all().map((r) => r.contact), ['t.me/ornek', null, 'x'.repeat(120)]);
   assert.equal((await sendFrom(e, { text: 'x'.repeat(1001) })).status, 400);
 });

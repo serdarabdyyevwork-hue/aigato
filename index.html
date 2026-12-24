@@ -56,6 +56,13 @@ button, select, input, textarea { font: inherit; color: inherit; }
 
 #map { position: fixed; inset: 0; background: var(--soft); }
 .maplibregl-ctrl-top-right, .maplibregl-ctrl-top-left { top: calc(var(--top) + 64px); }
+.maplibregl-ctrl-top-left { max-width: calc(100% - 66px); }   /* the credits do not run under the zoom buttons */
+.maplibregl-ctrl-group button { width: 44px; height: 44px; }
+.maplibregl-ctrl-group button + button { border-top-color: var(--line); }
+.maplibregl-ctrl-group, .maplibregl-ctrl-attrib.maplibregl-compact { background: var(--surface); color: var(--ink); border-radius: 12px; }
+.maplibregl-ctrl-group .maplibregl-ctrl-icon, .maplibregl-ctrl-attrib-button { filter: var(--map-icon, none); }
+.maplibregl-ctrl-attrib a { color: inherit; }
+.maplibregl-ctrl-attrib { direction: ltr; text-align: left; }   /* the credits are Latin text in Arabic too */
 .maplibregl-popup-content { color: #12233D; }
 
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -118,13 +125,14 @@ button.card { width: 100%; text-align: start; cursor: pointer; }
 .photos .ph { display: block; width: 100%; padding: 0; border: 0; background: var(--soft); border-radius: 10px; overflow: hidden; cursor: zoom-in; aspect-ratio: 4 / 3; }
 .photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .photos figcaption { font-size: .6875rem; color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
-.photos figcaption a { color: inherit; }
+.photos figcaption a { color: inherit; display: inline-block; min-height: 24px; }
 .lightbox { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,.92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; }
 .lightbox img { max-width: 100%; max-height: 78vh; object-fit: contain; border-radius: 6px; }
 .lightbox p { margin: 0; font-size: .75rem; text-align: center; overflow-wrap: anywhere; }
 .lightbox a { color: #E6E6E6; }
 .fact { font-size: 12.5px; border-radius: 6px; padding: 3px 8px; background: var(--soft); }
 .fact.check { background: var(--warn-bg); color: var(--warn-ink); }
+.fact.shut { background: #C62828; color: #FFFFFF; font-weight: 700; }
 .leg { margin: 0 0 12px; margin-inline-start: 42px; font-size: 13px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
 .leg::before { content: ""; width: 14px; height: 2px; background: var(--accent); flex: none; }
 
