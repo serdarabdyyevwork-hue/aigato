@@ -568,60 +568,60 @@
  },
  "spot_here": [
   {
-   "tr": "Bak, burada bir sürü kedi var! Benim yerime onları sever misin?",
-   "en": "Look, lots of cats here! Would you pet them for me?",
-   "ru": "Смотри, здесь столько кошек! Погладишь их за меня?",
-   "de": "Schau, hier sind viele Katzen! Streichelst du sie für mich?",
-   "ar": "انظر، هنا قطط كثيرة! هل تداعبها من أجلي؟",
-   "fr": "Regarde, plein de chats ici ! Tu veux bien les caresser pour moi ?",
-   "es": "¡Mira, cuántos gatos hay aquí! ¿Los acaricias por mí?"
+   "tr": "Bak, burada bir sürü kedi var! Benim için onlara uzaktan selam verir misin?",
+   "en": "Look, lots of cats here! Will you say hello from a distance for me?",
+   "ru": "Смотри, здесь столько кошек! Передашь им привет издалека?",
+   "de": "Schau, hier sind viele Katzen! Grüßt du sie von Weitem für mich?",
+   "ar": "انظر، هنا قطط كثيرة! هل تلقي عليها التحية من بعيد؟",
+   "fr": "Regarde, plein de chats ici ! Tu leur dis bonjour de loin pour moi ?",
+   "es": "¡Mira, cuántos gatos hay aquí! ¿Los saludas de lejos por mí?"
   },
   {
-   "tr": "Burası kedi dolu! Bir tanesini benim için okşar mısın?",
-   "en": "This place is full of cats! Could you give one a gentle pet for me?",
-   "ru": "Тут полно кошек! Погладь одну нежно за меня, хорошо?",
-   "de": "Hier wimmelt es von Katzen! Streichelst du eine ganz sanft für mich?",
-   "ar": "هذا المكان مليء بالقطط! هل تداعب واحدة بلطف من أجلي؟",
-   "fr": "Cet endroit est plein de chats ! Tu en caresses un doucement pour moi ?",
-   "es": "¡Este sitio está lleno de gatos! ¿Acaricias a uno con cariño por mí?"
+   "tr": "Burası kedi dolu! Birinin fotoğrafını çeker misin? Rahatsız etmeden ama.",
+   "en": "This place is full of cats! Could you take a photo of one? Without disturbing it, please.",
+   "ru": "Тут полно кошек! Сфотографируешь одну? Только не беспокой её.",
+   "de": "Hier wimmelt es von Katzen! Machst du ein Foto von einer? Aber ohne sie zu stören.",
+   "ar": "هذا المكان مليء بالقطط! هل تلتقط صورة لواحدة منها؟ لكن دون أن تزعجها.",
+   "fr": "Cet endroit est plein de chats ! Tu en prends un en photo ? Sans le déranger.",
+   "es": "¡Este sitio está lleno de gatos! ¿Le haces una foto a uno? Pero sin molestarlo."
   },
   {
-   "tr": "Patili arkadaşlarım burada. Onlara benden bir sevgi bırakır mısın?",
-   "en": "My furry friends live here. Will you leave them a little love from me?",
-   "ru": "Здесь живут мои пушистые друзья. Передашь им от меня немного ласки?",
-   "de": "Hier wohnen meine pelzigen Freunde. Gibst du ihnen ein bisschen Liebe von mir?",
-   "ar": "أصدقائي ذوو الفراء يعيشون هنا. هل تمنحهم بعض الحب مني؟",
-   "fr": "Mes amis à poils vivent ici. Tu leur donnes un peu d'amour de ma part ?",
-   "es": "Aquí viven mis amigos peludos. ¿Les das un poco de cariño de mi parte?"
+   "tr": "Patili arkadaşlarım burada. Onlara benden selam söyler misin?",
+   "en": "My furry friends live here. Will you say hi to them from me?",
+   "ru": "Здесь живут мои пушистые друзья. Передашь им от меня привет?",
+   "de": "Hier wohnen meine pelzigen Freunde. Richtest du ihnen einen Gruß von mir aus?",
+   "ar": "أصدقائي ذوو الفراء يعيشون هنا. هل تبلغهم سلامي؟",
+   "fr": "Mes amis à poils vivent ici. Tu leur passes le bonjour de ma part ?",
+   "es": "Aquí viven mis amigos peludos. ¿Les das recuerdos de mi parte?"
   }
  ],
  "spot_route": [
   {
-   "tr": "Yolumuz {place} içinden geçiyor. Kedileri sevmeyi unutma!",
-   "en": "Our route passes {place}. Don't forget to pet the cats!",
-   "ru": "Наш путь идёт через {place}. Не забудь погладить кошек!",
-   "de": "Unser Weg führt durch {place}. Vergiss nicht, die Katzen zu streicheln!",
-   "ar": "طريقنا يمر عبر {place}. لا تنسَ أن تداعب القطط!",
-   "fr": "Notre route passe par {place}. N'oublie pas de caresser les chats !",
-   "es": "Nuestra ruta pasa por {place}. ¡No olvides acariciar a los gatos!"
+   "tr": "Yolumuz {place} içinden geçiyor. Kedilere uzaktan selam verelim!",
+   "en": "Our route passes {place}. Let's say hello to the cats from a distance!",
+   "ru": "Наш путь идёт через {place}. Поздороваемся с кошками издалека!",
+   "de": "Unser Weg führt durch {place}. Grüßen wir die Katzen von Weitem!",
+   "ar": "طريقنا يمر عبر {place}. لنلقِ التحية على القطط من بعيد!",
+   "fr": "Notre route passe par {place}. Saluons les chats de loin !",
+   "es": "Nuestra ruta pasa por {place}. ¡Saludemos a los gatos de lejos!"
   },
   {
-   "tr": "Birazdan {place} geliyor; oradaki kedileri benim için sev, olur mu?",
-   "en": "{place} is coming up; pet the cats there for me, okay?",
-   "ru": "Скоро {place}; погладь там кошек за меня, ладно?",
-   "de": "Gleich kommt {place}; streichel dort die Katzen für mich, ja?",
-   "ar": "سنصل قريبًا إلى {place}؛ داعب القطط هناك من أجلي، اتفقنا؟",
-   "fr": "Bientôt {place} ; caresse les chats là-bas pour moi, d'accord ?",
-   "es": "Pronto llegamos a {place}; acaricia a los gatos de allí por mí, ¿vale?"
+   "tr": "Birazdan {place} geliyor; oradaki kedilere benden selam söyle, olur mu?",
+   "en": "{place} is coming up; say hi to the cats there for me, okay?",
+   "ru": "Скоро {place}; передай там кошкам привет от меня, ладно?",
+   "de": "Gleich kommt {place}; grüß die Katzen dort von mir, ja?",
+   "ar": "سنصل قريبًا إلى {place}؛ سلّم على القطط هناك من أجلي، اتفقنا؟",
+   "fr": "Bientôt {place} ; dis bonjour aux chats de là-bas pour moi, d'accord ?",
+   "es": "Pronto llegamos a {place}; saluda a los gatos de allí por mí, ¿vale?"
   },
   {
    "tr": "{place} kedilerle dolu. Geçerken onlara selamımı ilet!",
-   "en": "{place} is full of cats. Say hi and give them a pet as we pass!",
-   "ru": "{place} — место, полное кошек. Поздоровайся и погладь их по пути!",
-   "de": "{place} ist voller Katzen. Sag Hallo und streichel sie im Vorbeigehen!",
-   "ar": "{place} مليء بالقطط. سلّم عليها وداعبها ونحن نمر!",
-   "fr": "{place} est plein de chats. Dis bonjour et caresse-les en passant !",
-   "es": "{place} está lleno de gatos. ¡Salúdalos y acarícialos al pasar!"
+   "en": "{place} is full of cats. Say hi to them as we pass!",
+   "ru": "{place} это место, полное кошек. Поздоровайся с ними по пути!",
+   "de": "{place} ist voller Katzen. Sag ihnen Hallo im Vorbeigehen!",
+   "ar": "{place} مليء بالقطط. سلّم عليها ونحن نمر!",
+   "fr": "{place} est plein de chats. Dis-leur bonjour en passant !",
+   "es": "{place} está lleno de gatos. ¡Salúdalos al pasar!"
   }
  ],
  "spots": [

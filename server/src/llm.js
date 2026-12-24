@@ -83,34 +83,43 @@ export async function* sseEvents(body, model) {
 export function geminiClient(key, fetchFn) {
   const go = fetchFn || ((...a) => fetch(...a));
   return { messages: { async create(p, signal) {
-    const r = await go(GEMINI_URL, {
-      method: 'POST', signal,
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
-      body: JSON.stringify({ model: p.model, ...toOpenAI(p), ...(p.stream ? { stream: true } : {}) })
-    });
+    let r;
+    try {
+      r = await go(GEMINI_URL, {
+        method: 'POST', signal,
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+        body: JSON.stringify({ model: p.model, ...toOpenAI(p), ...(p.stream ? { stream: true } : {}) })
+      });
+    } catch (e) { throw new LLMError(502, 'network'); }   // not reached, or dropped: withFallback goes on
     if (!r.ok) {
-      let why = ''; try { const e = await r.json(); why = String(((Array.isArray(e) ? e[0] : e).error || {}).message || '').slice(0, 200); } catch { /* no reason given */ }
+      // Only Google's own short code (like RESOURCE_EXHAUSTED) goes to the log: its message might repeat the question.
+      let why = ''; try { const e = await r.json(); why = String(((Array.isArray(e) ? e[0] : e).error || {}).status || '').replace(/[^A-Z_]/g, '').slice(0, 40); } catch { /* no reason given */ }
       throw new LLMError(r.status, why);
     }
     if (p.stream) return sseEvents(r.body, p.model);
-    const d = await r.json(), ch = (d.choices || [])[0] || {};
+    const d = await r.json().catch(() => { throw new LLMError(502, 'bad json'); }), ch = (d.choices || [])[0] || {};
     return fromOpenAI(ch.message, ch.finish_reason, d.usage, d.model || p.model);
   } } };
 }
 
 // Gemini mostly starts answering in 1 to 5 seconds, but one time in three it took 7 to 17 (measured 2026-12-22). After `ms`
 // the same question goes out once more; the first answer is used and the other request is dropped. Costs one more free answer.
-export function hedged(client, ms) {
+// After `limit` both are dropped, so the backup can still answer before the phone gives up (30 s).
+export function hedged(client, ms, limit = 12000) {
   return { messages: { async create(p) {
     const t0 = Date.now(), stop = [], ask = (n) => { stop[n] = new AbortController(); return client.messages.create(p, stop[n].signal).then((r) => ({ r, n })); };
-    let timer; const first = ask(0), late = new Promise((ok) => { timer = setTimeout(ok, ms); });
+    let timer, end; const first = ask(0), late = new Promise((ok) => { timer = setTimeout(ok, ms); }), over = new Promise((ok, no) => { end = setTimeout(() => no(new LLMError(504, 'slow')), limit); });
     try {
       // A failure before the time is up is thrown at once: withFallback knows what to do with it.
-      const win = await Promise.race([first, late]) || await Promise.any([first, ask(1)]).catch((e) => { throw e.errors[0]; });
+      const win = await Promise.race([first, late, over]) || await Promise.race([Promise.any([first, ask(1)]).catch((e) => { throw e.errors[0]; }), over]);
       stop.forEach((c, n) => { if (n !== win.n) c.abort(); });
       console.log(JSON.stringify({ ai_ms: Date.now() - t0, asked: stop.length, used: win.n + 1 }));
       return win.r;
-    } finally { clearTimeout(timer); }
+    } catch (e) {
+      if (e.why === 'slow') stop.forEach((c) => c.abort());
+      if (stop.length > 1) e.tried = true;   // asked twice already: withFallback does not ask a third time
+      throw e;
+    } finally { clearTimeout(timer); clearTimeout(end); }
   } } };
 }
 
@@ -120,7 +129,7 @@ export function withFallback(primary, backup) {
     try { return await primary.messages.create(p); }
     catch (e) {
       if (!(e instanceof LLMError)) throw e;
-      if (e.status >= 500) { try { return await primary.messages.create(p); } catch (e2) { if (!backup) throw e2; } }
+      if (e.status >= 500 && !e.tried) { try { return await primary.messages.create(p); } catch (e2) { if (!backup) throw e2; } }
       if (!backup) throw e;
       return backup.messages.create(p);
     }
@@ -128,7 +137,8 @@ export function withFallback(primary, backup) {
 }
 
 export function workersAiClient(ai, model) {
-  return { messages: { async create(p) {
+  // small: its free day is short, so chat() sends it fewer tables.
+  return { small: true, messages: { async create(p) {
     let d;
     try { d = await ai.run(model, toOpenAI(p)); }
     catch (e) { throw new LLMError(/429|limit|neuron/i.test(String(e && e.message)) ? 429 : 502); }

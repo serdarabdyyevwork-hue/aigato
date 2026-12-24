@@ -48,7 +48,7 @@ Sunucunun okuduğu gizli anahtarlar (yalnızca adları; değerleri hiçbir dosya
 
 - `GEMINI_API_KEY`: asistan ve çeviri.
 - `IP_HASH_SECRET`: uzun, rastgele bir değer. Günlük sınırlar ziyaretçi adresini bu anahtarla karıştırarak (HMAC) saklar. Yoksa bildirimler, yorumlar, bildirim (push) kaydı ve yönetim sayfası reddedilir. Yayından önce koy.
-- `ADMIN_TOKEN`: `yonetim.html` sayfasının şifresi (bildirimleri ve kullanım sayılarını okumak için).
+- `ADMIN_TOKEN`: `yonetim.html` sayfasının şifresi (bildirimleri ve kullanım sayılarını okumak için). En az 32 rastgele karakter olsun; başka bir yerde kullandığın şifreyi koyma.
 - `CF_ANALYTICS_TOKEN`: `/stats` için, "Account Analytics: Read" izinli Cloudflare jetonu.
 - `ORS_KEY`: sokak yolları (aşağıda A).
 - `GOOGLE_TTS_KEY`: sesli okuma (aşağıda B).

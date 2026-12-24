@@ -5,7 +5,7 @@
   },
   "nav": { "sos": "SOS" },
   "hero": {
-    "bubble": "Bonjour ! Je veille sur vous à Istanbul.",
+    "bubble": "Bonjour ! Je vous montre le chemin à Istanbul.",
     "title": "Votre *guide sûr* pour Istanbul.",
     "lead": "Un chat guide dans votre langue : estimation honnête du prix du taxi, le 112 en un geste et une carte qui fonctionne hors ligne.",
     "cta": "Ouvrir Aigato",
@@ -75,11 +75,12 @@
     ]
   },
   "cat": {
+    "stop": "Arrêter les mouvements du chat",
     "kicker": "Faites connaissance avec votre guide",
     "title": "Un chat qui marche avec vous",
     "tips": ["Touchez : il parle", "Maintenez : il fait la sieste", "Caressez : il ronronne"],
     "lines": [
-      "Bonjour ! Je veille sur vous à Istanbul.",
+      "Bonjour ! Je vous montre le chemin à Istanbul.",
       "Les prix des taxis ici sont des estimations. Vérifiez que le compteur est allumé.",
       "Le 112 est un seul numéro pour la police, l'ambulance et les pompiers.",
       "Téléchargez la carte une fois et elle fonctionne hors ligne.",
@@ -119,7 +120,7 @@
       },
       {
         "q": "Où vont ma position et mes données ?",
-        "a": "Vos réglages, votre plan, les lieux visités et vos badges restent uniquement sur votre téléphone. Votre position est utilisée sur votre téléphone. Le serveur reçoit seulement les questions posées au chat, les textes que vous traduisez, les signalements et avis que vous envoyez, et l'adresse de la notification du matin si vous activez les notifications."
+        "a": "Vos réglages, votre plan, les lieux visités et vos badges sont enregistrés uniquement sur votre téléphone. Votre position est utilisée sur votre téléphone ; elle n'est envoyée au serveur, de façon approximative, que si vous choisissez de la partager avec le chat. Le serveur reçoit aussi d'autres données, par exemple les questions posées au chat, les textes que vous faites traduire ou lire à voix haute, et les signalements et avis que vous envoyez. La liste complète est sur la page de confidentialité."
       }
     ]
   },

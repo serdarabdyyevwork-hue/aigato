@@ -1,6 +1,6 @@
 {
  "city": "istanbul",
- "updated": "2026-12-13",
+ "updated": "2026-12-24",
  "fares": {
   "taxi": {
    "start": 71.94,
@@ -49,12 +49,12 @@
   "carsi": {
    "tr": "Çarşı",
    "en": "Bazaar",
-   "color": "#C77D1E"
+   "color": "#A66819"
   },
   "doga": {
    "tr": "Doğa ve piknik",
    "en": "Nature and picnic",
-   "color": "#2E8B3A"
+   "color": "#2C8738"
   },
   "tiyatro": {
    "tr": "Tiyatro ve sahne",
@@ -181,16 +181,18 @@
    },
    "fees": [
     {
-     "tr": "Güncel ücret doğrulanacak (yeni işletmenin tarifesi yayınlanmadı)",
-     "en": "Current price to be verified (the new operator has not published a tariff)",
-     "verified": false
+     "tr": "Yabancı ziyaretçi, e-bilet: 2.250 TL",
+     "en": "Foreign visitors, e-ticket: 2,250 TL",
+     "verified": true,
+     "source": "https://yerebatansarnici.gov.tr/en/buy-ticket/",
+     "checked": "2026-12-24"
     }
    ],
    "hours": {
     "open": 540,
     "close": 1080,
-    "checked": "2026-12-05",
-    "source": "note"
+    "checked": "2026-12-24",
+    "source": "https://yerebatansarnici.gov.tr/en/buy-ticket/"
    }
   },
   {
@@ -213,7 +215,7 @@
      "en": "Foreigners: €15",
      "verified": true,
      "source": "https://muze.gov.tr/muze-detay?SectionId=IAR01&DistId=IAR",
-     "checked": "2026-12-13"
+     "checked": "2026-12-23"
     },
     {
      "tr": "T.C. vatandaşı: Müzekart ile (Müzekart 1 Aralık 2026'dan itibaren yıllık 300 TL)",
@@ -225,7 +227,7 @@
     "open": 540,
     "close": 1110,
     "last": 1050,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://muze.gov.tr/muze-detay?SectionId=IAR01&DistId=IAR"
    }
   },
@@ -240,8 +242,8 @@
     "en": "Topkapı Palace"
    },
    "note": {
-    "tr": "SALI KAPALI. 09:00–17:30, gişe 17:00'de kapanır. Kombine bilet sarayı, Harem'i ve Aya İrini'yi kapsar, 1 gün geçerli. Müzekart Harem ve Aya İrini'de geçmez.",
-    "en": "CLOSED ON TUESDAYS. 09:00–17:30, ticket office closes 17:00. The combined ticket covers the palace, the Harem and Hagia Irene, valid for 1 day. The Museum Card is not valid for the Harem and Hagia Irene."
+    "tr": "SALI KAPALI. 1 Ocak'ta ve Ramazan Bayramı'nın ilk günü de kapalı. 09:00–17:30, gişe 17:00'de kapanır. Kombine bilet sarayı, Harem'i ve Aya İrini'yi kapsar, 1 gün geçerli. Müzekart Harem ve Aya İrini'de geçmez.",
+    "en": "CLOSED ON TUESDAYS. Also closed on 1 January and on the first day of Eid al-Fitr. 09:00–17:30, ticket office closes 17:00. The combined ticket covers the palace, the Harem and Hagia Irene, valid for 1 day. The Museum Card is not valid for the Harem and Hagia Irene."
    },
    "fees": [
     {
@@ -249,21 +251,21 @@
      "en": "Combined, Turkish visitors: 500 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/2/topkapi-sarayi",
-     "checked": "2026-12-13"
+     "checked": "2026-12-23"
     },
     {
      "tr": "Kombine, yabancı: 2.750 TL",
      "en": "Combined, foreign visitors: 2,750 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/2/topkapi-sarayi",
-     "checked": "2026-12-13"
+     "checked": "2026-12-23"
     },
     {
-     "tr": "İndirimli (öğrenci): 250 TL",
-     "en": "Discounted (students): 250 TL",
+     "tr": "İndirimli (öğrenci): 250 TL. Yabancı öğrenci bunun 2 katını öder, ISIC kartı gösterir",
+     "en": "Discounted (students): 250 TL; foreign students pay twice that and need an ISIC card",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/2/topkapi-sarayi",
-     "checked": "2026-12-13"
+     "checked": "2026-12-24"
     }
    ],
    "closedDays": [
@@ -274,9 +276,13 @@
     "open": 540,
     "close": 1050,
     "last": 1020,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://www.millisaraylar.gov.tr/Lokasyon/2/topkapi-sarayi"
-   }
+   },
+   "closedDates": [
+    "01-01",
+    "2027-03-09"
+   ]
   },
   {
    "id": "kapalicarsi",
@@ -289,8 +295,8 @@
     "en": "Grand Bazaar"
    },
    "note": {
-    "tr": "Pazar günü kapalı. Fiyatta pazarlık normaldir.",
-    "en": "Closed on Sundays. Bargaining is normal."
+    "tr": "Pazar günü kapalı; resmî tatillerde de kapalı olabilir. Fiyatta pazarlık normaldir.",
+    "en": "Closed on Sundays; may also close on public holidays. Bargaining is normal."
    },
    "fees": [
     {
@@ -392,7 +398,7 @@
      "en": "Ticket: €30 (same for everyone)",
      "verified": true,
      "source": "https://galatakulesi.gov.tr/ziyaret",
-     "checked": "2026-12-13"
+     "checked": "2026-12-23"
     },
     {
      "tr": "Müzekart ile gündüz ücretsiz",
@@ -414,7 +420,7 @@
     "open": 510,
     "close": 1380,
     "last": 1320,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://galatakulesi.gov.tr/ziyaret"
    }
   },
@@ -495,8 +501,8 @@
     "en": "Dolmabahçe Palace"
    },
    "note": {
-    "tr": "PAZARTESİ KAPALI. Gişe 09:00–17:00. Boğaz kıyısında 19. yüzyıl sarayı. Bilet Selamlık, Harem ve Resim Müzesi'ni kapsar. Müzekart Selamlık'ta geçmez.",
-    "en": "CLOSED ON MONDAYS. Ticket office 09:00–17:00. 19th-century palace on the Bosphorus. The ticket covers the Selamlık, Harem and Painting Museum. The Museum Card is not valid for the Selamlık."
+    "tr": "PAZARTESİ KAPALI. 1 Ocak'ta ve bayramların ilk günü de kapalı. Gişe 09:00–17:00. Boğaz kıyısında 19. yüzyıl sarayı. Bilet Selamlık, Harem ve Resim Müzesi'ni kapsar. Müzekart Selamlık'ta geçmez.",
+    "en": "CLOSED ON MONDAYS. Also closed on 1 January and on the first day of each Eid. Ticket office 09:00–17:00. 19th-century palace on the Bosphorus. The ticket covers the Selamlık, Harem and Painting Museum. The Museum Card is not valid for the Selamlık."
    },
    "fees": [
     {
@@ -504,21 +510,21 @@
      "en": "Turkish visitors: 250 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/3/Dolmabahce-Sarayi",
-     "checked": "2026-12-13"
+     "checked": "2026-12-23"
     },
     {
      "tr": "Yabancı: 2.000 TL",
      "en": "Foreign visitors: 2,000 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/3/Dolmabahce-Sarayi",
-     "checked": "2026-12-13"
+     "checked": "2026-12-23"
     },
     {
-     "tr": "İndirimli (öğrenci): 150 TL",
-     "en": "Discounted (students): 150 TL",
+     "tr": "İndirimli (öğrenci): 150 TL. Yabancı öğrenci bunun 2 katını öder, ISIC kartı gösterir",
+     "en": "Discounted (students): 150 TL; foreign students pay twice that and need an ISIC card",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/3/Dolmabahce-Sarayi",
-     "checked": "2026-12-13"
+     "checked": "2026-12-24"
     }
    ],
    "closedDays": [
@@ -529,9 +535,14 @@
     "open": 540,
     "close": 1050,
     "last": 1020,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://www.millisaraylar.gov.tr/Lokasyon/3/Dolmabahce-Sarayi"
-   }
+   },
+   "closedDates": [
+    "01-01",
+    "2027-03-09",
+    "2027-05-16"
+   ]
   },
   {
    "id": "kadikoy-iskele",
@@ -621,12 +632,14 @@
      "en": "Entry: €35",
      "verified": true,
      "source": "https://muze.gov.tr/muze-detay?SectionId=KZK02&DistId=MRK",
-     "checked": "2026-11-26"
+     "checked": "2026-12-23"
     },
     {
-     "tr": "Müzekart geçerli (haberlere göre); tekne ücreti ayrı, doğrulanacak",
-     "en": "Museum Card accepted (per news); boat fare extra, to be verified",
-     "verified": false
+     "tr": "Tekne bilete dahil değil; Müzekart ve Museum Pass Türkiye ile giriş ücretsiz, tekne 110 TL",
+     "en": "Boat not included; with a Museum Card or Museum Pass Türkiye entry is free and the boat costs 110 TL",
+     "verified": true,
+     "source": "https://kizkulesi.gov.tr/ziyaret",
+     "checked": "2026-12-24"
     }
    ],
    "visitMin": 75,
@@ -634,7 +647,7 @@
     "open": 540,
     "close": 1080,
     "last": 1020,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://muze.gov.tr/muze-detay?SectionId=KZK02&DistId=MRK"
    }
   },
@@ -784,8 +797,8 @@
     "en": "Yıldız Palace"
    },
    "note": {
-    "tr": "ÇARŞAMBA KAPALI. Gişe 09:00–17:00. Sultan II. Abdülhamid döneminin saray yerleşkesi, Yıldız Parkı'nın üst tarafında.",
-    "en": "CLOSED ON WEDNESDAYS. Ticket office 09:00–17:00. Palace complex of Sultan Abdülhamid II, above Yıldız Park."
+    "tr": "ÇARŞAMBA KAPALI. 1 Ocak'ta ve bayramların ilk günü de kapalı. Gişe 09:00–17:00. Sultan II. Abdülhamid döneminin saray yerleşkesi, Yıldız Parkı'nın üst tarafında.",
+    "en": "CLOSED ON WEDNESDAYS. Also closed on 1 January and on the first day of each Eid. Ticket office 09:00–17:00. Palace complex of Sultan Abdülhamid II, above Yıldız Park."
    },
    "fees": [
     {
@@ -800,14 +813,14 @@
      "en": "Foreign visitors: 900 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/5/Yildiz-Sarayi",
-     "checked": "2026-11-27"
+     "checked": "2026-12-23"
     },
     {
-     "tr": "İndirimli (öğrenci): 60 TL",
-     "en": "Discounted (students): 60 TL",
+     "tr": "İndirimli (öğrenci): 60 TL. Yabancı öğrenci bunun 2 katını öder, ISIC kartı gösterir",
+     "en": "Discounted (students): 60 TL; foreign students pay twice that and need an ISIC card",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/5/Yildiz-Sarayi",
-     "checked": "2026-11-27"
+     "checked": "2026-12-24"
     }
    ],
    "closedDays": [
@@ -818,9 +831,14 @@
     "open": 540,
     "close": 1050,
     "last": 1020,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://www.millisaraylar.gov.tr/Lokasyon/5/Yildiz-Sarayi"
-   }
+   },
+   "closedDates": [
+    "01-01",
+    "2027-03-09",
+    "2027-05-16"
+   ]
   },
   {
    "id": "yildizparki",
@@ -926,20 +944,29 @@
     "en": "Rumeli Fortress"
    },
    "note": {
-    "tr": "1452'de Fatih Sultan Mehmet'in yaptırdığı kale. Surlardan Boğaz manzarası. Pazartesi kapalı, kışın gişe 16:00'da kapanıyor (müze sayfasına göre; doğrulanacak).",
-    "en": "Fortress built by Sultan Mehmed II in 1452. Bosphorus views from the walls. Closed on Mondays; in winter the ticket office closes at 16:00 (per the museum page; to be verified)."
+    "tr": "1452'de Fatih Sultan Mehmet'in yaptırdığı kale. Surlardan Boğaz manzarası. Pazartesi kapalı. Kış saati 09:00–17:00, gişe 16:00'da kapanır.",
+    "en": "Fortress built by Sultan Mehmed II in 1452. Bosphorus views from the walls. Closed on Mondays. Winter hours 09:00–17:00, ticket office closes 16:00."
    },
    "fees": [
     {
-     "tr": "Bilet: 6 € (müze sayfasına göre; doğrulanacak)",
-     "en": "Ticket: €6 (per the museum page; to be verified)",
-     "verified": false
+     "tr": "Bilet: 6 €",
+     "en": "Ticket: €6",
+     "verified": true,
+     "source": "https://muze.gov.tr/muze-detay?sectionId=HIS01&distId=MRK",
+     "checked": "2026-12-24"
     }
    ],
    "closedDays": [
     1
    ],
-   "visitMin": 60
+   "visitMin": 60,
+   "hours": {
+    "open": 540,
+    "close": 1020,
+    "last": 960,
+    "checked": "2026-12-24",
+    "source": "https://muze.gov.tr/muze-detay?sectionId=HIS01&distId=MRK"
+   }
   },
   {
    "id": "sakipsabanci",
@@ -952,8 +979,8 @@
     "en": "Sakıp Sabancı Museum"
    },
    "note": {
-    "tr": "PAZARTESİ KAPALI. Salı–Pazar 10:00–18:00, bilet satışı kapanıştan 30 dk önce biter. Salı günleri ücretsiz. Emirgan'da Boğaz kenarında köşk; hat sanatı, resim ve büyük sergiler.",
-    "en": "CLOSED ON MONDAYS. Tue–Sun 10:00–18:00, ticket sales end 30 min before closing. Free on Tuesdays. A Bosphorus mansion in Emirgan: calligraphy, paintings and major exhibitions."
+    "tr": "PAZARTESİ KAPALI. 1 Ocak'ta ve bayramların ilk günü de kapalı. Salı–Pazar 10:00–18:00, bilet satışı kapanıştan 30 dk önce biter. Salı günleri ücretsiz. Emirgan'da Boğaz kenarında köşk; hat sanatı, resim ve büyük sergiler.",
+    "en": "CLOSED ON MONDAYS. Also closed on 1 January and on the first day of each Eid. Tue–Sun 10:00–18:00, ticket sales end 30 min before closing. Free on Tuesdays. A Bosphorus mansion in Emirgan: calligraphy, paintings and major exhibitions."
    },
    "fees": [
     {
@@ -961,28 +988,28 @@
      "en": "Adults: 450 TL",
      "verified": true,
      "source": "https://www.sakipsabancimuzesi.org/ziyaret",
-     "checked": "2026-11-27"
+     "checked": "2026-12-23"
     },
     {
      "tr": "İndirimli (18+ öğrenci, öğretmen, 65+): 330 TL",
      "en": "Discounted (students 18+, teachers, 65+): 330 TL",
      "verified": true,
      "source": "https://www.sakipsabancimuzesi.org/ziyaret",
-     "checked": "2026-11-27"
+     "checked": "2026-12-23"
     },
     {
      "tr": "Öğrenci (12–18 yaş): 225 TL",
      "en": "Students (age 12–18): 225 TL",
      "verified": true,
      "source": "https://www.sakipsabancimuzesi.org/ziyaret",
-     "checked": "2026-11-27"
+     "checked": "2026-12-23"
     },
     {
      "tr": "Salı günleri ücretsiz",
      "en": "Free on Tuesdays",
      "verified": true,
      "source": "https://www.sakipsabancimuzesi.org/ziyaret",
-     "checked": "2026-11-27"
+     "checked": "2026-12-23"
     }
    ],
    "closedDays": [
@@ -993,9 +1020,14 @@
     "open": 600,
     "close": 1080,
     "last": 1050,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://www.sakipsabancimuzesi.org/ziyaret"
-   }
+   },
+   "closedDates": [
+    "01-01",
+    "2027-03-09",
+    "2027-05-16"
+   ]
   },
   {
    "id": "pera",
@@ -1008,8 +1040,8 @@
     "en": "Pera Museum"
    },
    "note": {
-    "tr": "PAZARTESİ KAPALI. Salı–Cumartesi 10:00–19:00, Cuma 10:00–22:00, Pazar 12:00–18:00. Cuma 18:00–22:00 herkese ücretsiz. \"Kaplumbağa Terbiyecisi\" tablosu burada.",
-    "en": "CLOSED ON MONDAYS. Tue–Sat 10:00–19:00, Fri 10:00–22:00, Sun 12:00–18:00. Free for everyone on Friday 18:00–22:00. Home of \"The Tortoise Trainer\" painting."
+    "tr": "PAZARTESİ KAPALI. 1 Ocak'ta ve bayramların ilk günü de kapalı. Salı–Cumartesi 10:00–19:00, Cuma 10:00–22:00, Pazar 12:00–18:00. Cuma 18:00–22:00 herkese ücretsiz. \"Kaplumbağa Terbiyecisi\" tablosu burada.",
+    "en": "CLOSED ON MONDAYS. Also closed on 1 January and on the first day of each Eid. Tue–Sat 10:00–19:00, Fri 10:00–22:00, Sun 12:00–18:00. Free for everyone on Friday 18:00–22:00. Home of \"The Tortoise Trainer\" painting."
    },
    "fees": [
     {
@@ -1017,14 +1049,14 @@
      "en": "Full: 450 TL",
      "verified": true,
      "source": "https://www.peramuzesi.org.tr/ziyaret",
-     "checked": "2026-12-13"
+     "checked": "2026-12-23"
     },
     {
      "tr": "İndirimli (öğrenci, öğretmen, 60+): 250 TL",
      "en": "Discounted (students, teachers, 60+): 250 TL",
      "verified": true,
      "source": "https://www.peramuzesi.org.tr/ziyaret",
-     "checked": "2026-12-13"
+     "checked": "2026-12-23"
     },
     {
      "tr": "Cuma 18:00–22:00 ücretsiz",
@@ -1041,9 +1073,14 @@
    "hours": {
     "open": 600,
     "close": 1140,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://www.peramuzesi.org.tr/ziyaret"
-   }
+   },
+   "closedDates": [
+    "01-01",
+    "2027-03-09",
+    "2027-05-16"
+   ]
   },
   {
    "id": "istanbulmodern",
@@ -1056,8 +1093,8 @@
     "en": "Istanbul Modern"
    },
    "note": {
-    "tr": "PAZARTESİ KAPALI. 10:00–18:00, Cuma 10:00–20:00; giriş kapanıştan 30 dk önce biter. Karaköy'de deniz kenarında modern ve çağdaş sanat müzesi. Perşembe 10:00–14:00 Türkiye'de yaşayanlara ücretsiz.",
-    "en": "CLOSED ON MONDAYS. 10:00–18:00, Fri 10:00–20:00; last entry 30 min before closing. Modern and contemporary art museum on the Karaköy waterfront. Free for residents of Türkiye on Thursday 10:00–14:00."
+    "tr": "PAZARTESİ KAPALI. 1 Ocak'ta ve bayramların ilk günü de kapalı. 10:00–18:00, Cuma 10:00–20:00; giriş kapanıştan 30 dk önce biter. Karaköy'de deniz kenarında modern ve çağdaş sanat müzesi. Perşembe 10:00–14:00 Türkiye'de yaşayanlara ücretsiz.",
+    "en": "CLOSED ON MONDAYS. Also closed on 1 January and on the first day of each Eid. 10:00–18:00, Fri 10:00–20:00; last entry 30 min before closing. Modern and contemporary art museum on the Karaköy waterfront. Free for residents of Türkiye on Thursday 10:00–14:00."
    },
    "fees": [
     {
@@ -1097,9 +1134,14 @@
     "open": 600,
     "close": 1080,
     "last": 1050,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://www.istanbulmodern.org/ziyaret/muze"
-   }
+   },
+   "closedDates": [
+    "01-01",
+    "2027-03-09",
+    "2027-05-16"
+   ]
   },
   {
    "id": "masumiyet",
@@ -1112,8 +1154,8 @@
     "en": "Museum of Innocence"
    },
    "note": {
-    "tr": "PAZARTESİ KAPALI. Salı–Pazar 10:00–18:00, son giriş 17:30. Orhan Pamuk'un romanından doğan müze, Çukurcuma'da.",
-    "en": "CLOSED ON MONDAYS. Tue–Sun 10:00–18:00, last entry 17:30. The museum born from Orhan Pamuk's novel, in Çukurcuma."
+    "tr": "PAZARTESİ KAPALI. 1 Ocak, 1 Mayıs ve bayramların ilk günü de kapalı. Salı–Pazar 10:00–18:00, son giriş 17:30. Orhan Pamuk'un romanından doğan müze, Çukurcuma'da.",
+    "en": "CLOSED ON MONDAYS. Also closed on 1 January, 1 May and the first day of each Eid. Tue–Sun 10:00–18:00, last entry 17:30. The museum born from Orhan Pamuk's novel, in Çukurcuma."
    },
    "fees": [
     {
@@ -1135,7 +1177,7 @@
      "en": "Foreign visitors: 800 TL",
      "verified": true,
      "source": "https://www.masumiyetmuzesi.org/zi-yaret-g%C3%BCn-ve-saatleri",
-     "checked": "2026-11-27"
+     "checked": "2026-12-23"
     }
    ],
    "closedDays": [
@@ -1146,9 +1188,15 @@
     "open": 600,
     "close": 1080,
     "last": 1050,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://www.masumiyetmuzesi.org/zi-yaret-g%C3%BCn-ve-saatleri"
-   }
+   },
+   "closedDates": [
+    "01-01",
+    "05-01",
+    "2027-03-09",
+    "2027-05-16"
+   ]
   },
   {
    "id": "cihangir",
@@ -1185,23 +1233,44 @@
     "en": "Rahmi M. Koç Museum"
    },
    "note": {
-    "tr": "Haliç kıyısında Hasköy'de ulaşım, sanayi ve iletişim müzesi: trenler, uçaklar, denizaltı, eski arabalar. Çocuklu ailelere uygun. Saatler doğrulanacak.",
-    "en": "Transport, industry and communications museum in Hasköy on the Golden Horn: trains, planes, a submarine, vintage cars. Good for families. Hours to be verified."
+    "tr": "PAZARTESİ KAPALI. Salı–Cuma 09:30–17:30, hafta sonu 09:30–18:00; gişe kapanıştan 30 dk önce biter. 31 Aralık, 1 Ocak, bayram arifesi ve bayramın ilk günü de kapalı. Haliç kıyısında Hasköy'de ulaşım, sanayi ve iletişim müzesi: trenler, uçaklar, denizaltı, eski arabalar. Çocuklu ailelere uygun.",
+    "en": "CLOSED ON MONDAYS. Tue–Fri 09:30–17:30, weekends 09:30–18:00; ticket sales end 30 min before closing. Also closed on 31 December, 1 January, and the eve and first day of each Eid. Transport, industry and communications museum in Hasköy on the Golden Horn: trains, planes, a submarine, vintage cars. Good for families."
    },
    "fees": [
     {
-     "tr": "Giriş ücreti doğrulanacak (resmî siteye ulaşılamadı)",
-     "en": "Entry fee to be verified (official site could not be reached)",
-     "verified": false
+     "tr": "Yetişkin: 550 TL",
+     "en": "Adult: 550 TL",
+     "verified": true,
+     "source": "https://www.rmk-museum.org.tr/istanbul/ziyaret-plani/saatler-ve-ucretler",
+     "checked": "2026-12-24"
+    },
+    {
+     "tr": "Öğrenci: 280 TL",
+     "en": "Student: 280 TL",
+     "verified": true,
+     "source": "https://www.rmk-museum.org.tr/istanbul/ziyaret-plani/saatler-ve-ucretler",
+     "checked": "2026-12-24"
     }
    ],
    "visitMin": 120,
    "hours": {
     "open": 570,
     "close": 1050,
-    "checked": "2026-12-05",
-    "source": "https://www.rmk-museum.org.tr/istanbul"
-   }
+    "last": 1020,
+    "checked": "2026-12-24",
+    "source": "https://www.rmk-museum.org.tr/istanbul/ziyaret-plani/saatler-ve-ucretler"
+   },
+   "closedDays": [
+    1
+   ],
+   "closedDates": [
+    "12-31",
+    "01-01",
+    "2027-03-08",
+    "2027-03-09",
+    "2027-05-15",
+    "2027-05-16"
+   ]
   },
   {
    "id": "miniaturk",
@@ -1237,7 +1306,7 @@
      "en": "Foreign visitors: 900 TL",
      "verified": true,
      "source": "https://www.miniaturk.com.tr/",
-     "checked": "2026-11-27"
+     "checked": "2026-12-23"
     }
    ],
    "closedDays": [
@@ -1247,7 +1316,7 @@
    "hours": {
     "open": 600,
     "close": 1080,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://www.miniaturk.com.tr/"
    }
   },
@@ -1309,8 +1378,8 @@
     "en": "Beylerbeyi Palace"
    },
    "note": {
-    "tr": "PAZARTESİ KAPALI. Gişe 09:00–17:00. Boğaz Köprüsü'nün yanında Anadolu yakasındaki yazlık saray. Sadece bahçe bileti de var.",
-    "en": "CLOSED ON MONDAYS. Ticket office 09:00–17:00. Summer palace on the Asian shore next to the Bosphorus Bridge. A garden-only ticket is also available."
+    "tr": "PAZARTESİ KAPALI. 1 Ocak'ta ve bayramların ilk günü de kapalı. Gişe 09:00–17:00. Boğaz Köprüsü'nün yanında Anadolu yakasındaki yazlık saray. Sadece bahçe bileti de var.",
+    "en": "CLOSED ON MONDAYS. Also closed on 1 January and on the first day of each Eid. Ticket office 09:00–17:00. Summer palace on the Asian shore next to the Bosphorus Bridge. A garden-only ticket is also available."
    },
    "fees": [
     {
@@ -1325,14 +1394,14 @@
      "en": "Foreign visitors: 800 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/4/Beylerbeyi-Sarayi",
-     "checked": "2026-12-13"
+     "checked": "2026-12-23"
     },
     {
-     "tr": "İndirimli (öğrenci): 100 TL",
-     "en": "Discounted (students): 100 TL",
+     "tr": "İndirimli (öğrenci): 100 TL. Yabancı öğrenci bunun 2 katını öder, ISIC kartı gösterir",
+     "en": "Discounted (students): 100 TL; foreign students pay twice that and need an ISIC card",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/4/Beylerbeyi-Sarayi",
-     "checked": "2026-12-13"
+     "checked": "2026-12-24"
     },
     {
      "tr": "Sadece bahçe: 100 TL",
@@ -1350,9 +1419,14 @@
     "open": 540,
     "close": 1050,
     "last": 1020,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://www.millisaraylar.gov.tr/Lokasyon/4/Beylerbeyi-Sarayi"
-   }
+   },
+   "closedDates": [
+    "01-01",
+    "2027-03-09",
+    "2027-05-16"
+   ]
   },
   {
    "id": "camlica",
@@ -1388,8 +1462,8 @@
     "en": "Küçüksu Pavilion"
    },
    "note": {
-    "tr": "PAZARTESİ KAPALI. Gişe 09:00–17:00. Göksu deresinin Boğaz'a döküldüğü yerde küçük, süslü bir sultan köşkü. Mesire alanının bileti ayrı.",
-    "en": "CLOSED ON MONDAYS. Ticket office 09:00–17:00. A small, ornate sultan's pavilion where the Göksu stream meets the Bosphorus. The picnic grounds have a separate ticket."
+    "tr": "PAZARTESİ KAPALI. 1 Ocak'ta ve bayramların ilk günü de kapalı. Gişe 09:00–17:00. Göksu deresinin Boğaz'a döküldüğü yerde küçük, süslü bir sultan köşkü. Mesire alanının bileti ayrı.",
+    "en": "CLOSED ON MONDAYS. Also closed on 1 January and on the first day of each Eid. Ticket office 09:00–17:00. A small, ornate sultan's pavilion where the Göksu stream meets the Bosphorus. The picnic grounds have a separate ticket."
    },
    "fees": [
     {
@@ -1404,7 +1478,7 @@
      "en": "Pavilion, foreign visitors: 300 TL",
      "verified": true,
      "source": "https://www.millisaraylar.gov.tr/Lokasyon/6/Kucuksu-Kasri",
-     "checked": "2026-11-27"
+     "checked": "2026-12-23"
     },
     {
      "tr": "Kasır, indirimli: 60 TL",
@@ -1429,9 +1503,14 @@
     "open": 540,
     "close": 1050,
     "last": 1020,
-    "checked": "2026-12-05",
+    "checked": "2026-12-23",
     "source": "https://www.millisaraylar.gov.tr/Lokasyon/6/Kucuksu-Kasri"
-   }
+   },
+   "closedDates": [
+    "01-01",
+    "2027-03-09",
+    "2027-05-16"
+   ]
   },
   {
    "id": "yeldegirmeni",
@@ -1925,21 +2004,21 @@
      "en": "Long tour, return: 320 TL (foreign visitors 640 TL)",
      "verified": true,
      "source": "https://sehirhatlari.istanbul/tr/ucret-tarifeleri/bogaz-turlari-78",
-     "checked": "2026-11-27"
+     "checked": "2026-12-24"
     },
     {
-     "tr": "Uzun tur tek yön: 195 TL",
-     "en": "Long tour, one way: 195 TL",
+     "tr": "Uzun tur tek yön: 195 TL (yabancı 640 TL)",
+     "en": "Long tour, one way: 195 TL (foreign visitors 640 TL)",
      "verified": true,
      "source": "https://sehirhatlari.istanbul/tr/ucret-tarifeleri/bogaz-turlari-78",
-     "checked": "2026-11-27"
+     "checked": "2026-12-24"
     },
     {
      "tr": "Kısa tur: 170 TL (yabancı 340 TL); 0–6 yaş ücretsiz",
      "en": "Short tour: 170 TL (foreign visitors 340 TL); ages 0–6 free",
      "verified": true,
      "source": "https://sehirhatlari.istanbul/tr/ucret-tarifeleri/bogaz-turlari-78",
-     "checked": "2026-11-27"
+     "checked": "2026-12-24"
     }
    ],
    "visitMin": 110,
@@ -3094,7 +3173,25 @@
     "close": 1020,
     "checked": "2026-12-05",
     "source": "note"
-   }
+   },
+   "closedDays": [
+    1
+   ],
+   "closedDates": [
+    "01-01",
+    "04-23",
+    "05-01",
+    "05-19",
+    "07-15",
+    "08-30",
+    "10-29",
+    "2027-03-09",
+    "2027-03-10",
+    "2027-03-11",
+    "2027-05-16",
+    "2027-05-17",
+    "2027-05-18"
+   ]
   },
   {
    "id": "polonezkoy-kilisesi",
@@ -4285,7 +4382,8 @@
      "leg": {
       "tr": "~20 dk vapur",
       "en": "~20 min ferry"
-     }
+     },
+     "way": { "mode": "ferry" }
     },
     {
      "place": "kadikoy-iskele",
@@ -4344,7 +4442,8 @@
      "leg": {
       "tr": "Sahil yolundan ~25 dk",
       "en": "~25 min along the coast road"
-     }
+     },
+     "way": { "mode": "taxi" }
     },
     {
      "place": "emirgan",
@@ -4354,7 +4453,8 @@
      "leg": {
       "tr": "Arabayla ~30 dk",
       "en": "~30 min by car"
-     }
+     },
+     "way": { "mode": "taxi" }
     },
     {
      "place": "belgrad",
@@ -4521,7 +4621,8 @@
      "leg": {
       "tr": "Vapurla ~1 saat 50 dk (Beşiktaş, Üsküdar, Kanlıca, Sarıyer'de durur)",
       "en": "Ferry ~1 h 50 min (stops at Beşiktaş, Üsküdar, Kanlıca, Sarıyer)"
-     }
+     },
+     "way": { "mode": "ferry", "min": 110, "path": [[28.9752,41.0179], [28.9905,41.0215], [29.001,41.0315], [29.012,41.0385], [29.0345,41.0455], [29.0405,41.056], [29.0485,41.0665], [29.0525,41.0745], [29.0605,41.084], [29.0612,41.091], [29.061,41.103], [29.0675,41.113], [29.0775,41.122], [29.0705,41.138], [29.0625,41.156], [29.0745,41.169], [29.0887,41.1739]] }
     },
     {
      "place": "anadolukavagi",
@@ -4529,8 +4630,19 @@
     },
     {
      "leg": {
-      "tr": "15:00 dönüş vapuru Eminönü'ne; Sirkeci'den banliyö treniyle 2 durak",
-      "en": "15:00 ferry back to Eminönü; then 2 stops by suburban train from Sirkeci"
+      "tr": "15:00 dönüş vapuru Eminönü'ne, ~1 saat 40 dk",
+      "en": "15:00 ferry back to Eminönü, ~1 h 40 min"
+     },
+     "way": { "mode": "ferry", "min": 100, "path": [[29.0887,41.1739], [29.0745,41.169], [29.0625,41.156], [29.0705,41.138], [29.0775,41.122], [29.0675,41.113], [29.061,41.103], [29.0612,41.091], [29.0605,41.084], [29.0525,41.0745], [29.0485,41.0665], [29.0405,41.056], [29.0345,41.0455], [29.012,41.0385], [29.001,41.0315], [28.9905,41.0215], [28.9735,41.0175]] }
+    },
+    {
+     "place": "eminonu",
+     "time": "16:40"
+    },
+    {
+     "leg": {
+      "tr": "Sirkeci'den banliyö treniyle 2 durak",
+      "en": "2 stops by suburban train from Sirkeci"
      }
     },
     {
@@ -5370,6 +5482,18 @@
       "kind": "verified",
       "source": "https://www.istanbulkart.istanbul",
       "call": "153"
+     },
+     {
+      "title": {
+       "tr": "Bir hayvan ısırır ya da tırmalarsa",
+       "en": "If an animal bites or scratches you"
+      },
+      "text": {
+       "tr": "Yarayı hemen bol su ve sabunla en az 15 dakika yıka, sonra vakit kaybetmeden bir hastaneye git. Kuduz aşısı gerekebilir. Sokak kedilerini ve köpeklerini uzaktan sev.",
+       "en": "Wash the wound at once with plenty of water and soap for at least 15 minutes, then go to a hospital without delay. You may need a rabies vaccine. Enjoy street cats and dogs from a distance."
+      },
+      "kind": "verified",
+      "source": "https://www.who.int/news-room/fact-sheets/detail/rabies"
      },
      {
       "title": {

@@ -5,7 +5,7 @@
   },
   "nav": { "sos": "SOS" },
   "hero": {
-    "bubble": "Merhaba! İstanbul'da seni güvende tutacağım.",
+    "bubble": "Merhaba! İstanbul'da sana yolu göstereceğim.",
     "title": "İstanbul'da *güvenli gezi rehberin*.",
     "lead": "Kendi dilinde konuşan bir rehber kedi: adil taksi ücreti tahmini, tek dokunuşla 112 ve internetsiz çalışan harita.",
     "cta": "Aigato'yu aç",
@@ -75,11 +75,12 @@
     ]
   },
   "cat": {
+    "stop": "Kediyi durdur",
     "kicker": "Rehberinle tanış",
     "title": "Seninle yürüyen bir kedi",
     "tips": ["Dokun: konuşur", "Basılı tut: uyur", "Okşa: mırlar"],
     "lines": [
-      "Merhaba! İstanbul'da seni güvende tutacağım.",
+      "Merhaba! İstanbul'da sana yolu göstereceğim.",
       "Buradaki taksi fiyatları tahmindir. Taksimetrenin açık olduğuna bak.",
       "112, polis, ambulans ve itfaiye için tek numara.",
       "Haritayı bir kez indir, internetsiz de çalışır.",
@@ -119,7 +120,7 @@
       },
       {
         "q": "Konumum ve bilgilerim nereye gidiyor?",
-        "a": "Ayarların, planın, gezdiğin yerler ve rozetlerin yalnızca kendi telefonunda saklanır. Konumun telefonunda kullanılır. Sunucuya yalnızca kediye sorduğun sorular, çeviri metinleri, gönderdiğin hata bildirimleri ve yorumlar, bir de bildirimleri açarsan sabah bildirimi adresi gider."
+        "a": "Ayarların, planın, gezdiğin yerler ve rozetlerin yalnızca kendi telefonunda saklanır. Konumun telefonunda kullanılır; sunucuya yalnızca kediyle paylaşmayı açarsan, yaklaşık olarak gider. Sunucuya başka bilgiler de gider: örneğin kediye sorduğun sorular, çevrilen veya sesli okunan metinler, gönderdiğin bildirimler ve yorumlar. Tam liste gizlilik sayfasında."
       }
     ]
   },

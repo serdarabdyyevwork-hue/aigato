@@ -5,7 +5,7 @@
   },
   "nav": { "sos": "SOS" },
   "hero": {
-    "bubble": "Hallo! Ich passe in Istanbul auf dich auf.",
+    "bubble": "Hallo! Ich zeige dir in Istanbul den Weg.",
     "title": "Dein *sicherer Guide* durch Istanbul.",
     "lead": "Eine Guide-Katze in deiner Sprache: faire Taxipreis-Schätzungen, 112 mit einem Tipp und eine Karte, die offline funktioniert.",
     "cta": "Aigato öffnen",
@@ -75,11 +75,12 @@
     ]
   },
   "cat": {
+    "stop": "Bewegung der Katze anhalten",
     "kicker": "Lerne deinen Guide kennen",
     "title": "Eine Katze, die mit dir geht",
     "tips": ["Tippen: sie spricht", "Halten: sie döst", "Streicheln: sie schnurrt"],
     "lines": [
-      "Hallo! Ich passe in Istanbul auf dich auf.",
+      "Hallo! Ich zeige dir in Istanbul den Weg.",
       "Taxipreise hier sind Schätzungen. Achte darauf, dass das Taxameter läuft.",
       "112 ist eine Nummer für Polizei, Krankenwagen und Feuerwehr.",
       "Lade die Karte einmal herunter, dann funktioniert sie offline.",
@@ -119,7 +120,7 @@
       },
       {
         "q": "Wohin gehen mein Standort und meine Daten?",
-        "a": "Deine Einstellungen, dein Plan, besuchte Orte und Abzeichen bleiben nur auf deinem Handy. Dein Standort wird auf dem Handy verwendet. Der Server erhält nur die Fragen an die Katze, die Texte, die du übersetzt, die Meldungen und Bewertungen, die du sendest, und die Adresse für die Morgenbenachrichtigung, wenn du Benachrichtigungen einschaltest."
+        "a": "Deine Einstellungen, dein Plan, besuchte Orte und Abzeichen werden nur auf deinem Handy gespeichert. Dein Standort wird auf dem Handy verwendet; an den Server geht er nur ungefähr und nur, wenn du ihn mit der Katze teilst. Der Server erhält auch andere Daten, zum Beispiel deine Fragen an die Katze, Texte, die du übersetzen oder vorlesen lässt, und die Meldungen und Bewertungen, die du sendest. Die vollständige Liste steht auf der Datenschutzseite."
       }
     ]
   },

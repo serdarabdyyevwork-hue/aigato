@@ -1,6 +1,7 @@
 // Weekly data check: finds what may have gone stale, so the owner checks it before tourists notice.
-// 1. Fees checked more than STALE_DAYS ago, and places with no checked fee at all (count only).
-// 2. Links (place web site, fee source) that answer 404/410/5xx or do not answer: the page moved, the facts may have too.
+// 1. Fees checked more than STALE_DAYS ago or before this new year (most fees change on 1 January), and places with no checked fee at all (count only).
+// 2. closedDates of a holiday that has passed: the next year's date is missing.
+// 3. Links (place web site, fee source) that answer 404/410/5xx or do not answer: the page moved, the facts may have too.
 // Prints a Markdown report; exit code 1 when something needs a look (the GitHub workflow then opens an issue).
 // Run: node tools/check-data.mjs [--no-links]
 import fs from 'node:fs';
@@ -10,12 +11,13 @@ const data = JSON.parse(fs.readFileSync(new URL('../data/istanbul.json', import.
 const today = new Date();
 const name = (p) => (p.name && (p.name.tr || p.name.en)) || p.id;
 
-const stale = [], never = [];
+const stale = [], never = [], iso = today.toISOString().slice(0, 10);
+const past = data.places.filter((p) => (p.closedDates || []).some((d) => d.length === 10 && d < iso)).map((p) => `- ${name(p)} (\`${p.id}\`)`);
 for (const p of data.places) {
   const dates = (p.fees || []).map((f) => f.checked).filter(Boolean).sort();
   if (!dates.length) { never.push(p); continue; }
   const days = Math.floor((today - new Date(dates[0] + 'T12:00:00Z')) / 864e5);
-  if (days > STALE_DAYS) stale.push(`- ${name(p)} (\`${p.id}\`): en eski kontrol ${dates[0]}, ${days} gün önce`);
+  if (days > STALE_DAYS || dates[0].slice(0, 4) < iso.slice(0, 4)) stale.push(`- ${name(p)} (\`${p.id}\`): en eski kontrol ${dates[0]}, ${days} gün önce`);
 }
 
 const links = new Map();   // url -> place names
@@ -49,7 +51,8 @@ if (!process.argv.includes('--no-links')) {
 
 const out = [`# Veri kontrolü ${today.toISOString().slice(0, 10)}`, ''];
 out.push(`## Bozuk link (${broken.length})`, ...(broken.length ? broken.sort() : ['Yok.']), '');
-out.push(`## ${STALE_DAYS} günden eski fiyat kontrolü (${stale.length})`, ...(stale.length ? stale : ['Yok.']), '');
+out.push(`## Bayram tarihi geçmiş, yenisi yazılmamış yer (${past.length})`, ...(past.length ? past : ['Yok.']), '');
+out.push(`## ${STALE_DAYS} günden eski ya da geçen yıldan kalma fiyat kontrolü (${stale.length})`, ...(stale.length ? stale : ['Yok.']), '');
 out.push(`## Fiyatı hiç kaynaktan kontrol edilmemiş yer: ${never.length} / ${data.places.length}`, '');
 console.log(out.join('\n'));
-process.exitCode = broken.length || stale.length ? 1 : 0;
+process.exitCode = broken.length || stale.length || past.length ? 1 : 0;

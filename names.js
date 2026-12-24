@@ -15,6 +15,10 @@
     return s.replace(/tsch|tch|ch/g, 'c').replace(/sch|sh/g, 's').replace(/dsch|dzh|dj|zh|j/g, 'c').replace(/kh/g, 'h').replace(/gh/g, 'g').replace(/ph/g, 'f').replace(/th/g, 't')
       .replace(/x/g, 'ks').replace(/w/g, 'v').replace(/q|ck/g, 'k').replace(/oe/g, 'o').replace(/ue|ou|oo/g, 'u').replace(/ee/g, 'i').replace(/y/g, 'i').replace(/([a-z])\1+/g, '$1');
   }
+  // The Arabic article ("the") is left out of names and questions alike: "المسجد الأزرق" and "مسجد أزرق" are the same place.
+  function noAl(s) { return String(s).replace(/(^|\s)(?:ال|لل)(?=[ء-ي]{3})/g, '$1'); }
+  // What may follow a short name: a case ending ("Moda'ya", "в Моде"), never the rest of another word ("голубой" is not Göllü).
+  var ENDS = /^(?:[aeiou]|i[aeiu]|n[aeiu]|[dt][ae](?:n|ki)?|nd[ae]n?|n?[iu]n|[ie]?m|om|oi|ei|ov|l[aei]|il[ae]|l[ai]r\S*|e?s|e?n)$/;
   function bones(k) { return k.replace(/[aeiou ]/g, ''); }
   function set(s) { var o = {}; s.split(' ').forEach(function (w) { if (w) o[w] = 1; }); return o; }
   // Words that are part of a question, not of a name; and words that name a way of travelling.
@@ -30,7 +34,16 @@
     return wait;
   }
   function prep(o, names) {
-    var ks = {}; names.forEach(function (n) { var k = key(String(n).replace(/\s+(Mahallesi|Mah\.|İstasyonu)$/, '')); if (k.length > 2) ks[k] = 1; });
+    var ks = {}; names.forEach(function (n) {
+      var b = /^(.{3,}?)\s*\([^)]+\)\s*$/.exec(n);      // "Leanderturm (Kız Kulesi)": the name without its bracket is enough
+      (b && !o.kind ? [n, b[1]] : [n]).forEach(function (z) {
+        var k = key(noAl(String(z).replace(/\s+(Mahallesi|Mah\.|İstasyonu)$/, ''))), w = k.split(' '), i = 0;
+        if (k.length > 2) ks[k] = 1;
+        // Little words at the start are taken out of the question, so also out of the name: "The Marmara Taksim".
+        while (FILL[w[i]]) i++;
+        if (i && w.length - i > 1) ks[w.slice(i).join(' ')] = 1;
+      });
+    });
     o.keys = Object.keys(ks).map(function (k) { var j = k.replace(/ /g, ''); return { j: j, n: k.split(' ').length, t: k.split(' '), b: bones(j) }; });
     return o;
   }
@@ -66,7 +79,7 @@
           if (x.j.charAt(0) === k.j.charAt(0) || (max > 1 && x.j.charAt(1) === k.j.charAt(1))) r = dist(k.j, x.j, max);
           // Arabic leaves the short vowels out: compare the consonants.
           if (!r && arabic && k.b.length >= 3 && c.kind < 3 && x.b.indexOf(k.b) === 0 && x.b.length - k.b.length <= 1) r = { d: 1, left: x.b.length - k.b.length };
-          if (!r || (k.j.length <= 4 && r.left > 4)) return;
+          if (!r || (k.j.length <= 4 && r.left > 4) || (k.j.length <= 5 && r.left && !ENDS.test(x.j.slice(-r.left)))) return;
           var q = 1 - 1.7 * r.d / k.j.length - 0.012 * r.left + 0.013 * Math.min(k.j.length, 16) + BONUS[c.kind] - (c.part && k.j !== c.full ? 0.02 : 0);
           q += 0.06 * (Math.min(x.w, k.n) - 1);
           if (!top || q > top.q) top = { c: c, q: q, d: r.d, L: k.j.length, i: x.i, w: x.w };
@@ -94,7 +107,7 @@
   function find(text, o) {
     o = o || {};
     var arabic = /[ء-ي]/.test(text), words = String(text).split(/\s+/).filter(Boolean), tok = [];
-    words.forEach(function (w, n) { key(w).split(' ').forEach(function (k) { if (arabic && /^al?[a-z]{3}/.test(k) && /^ال/.test(w)) k = k.replace(/^al/, ''); if (k) tok.push({ k: k, n: n }); }); });
+    words.forEach(function (w, n) { key(noAl(w)).split(' ').forEach(function (k) { if (k) tok.push({ k: k, n: n }); }); });
     var own = (o.own || []).map(function (p) { return prep({ id: p.id, name: p.name, kind: p.kind || 0, lng: p.lng, lat: p.lat, part: true, full: key(p.name).replace(/ /g, '') }, [p.name].concat(p.also || [])); });
     var pool = own.concat(rows || []), none = { best: null, sure: false, list: [], rest: text, mode: false };
     function go(list) {
@@ -139,7 +152,7 @@
       if (!/^[\p{Lu}\p{Lo}\p{N}]/u.test(first) || part.slice(0, -1).some(function (x) { return /[.,;:!?؟،]$/.test(x); })) continue;
       var last = part[w - 1].replace(/[^\p{L}\p{N}]+$/u, ''), bare = last.replace(/['’]\p{L}+$/u, '');
       if (w === 1 && bare === last && key(bare).length < 7 && (!i || /[.!?؟:][^\p{L}\p{N}]*$/u.test(words[i - 1]))) continue;
-      var hit = dict[key(part.slice(0, -1).concat(bare).join(' ')).replace(/ /g, '')];
+      var hit = dict[key(noAl(part.slice(0, -1).concat(bare).join(' '))).replace(/ /g, '')];
       if (!hit || hit.two) continue;
       if (out.every(function (x) { return km(x, hit.c) > 0.5; })) out.push({ id: hit.c.id, name: hit.c.name, kind: hit.c.kind, lng: hit.c.lng, lat: hit.c.lat });
       i += w - 1; break;

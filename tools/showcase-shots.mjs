@@ -59,6 +59,7 @@ async function until(expr, ms = 20000) {
   throw new Error('timed out waiting for: ' + expr);
 }
 const settle = (ms = 600) => new Promise((r) => setTimeout(r, ms));
+const mapDone = () => until('map && map.loaded() && !document.querySelector(".maplibregl-compact-show")', 40000);   // all tiles drawn, credits folded
 async function go(url) { await page('Page.navigate', { url: 'about:blank' }); await settle(200); await page('Page.navigate', { url }); await settle(800); }   // via a blank page, so the waits below see the new document
 async function shot(name) {
   const { data } = await page('Page.captureScreenshot', { format: 'png' });
@@ -78,7 +79,7 @@ try {
   await go(BASE + '?lang=en#ayarlar');
   await until('window.DATA && document.readyState === "complete" && !document.getElementById("map-download").hidden');
   await js('document.getElementById("map-download").scrollIntoView({ block: "center" })');
-  await settle(); await shot('step2');
+  await mapDone(); await settle(); await shot('step2');
   // step3: Getting around, one real metro route from the app's own finder
   await go(BASE + '?lang=en#ulasim');
   await until('window.DATA && document.readyState === "complete"');
@@ -90,7 +91,7 @@ try {
   await js(`document.getElementById('rail-from').value = ${JSON.stringify(labels[0])}; document.getElementById('rail-to').value = ${JSON.stringify(labels[1])}; document.getElementById('rail-go').click();`);
   await until('document.querySelector("#rail-result .tl")');
   await js('document.getElementById("rail-result").scrollIntoView({ block: "start" }); window.scrollBy(0, -140)');
-  await settle(); await shot('step3');
+  await mapDone(); await settle(); await shot('step3');
   console.log('route:', labels.join(' -> '));
 
   // 390 px wide WebP, quality lowered until each file is at most 80 KB

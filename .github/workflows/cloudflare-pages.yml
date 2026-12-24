@@ -12,14 +12,16 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}   # yes or no; the token itself goes only to the last step
     steps:
-      - uses: actions/checkout@v4
-        if: env.CLOUDFLARE_API_TOKEN != ''
-      - uses: actions/setup-node@v4
-        if: env.CLOUDFLARE_API_TOKEN != ''
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        if: env.READY == 'true'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020   # v4
+        if: env.READY == 'true'
         with:
           node-version: 22
-      - if: env.CLOUDFLARE_API_TOKEN != ''
-        run: node tools/cf-dist.mjs && npx --yes wrangler@4 pages deploy dist --project-name aigato --branch main
+      - if: env.READY == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node tools/cf-dist.mjs && npx --yes wrangler@4.168.0 pages deploy dist --project-name aigato --branch main

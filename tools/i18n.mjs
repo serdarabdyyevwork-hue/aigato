@@ -29,7 +29,7 @@ function contentStrings() {
   const add = (x) => { if (typeof x === 'string' && x.trim() && !seen.has(x)) { seen.add(x); out.push(x); } };
   const walk = (v) => {
     if (Array.isArray(v)) v.forEach(walk);
-    else if (v && typeof v === 'object') { if (typeof v.en === 'string' && 'tr' in v) add(v.en); else Object.values(v).forEach(walk); }
+    else if (v && typeof v === 'object') { if (v.en && 'tr' in v) [].concat(v.en).forEach(add); else Object.values(v).forEach(walk); }
   };
   walk(d.categories); walk(d.places); walk(d.routes); walk(d.help.sections);
   d.help.phraseGroups.forEach((g) => { add(g.title.en); g.phrases.forEach((p) => add(p.en)); });

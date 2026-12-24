@@ -5,7 +5,7 @@
   },
   "nav": { "sos": "SOS" },
   "hero": {
-    "bubble": "¡Hola! Te cuidaré en Estambul.",
+    "bubble": "¡Hola! Te enseñaré el camino en Estambul.",
     "title": "Tu *guía segura* por Estambul.",
     "lead": "Un gato guía en tu idioma: estimación justa de la tarifa del taxi, el 112 con un toque y un mapa que funciona sin conexión.",
     "cta": "Abrir Aigato",
@@ -75,11 +75,12 @@
     ]
   },
   "cat": {
+    "stop": "Detener el movimiento del gato",
     "kicker": "Conoce a tu guía",
     "title": "Un gato que camina contigo",
     "tips": ["Toca: habla", "Mantén pulsado: duerme la siesta", "Acaricia: ronronea"],
     "lines": [
-      "¡Hola! Te cuidaré en Estambul.",
+      "¡Hola! Te enseñaré el camino en Estambul.",
       "Los precios del taxi aquí son estimaciones. Comprueba que el taxímetro esté encendido.",
       "El 112 es un solo número para policía, ambulancia y bomberos.",
       "Descarga el mapa una vez y funcionará sin conexión.",
@@ -119,7 +120,7 @@
       },
       {
         "q": "¿Adónde van mi ubicación y mis datos?",
-        "a": "Tus ajustes, tu plan, los lugares visitados y tus insignias se quedan solo en tu teléfono. Tu ubicación se usa en tu teléfono. El servidor recibe únicamente las preguntas que haces al gato, los textos que traduces, los avisos y reseñas que envías y la dirección de la notificación matinal si activas las notificaciones."
+        "a": "Tus ajustes, tu plan, los lugares visitados y tus insignias se guardan solo en tu teléfono. Tu ubicación se usa en tu teléfono; solo llega al servidor, de forma aproximada, si decides compartirla con el gato. El servidor recibe también otros datos, por ejemplo las preguntas que haces al gato, los textos que traduces o escuchas en voz alta y los avisos y reseñas que envías. La lista completa está en la página de privacidad."
       }
     ]
   },

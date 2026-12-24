@@ -5,7 +5,7 @@
   },
   "nav": { "sos": "SOS" },
   "hero": {
-    "bubble": "Hi! I'll keep you safe in Istanbul.",
+    "bubble": "Hi! I'll show you the way in Istanbul.",
     "title": "Your *safe guide* to Istanbul.",
     "lead": "A guide cat in your language: fair taxi fare estimates, 112 in one tap, and a map that works offline.",
     "cta": "Open Aigato",
@@ -75,11 +75,12 @@
     ]
   },
   "cat": {
+    "stop": "Stop the cat moving",
     "kicker": "Meet your guide",
     "title": "A cat that walks with you",
     "tips": ["Tap: it talks", "Hold: it naps", "Stroke: it purrs"],
     "lines": [
-      "Hi! I'll keep you safe in Istanbul.",
+      "Hi! I'll show you the way in Istanbul.",
       "Taxi prices here are estimates. Check that the meter is on.",
       "112 is one number for police, ambulance and fire.",
       "Download the map once and it works offline.",
@@ -119,7 +120,7 @@
       },
       {
         "q": "Where do my location and data go?",
-        "a": "Your settings, plan, visited places and badges stay only on your phone. Your location is used on your phone. The server receives only the questions you ask the cat, the text you translate, the reports and reviews you send, and the morning-notification address if you turn notifications on."
+        "a": "Your settings, plan, visited places and badges are stored only on your phone. Your location is used on your phone; it goes to the server, rounded, only if you choose to share it with the cat. Other things go to the server too, such as the questions you ask the cat, text you translate or have read aloud, and the reports and reviews you send. The privacy page has the full list."
       }
     ]
   },

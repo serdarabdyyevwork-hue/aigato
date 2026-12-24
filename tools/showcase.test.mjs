@@ -222,6 +222,12 @@ for (const l of LANGS) {
 ok('cats keep touch-action pan-y after the copied cat css');
 
 for (const l of LANGS) {
+  assert.ok(pages[l].includes('class="halt" aria-pressed="false" aria-label="' + all[l].cat.stop + '"'), l + ': the moving cat needs a stop button in the page language');
+  assert.strictEqual((pages[l].match(/class="kat" role="button" tabindex="0"/g) || []).length, 2, l + ': cats must work with the keyboard');
+}
+ok('moving cat: stop button and keyboard');
+
+for (const l of LANGS) {
   const h = pages[l];
   const sum = h.match(/<summary aria-label="([^"]*)"[^>]*>[\s\S]*?<span>([^<]*)<\/span>/);
   assert.ok(sum, l + ': language summary');

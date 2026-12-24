@@ -45,27 +45,30 @@ var WARN_D = { 'warn-bg': '#3A2A10', 'warn-ink': '#F5D29A' };
 function pal(o, w) { var r = {}; Object.keys(o).forEach(function (k) { r[k] = o[k]; }); Object.keys(w).forEach(function (k) { r[k] = w[k]; }); return r; }
 var PALETTES = {
   bogaz: { name: { tr: 'Boğaz', en: 'Bosphorus' },
-    light: pal({ bg: '#F5F7F8', surface: '#FFFFFF', ink: '#10232A', muted: '#4F6268', primary: '#006F80', 'on-primary': '#FFFFFF', accent: '#E8694A', line: '#DDE4E6', soft: '#E2F3F4' }, WARN_L),
+    light: pal({ bg: '#F5F7F8', surface: '#FFFFFF', ink: '#10232A', muted: '#4F6268', primary: '#006F80', 'on-primary': '#FFFFFF', accent: '#E16342', line: '#DDE4E6', soft: '#E2F3F4' }, WARN_L),
     dark: pal({ bg: '#0E1215', surface: '#171C20', ink: '#EEF3F4', muted: '#A2B0B4', primary: '#4FD6C0', 'on-primary': '#04211C', accent: '#FF9475', line: '#2A3238', soft: '#1D2A2E' }, WARN_D) },
   iznik: { name: { tr: 'İznik', en: 'Iznik' },
-    light: pal({ bg: '#F3F6FB', surface: '#FFFFFF', ink: '#12233D', muted: '#5A6779', primary: '#1F48A8', 'on-primary': '#FFFFFF', accent: '#2A9D8F', line: '#DCE3EC', soft: '#E7EEF8' }, WARN_L),
+    light: pal({ bg: '#F3F6FB', surface: '#FFFFFF', ink: '#12233D', muted: '#5A6779', primary: '#1F48A8', 'on-primary': '#FFFFFF', accent: '#28988A', line: '#DCE3EC', soft: '#E7EEF8' }, WARN_L),
     dark: pal({ bg: '#0C1424', surface: '#142036', ink: '#EAF0F8', muted: '#9DAABD', primary: '#6E95F0', 'on-primary': '#0C1424', accent: '#5DCAA5', line: '#24324C', soft: '#1B2A46' }, WARN_D) },
   lale: { name: { tr: 'Lale', en: 'Tulip' },
     light: pal({ bg: '#FFF8F3', surface: '#FFFFFF', ink: '#2B1215', muted: '#7A5C58', primary: '#B3132F', 'on-primary': '#FFFFFF', accent: '#B7791F', line: '#EEDBD0', soft: '#F8E8DE' }, WARN_L),
     dark: pal({ bg: '#1A0B0D', surface: '#2A1316', ink: '#F7E9E6', muted: '#C2A29D', primary: '#F07A8A', 'on-primary': '#2A0A0F', accent: '#E9B86A', line: '#43242A', soft: '#341A1E' }, WARN_D) },
   galata: { name: { tr: 'Gece Galata', en: 'Galata Night' },
-    light: pal({ bg: '#F5F3EE', surface: '#FFFFFF', ink: '#16213A', muted: '#5D6578', primary: '#16213A', 'on-primary': '#FFFFFF', accent: '#C27C1E', line: '#E2DED4', soft: '#ECE8DE' }, WARN_L),
+    light: pal({ bg: '#F5F3EE', surface: '#FFFFFF', ink: '#16213A', muted: '#5D6578', primary: '#16213A', 'on-primary': '#FFFFFF', accent: '#BA761D', line: '#E2DED4', soft: '#ECE8DE' }, WARN_L),
     dark: pal({ bg: '#0E1628', surface: '#16213A', ink: '#F2EEE6', muted: '#9AA3B5', primary: '#E9A54A', 'on-primary': '#1A1306', accent: '#6E95F0', line: '#26324C', soft: '#1B2A46' }, WARN_D) },
   simit: { name: { tr: 'Simit ve çay', en: 'Simit and tea' },
     light: pal({ bg: '#FBF5EC', surface: '#FFFDF8', ink: '#2E1D0E', muted: '#7C6450', primary: '#7A4A1E', 'on-primary': '#FFFFFF', accent: '#B23A2E', line: '#EADCC6', soft: '#F3E8D6' }, WARN_L),
     dark: pal({ bg: '#1A120A', surface: '#271B10', ink: '#F5EADB', muted: '#BFA88C', primary: '#E0A458', 'on-primary': '#241606', accent: '#E8857A', line: '#3D2C1C', soft: '#30231A' }, WARN_D) }
 };
+var HELP_RED = ['#C62828', '#F0625D'];   // the help button, light and dark
 var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 function isDark() { return prefs.theme === 'dark' || (prefs.theme === 'auto' && !!(mq && mq.matches)); }
 function tokens() { var p = PALETTES[prefs.palette] || PALETTES.bogaz; return isDark() ? p.dark : p.light; }
 function applyTheme() {
   var t = tokens(), root = document.documentElement;
   Object.keys(t).forEach(function (k) { root.style.setProperty('--' + k, t[k]); });
+  root.style.setProperty('--help', HELP_RED[isDark() ? 1 : 0]);
+  root.style.setProperty('--map-icon', isDark() ? 'invert(1)' : 'none');   // the map library draws its icons in black
   // "only light": browsers with a forced dark mode for websites (Samsung Internet, Chrome's auto dark) must not
   // darken the page over the visitor's choice; a forced dark filter also washes out the colours.
   var scheme = isDark() ? 'dark' : 'only light';
@@ -88,10 +91,10 @@ var UI = {
   tripStart: { tr: 'Gezi modunu başlat', en: 'Start trip mode' },
   tripStop: { tr: 'Geziyi bitir', en: 'End trip' },
   pushH: { tr: "Sabah önerisi", en: "Morning tip", ru: "Утренний совет", de: "Morgentipp", ar: "نصيحة الصباح", fr: "Conseil du matin", es: "Consejo de la mañana" },
-  pushNote: { tr: "Her sabah 09:30'da bir bildirim: planın varsa hatırlatma, yoksa görülecek bir yer. Sadece izin verirsen; istediğin an kapatırsın.", en: "One notification every morning at 09:30: a reminder of your plan, or a place worth seeing. Only if you allow it; turn it off any time.", ru: "Одно уведомление каждое утро в 09:30: напоминание о плане или место, которое стоит увидеть. Только с вашего разрешения; можно выключить в любой момент.", de: "Jeden Morgen um 09:30 eine Mitteilung: eine Erinnerung an deinen Plan oder ein sehenswerter Ort. Nur wenn du es erlaubst; jederzeit abschaltbar.", ar: "إشعار واحد كل صباح الساعة 09:30: تذكير بخطتك أو مكان يستحق الزيارة. فقط إذا سمحت بذلك، ويمكنك إيقافه في أي وقت.", fr: "Une notification chaque matin à 09h30 : un rappel de ton plan ou un lieu à voir. Seulement si tu l'autorises ; désactivable à tout moment.", es: "Una notificación cada mañana a las 09:30: un recordatorio de tu plan o un lugar que vale la pena. Solo si lo permites; puedes apagarla cuando quieras." },
+  pushNote: { tr: "Her sabah 09:00 ile 11:00 arasında bir bildirim: planın varsa hatırlatma, yoksa görülecek bir yer. Sadece izin verirsen; istediğin an kapatırsın.", en: "One notification every morning between 09:00 and 11:00: a reminder of your plan, or a place worth seeing. Only if you allow it; turn it off any time.", ru: "Одно уведомление каждое утро с 09:00 до 11:00: напоминание о плане или место, которое стоит увидеть. Только с вашего разрешения; можно выключить в любой момент.", de: "Jeden Morgen zwischen 09:00 und 11:00 eine Mitteilung: eine Erinnerung an deinen Plan oder ein sehenswerter Ort. Nur wenn du es erlaubst; jederzeit abschaltbar.", ar: "إشعار واحد كل صباح بين 09:00 و11:00: تذكير بخطتك أو مكان يستحق الزيارة. فقط إذا سمحت بذلك، ويمكنك إيقافه في أي وقت.", fr: "Une notification chaque matin entre 9 h et 11 h : un rappel de ton plan ou un lieu à voir. Seulement si tu l'autorises ; désactivable à tout moment.", es: "Una notificación cada mañana entre las 09:00 y las 11:00: un recordatorio de tu plan o un lugar que vale la pena. Solo si lo permites; puedes apagarla cuando quieras." },
   pushTurnOn: { tr: "Bildirimleri aç", en: "Turn on notifications", ru: "Включить уведомления", de: "Mitteilungen einschalten", ar: "تشغيل الإشعارات", fr: "Activer les notifications", es: "Activar notificaciones" },
   pushTurnOff: { tr: "Bildirimleri kapat", en: "Turn off notifications", ru: "Выключить уведомления", de: "Mitteilungen ausschalten", ar: "إيقاف الإشعارات", fr: "Désactiver les notifications", es: "Desactivar notificaciones" },
-  pushIsOn: { tr: "Açık: her sabah 09:30.", en: "On: every morning at 09:30.", ru: "Включено: каждое утро в 09:30.", de: "An: jeden Morgen um 09:30.", ar: "مفعّل: كل صباح الساعة 09:30.", fr: "Activé : chaque matin à 09h30.", es: "Activado: cada mañana a las 09:30." },
+  pushIsOn: { tr: "Açık: her sabah 09:00 ile 11:00 arasında.", en: "On: every morning between 09:00 and 11:00.", ru: "Включено: каждое утро с 09:00 до 11:00.", de: "An: jeden Morgen zwischen 09:00 und 11:00.", ar: "مفعّل: كل صباح بين 09:00 و11:00.", fr: "Activé : chaque matin entre 9 h et 11 h.", es: "Activado: cada mañana entre las 09:00 y las 11:00." },
   pushDenied: { tr: "Bildirim izni kapalı. Telefonun ayarlarından bu site için açabilirsin.", en: "Notifications are blocked. You can allow them for this site in your phone settings.", ru: "Уведомления запрещены. Их можно разрешить для этого сайта в настройках телефона.", de: "Mitteilungen sind blockiert. Du kannst sie in den Telefoneinstellungen für diese Seite erlauben.", ar: "الإشعارات محظورة. يمكنك السماح بها لهذا الموقع من إعدادات الهاتف.", fr: "Les notifications sont bloquées. Tu peux les autoriser pour ce site dans les réglages du téléphone.", es: "Las notificaciones están bloqueadas. Puedes permitirlas para este sitio en los ajustes del teléfono." },
   pushNo: { tr: "Bu tarayıcı bildirim göndermiyor. iPhone'da önce uygulamayı ana ekrana ekle.", en: "This browser cannot show notifications. On iPhone, add the app to your home screen first.", ru: "Этот браузер не показывает уведомления. На iPhone сначала добавьте приложение на экран «Домой».", de: "Dieser Browser kann keine Mitteilungen zeigen. Auf dem iPhone die App zuerst zum Home-Bildschirm hinzufügen.", ar: "هذا المتصفح لا يعرض الإشعارات. على iPhone أضف التطبيق إلى الشاشة الرئيسية أولاً.", fr: "Ce navigateur ne peut pas afficher de notifications. Sur iPhone, ajoute d'abord l'app à l'écran d'accueil.", es: "Este navegador no puede mostrar notificaciones. En iPhone, añade primero la app a la pantalla de inicio." },
   pushFail: { tr: "Bildirimler açılamadı. İnternet bağlantını kontrol edip tekrar dene.", en: "Could not turn on notifications. Check your connection and try again.", ru: "Не удалось включить уведомления. Проверьте подключение и попробуйте снова.", de: "Mitteilungen konnten nicht eingeschaltet werden. Prüfe die Verbindung und versuche es erneut.", ar: "تعذّر تشغيل الإشعارات. تحقق من الاتصال وحاول مرة أخرى.", fr: "Impossible d'activer les notifications. Vérifie ta connexion et réessaie.", es: "No se pudieron activar las notificaciones. Revisa tu conexión e inténtalo de nuevo." },
@@ -136,6 +139,7 @@ var UI = {
   maxLevel: { tr: 'En yüksek seviyedesin!', en: 'You reached the top level!' },
   badgesH: { tr: 'Rozetler', en: 'Badges' },
   routesH: { tr: 'Rotalar', en: 'Routes' },
+  stampHint: { tr: 'Gezdiğin duraklar dolar, biten rotanın çizgisi renklenir.', en: 'Visited stops fill in, and a finished route gets its colour.' },
   historyH: { tr: 'Gezdiğin yerler', en: 'Places you visited' },
   noVisits: { tr: 'Henüz bir yer işaretlemedin. Bir yeri gezince kartındaki "Ziyaret ettim" düğmesine bas; puan kazan, rozetleri aç. Gezdiğin yerler haritada yeşil görünür.', en: 'You haven\'t marked any place yet. After a visit, tap "I visited" on its card to earn points and badges. Visited places turn green on the map.' },
   undo: { tr: 'Geri al', en: 'Undo' },
@@ -169,9 +173,9 @@ var UI = {
   sv360: { tr: '360° sokak görünümü (burada)', en: '360° street view (here)' },
   svOpen: { tr: 'Google Haritalar’da tam ekran aç', en: 'Open full screen in Google Maps' },
   svNote: { tr: 'Görüntü Google’dan gelir; internet gerekir.', en: 'The view comes from Google; needs internet.' },
-  rateBtn: { tr: '⭐ Puanla · 📷 Fotoğraf ekle', en: '⭐ Rate · 📷 Add a photo' },
+  rateBtn: { tr: 'Puanla, fotoğraf ekle', en: 'Rate, add a photo' },
   rateText: { tr: 'Kısa bir yorum (isteğe bağlı)', en: 'A short comment (optional)' },
-  ratePhoto: { tr: '📷 Fotoğraf çek / seç', en: '📷 Take / pick a photo' },
+  ratePhoto: { tr: 'Fotoğraf çek veya seç', en: 'Take or pick a photo' },
   rateShare: { tr: 'Diğer turistlerle paylaş', en: 'Share with other visitors' },
   rateShareNote: { tr: 'Paylaşırsan puanın, yorumun ve fotoğrafın sunucumuza gider; kontrol edildikten sonra herkes görür. Yüz, plaka, kişisel bilgi koyma. İsmin ve cihaz bilgin saklanmaz.', en: 'If you share, your stars, words and photo go to our server and everyone sees them after a check. No faces, number plates or personal details. Your name and device are not kept.' },
   rateSave: { tr: 'Kaydet', en: 'Save' },
@@ -179,10 +183,10 @@ var UI = {
   rateStars: { tr: 'Yıldız puanı', en: 'Star rating' },
   rateSaved: { tr: 'Anılarına kaydedildi.', en: 'Saved to your memories.' },
   rateSent: { tr: 'Teşekkürler! Kontrol edildikten sonra herkes görecek.', en: 'Thank you! Everyone will see it after a check.' },
-  rateFail: { tr: 'Kaydedildi ama paylaşılamadı (internet?).', en: 'Saved, but it could not be shared (internet?).' },
-  revHere: { tr: 'Yerinde yazıldı', en: 'Written on the spot' },
+  rateFail: { tr: 'Anılarına kaydedildi ama paylaşılamadı. Yazdıkların duruyor; internet gelince yeniden Kaydet’e bas.', en: 'Saved to your memories, but not shared. Your words are still here; press Save again when you have internet.' },
+  revHere: { tr: 'Yerinde yazıldı (telefonun konumuna göre)', en: 'Written on the spot (by the phone’s location)' },
   revsH: { tr: 'Turistlerin puan ve fotoğrafları', en: 'Visitors’ stars and photos' },
-  searchPh: { tr: 'Yer, semt veya tür ara (ör. müze, Kadıköy)…', en: 'Search a place, district or type (e.g. museum, Kadıköy)…' },
+  searchPh: { tr: 'Yer, semt veya tür ara', en: 'Search a place, district or type' },
   fOpenToday: { tr: 'Bugün açık', en: 'Open today' },
   fShort: { tr: 'Kısa ziyaret (≤1 saat)', en: 'Short visit (≤1 hour)' },
   fNear: { tr: 'Yakınımda', en: 'Near me' },
@@ -193,7 +197,7 @@ var UI = {
   railLoading: { tr: 'Metro bilgileri yükleniyor…', en: 'Loading rail information…' },
   railFrom: { tr: 'Nereden', en: 'From' },
   railTo: { tr: 'Nereye', en: 'To' },
-  railPh: { tr: 'İstasyon veya gezilecek yer yaz…', en: 'Type a station or a place…' },
+  railPh: { tr: 'İstasyon veya yer', en: 'Station or place' },
   railMe: { tr: 'Konumum', en: 'My location' },
   railUseMe: { tr: 'Konumum', en: 'My location' },
   railSwap: { tr: 'Nereden ve nereyeyi değiştir', en: 'Swap from and to' },
@@ -235,7 +239,7 @@ var UI = {
   asstNoBackend: { tr: 'Bu bölüm henüz hazır değil. Asistan ve çeviri için internet ve uygulamanın kendi sunucusu gerekir; sunucu henüz kurulmadı. Şimdilik cep sözlüğü internetsiz çalışır.', en: 'This part is not ready yet. The assistant and translator need internet and the app\'s own server, which is not set up yet. The pocket phrasebook works offline in the meantime.' },
   asstOffline: { tr: 'İnternet yok. Asistan ve çeviri internetle çalışır. Cep sözlüğü internetsiz çalışır.', en: 'No internet. The assistant and translator need internet. The pocket phrasebook works offline.' },
   asstToPhrasebook: { tr: 'Cep sözlüğünü aç', en: 'Open the phrasebook' },
-  asstHello: { tr: 'Merhaba! İstanbul gezinle ilgili sorabilirsin: nereye gidilir, nasıl gidilir, ne kadar tutar, hangi gün kapalı. Uygulamadaki bilgilere göre cevap veririm; emin olmadığım şeyi söylerim.', en: 'Hello! Ask me about your Istanbul trip: where to go, how to get there, what it costs, which day a place is closed. I answer from the app\'s own information and say so when I am not sure.' },
+  asstHello: { tr: 'Merhaba, ben yapay zekâ gezi asistanıyım. İstanbul gezinle ilgili sorabilirsin: nereye gidilir, nasıl gidilir, ne kadar tutar, hangi gün kapalı. Uygulamadaki bilgilere göre cevap veririm; emin olmadığım şeyi söylerim.', en: 'Hello, I am an AI travel assistant. Ask me about your Istanbul trip: where to go, how to get there, what it costs, which day a place is closed. I answer from the app’s own information and say so when I am not sure.' },
   asstSug1: { tr: 'Bugün hangi müzeler açık?', en: 'Which museums are open today?' },
   asstSug2: { tr: 'Sultanahmet\'e en ucuz nasıl giderim?', en: 'What is the cheapest way to Sultanahmet?' },
   asstSug3: { tr: 'Planıma göre öğle yemeğini nerede yerim?', en: 'Where should I have lunch on my plan?' },
@@ -244,13 +248,20 @@ var UI = {
   asstSharePlan: { tr: 'Planımı paylaş', en: 'Share my plan' },
   asstShareLoc: { tr: 'Yaklaşık konumumu paylaş', en: 'Share my rough location' },
   asstShareNote: { tr: 'İşaretlemezsen planın ve konumun gönderilmez. Konum yaklaşık 100 metreye yuvarlanır.', en: 'Unless you tick these, your plan and location are not sent. Location is rounded to about 100 metres.' },
-  asstPrivacy: { tr: 'Yazdıkların cevap için uygulamanın sunucusuna ve ücretsiz bir yapay zekâ hizmetine (Google Gemini veya Cloudflare) gönderilir; ücretsiz hizmet yazılanları kendi ürününü geliştirmek için kullanabilir. İsim, pasaport no gibi kişisel bilgi yazma. Yapay zekâ yanılabilir; fiyat ve saatleri resmî kaynaktan kontrol et.', en: 'What you type is sent to the app’s server and a free AI service (Google Gemini or Cloudflare) to get an answer; a free service may use it to improve its products. Do not type personal details such as your name or passport number. AI can be wrong; check prices and hours with the official source.' },
+  asstPrivacy: { tr: 'Yazdıkların cevap için uygulamanın sunucusuna, oradan da seçtiğin yapay zekâ hizmetine gönderilir. İsim, pasaport no gibi kişisel bilgi yazma. Yapay zekâ yanılabilir; fiyat ve saatleri resmî kaynaktan kontrol et.', en: 'What you type is sent to the app’s server and from there to the AI service you chose. Do not type personal details such as your name or passport number. AI can be wrong; check prices and hours with the official source.' },
+  aiWhoH: { tr: 'Cevapları kim yazsın?', en: 'Who should write the answers?' },
+  aiWhoG: { tr: 'ücretsiz sürümünü kullanıyoruz. Google yazdıklarını ürünlerini geliştirmek için kullanabilir, insanlar da okuyabilir. Yalnızca 18 yaşından büyükler için. Google doluysa cevabı Cloudflare yazar.', en: 'we use its free version. Google may use what you write to improve its products, and people may read it. Only for people over 18. When Google is full, Cloudflare writes the answer.' },
+  aiWhoC: { tr: 'yazdıklarınla yapay zekâ eğitmediğini belirtiyor.', en: 'it states that it does not train AI with what you write.' },
+  aiYesG: { tr: '18 yaşından büyüğüm, Google yazsın', en: 'I am over 18, use Google' },
+  aiYesC: { tr: 'Cloudflare yazsın', en: 'Use Cloudflare' },
+  aiWhoNote: { tr: 'Seçimini “Asistan ve çevirmen” sayfasından değiştirebilirsin. Yol tarifi ve acil yardım bu seçim olmadan da çalışır.', en: 'You can change this on the “Assistant and translator” page. Directions and emergency help work without this choice.' },
+  aiNow: { tr: 'Cevapları {a} yazıyor. Değiştir', en: 'Answers by {a}. Change' },
   asstThinking: { tr: 'Cevap hazırlanıyor…', en: 'Working on an answer…' },
   asstWait: { tr: 'Biraz bekle, sonra tekrar gönder.', en: 'Please wait a moment, then send again.' },
   asstError: { tr: 'Cevap alınamadı. İnternetini kontrol edip tekrar dene.', en: 'Could not get an answer. Check your internet and try again.' },
   asstLimit: { tr: 'Çok sık gönderdin. Bir dakika bekleyip tekrar dene.', en: 'Too many in a row. Wait a minute and try again.' },
   asstDay: { tr: 'Bu internet bağlantısının bugünkü soru hakkı bitti. Yarın yeniden sorabilirsin. Yol tarifi ve taksi çalışmaya devam ediyor.', en: 'Today\'s questions for this internet connection are used up. You can ask again tomorrow. Directions and taxis still work.' },
-  asstBusy: { tr: 'Asistan şu an çok yoğun. Biraz sonra tekrar dene.', en: 'The assistant is very busy right now. Try again shortly.' },
+  asstBusy: { tr: 'Asistan şu an çok yoğun. Biraz sonra, olmazsa yarın yeniden dene. Yol tarifi ve taksi çalışmaya devam ediyor.', en: 'The assistant is very busy. Try again later, or tomorrow if it is still busy. Directions and taxis still work.' },
   asstClear: { tr: 'Sohbeti temizle', en: 'Clear chat' },
   trToTr: { tr: 'Türkçeye çevir', en: 'Into Turkish' },
   trFromTr: { tr: 'Türkçeden çevir', en: 'From Turkish' },
@@ -290,7 +301,7 @@ var UI = {
   tipBus: { tr: 'Otobüsteyiz! Cam kenarı boşsa hemen kap, İstanbul pencereden bambaşka görünür. İneceğimiz duraktan bir önce düğmeye basmayı unutma, tamam mı?', en: "We're on the bus! Grab a window seat if you can; Istanbul looks different from there. Press the stop button one stop before ours, okay?" },
   tipTaxi: { tr: 'Taksideyiz. Taksimetre açık mı, bir bakıver. Trafikte beklersek pencereden sokak kedilerini sayalım mı? Ben şimdiden üç tane gördüm!', en: "We're in a taxi. Just check the meter is on. If we wait in traffic, shall we count street cats from the window? I've already spotted three!" },
   byAuto: { tr: 'Karışık, sen seç', en: 'Mix, you choose' },
-  cgByOk: { tr: 'Aaa, çok güzel, sevindim! Plan hazır: {w}. Yolda kedileri sevmeyi unutma! 🐾', en: "Ooh, lovely, I'm so glad! The plan is ready: {w}. Don't forget to pet the cats on the way! 🐾" },
+  cgByOk: { tr: 'Aaa, çok güzel, sevindim! Plan hazır: {w}. Yolda bir kedi görürsen uzaktan selam ver! 🐾', en: "Ooh, lovely, I'm so glad! The plan is ready: {w}. If you see a cat on the way, say hello from a distance! 🐾" },
   waysH: { tr: 'Nasıl gidebilirim?', en: 'How can I get there?' },
   wWalk: { tr: 'Yürüyerek', en: 'On foot' },
   wRail: { tr: 'Metro / tramvay', en: 'Metro / tram' },
@@ -308,7 +319,7 @@ var UI = {
   taxiNote: { tr: 'Taksimetre tahmini (İBB tarifesi): açılış {s} TL + km başı {k} TL. Trafikte bekleme saatte {w} TL eklenir. Kesin fiyatı taksi uygulaması gösterir.', en: 'Taximeter estimate (İBB tariff): {s} TL start + {k} TL per km. Waiting in traffic adds {w} TL an hour. The taxi app shows the exact price.' },
   askNo: { tr: 'Hayır', en: 'No' },
   onbH1: { tr: 'Merhaba, ben Aigato!', en: "Hi, I'm Aigato!" },
-  onbIntro: { tr: "İstanbul'da seni adım adım gezdiren kedi rehberinim. Rota çizerim, toplu taşımayı anlatırım, acil durumda yanındayım. Önce birkaç hazırlık yapalım; istediğin adımı atlayabilirsin.", en: "I'm the cat guide who takes you around Istanbul step by step. I draw routes, explain public transport and stay with you in an emergency. Let's get ready first; you can skip any step." },
+  onbIntro: { tr: 'İstanbul\'da seni adım adım gezdiren kedi rehberinim. Rota çizerim, toplu taşımayı anlatırım, acil durumda 112\'yi ve en yakın yardımı gösteririm. Önce birkaç hazırlık yapalım; istediğin adımı atlayabilirsin.', en: 'I\'m the cat guide who takes you around Istanbul step by step. I draw routes, explain public transport and show you 112 and the nearest help in an emergency. Let\'s get ready first; you can skip any step.' },
   onbC1: { tr: 'Miyav, hoş geldin! Haritaya geçmeden önce sana birkaç şey göstereyim.', en: 'Meow, welcome! Let me show you a few things before we go to the map.' },
   onbH2: { tr: 'İnternet: SIM ve eSIM', en: 'Internet: SIM and eSIM' },
   onbC2: { tr: 'İnternetsiz kalma! Havalimanında turist hattı alabilir ya da eSIM’ini evden kurabilirsin.', en: "Don't get stuck offline! Buy a tourist line at the airport, or set up your eSIM at home." },
@@ -368,10 +379,16 @@ var UI = {
   streetOff: { tr: 'Sokak yolu şu an alınamadı. Numaralar durak sırasını gösterir.', en: 'Street directions are not available right now. The numbers show the order of the stops.' },
   leave: { tr: 'çıkış {t}', en: 'leave {t}' },
   stayMin: { tr: '~{m} dk', en: '~{m} min' },
-  closedWarn: { tr: 'Bu yer {d} günleri kapalı. Başka bir güne al ya da plandan çıkar.', en: 'This place is closed on {d}. Move it to another day or remove it.' },
+  closedToday: { tr: 'Bugün kapalı', en: 'Closed today' },
+  closedWarn: { tr: 'Bu yer {d} günü kapalı. Başka bir güne al ya da plandan çıkar.', en: 'This place is closed on {d}. Move it to another day or remove it.' },
   lateWarn: { tr: 'Bu saatte kapalı olabilir (açık {o}–{c})', en: 'May be closed at this time (open {o}–{c})' },
   catAsk: { tr: 'Kediye sor', en: 'Ask the cat' },
-  catListening: { tr: 'Seni dinliyorum… Bitirince Gönder’e bas.', en: 'I am listening… Press Send when you are done.' },
+  catListening: { tr: 'Seni dinliyorum… Susunca gönderirim.', en: 'I am listening… I send it when you stop speaking.' },
+  catAuto: { tr: 'Acele etme. Susunca gönderirim; durdurmak için Konuş’a dokun.', en: 'Take your time. I send it when you stop speaking; tap Talk to stop me.' },
+  catNotice: { tr: 'Ben yapay zekâyım; gerçek bir kedi ya da insan değilim ve yanılabilirim. “Konuş”a dokunursan tarayıcının ses hizmeti (çoğunlukla Google veya Apple) sesini yazıya çevirir. Yol tarifini telefonunda bulurum; öteki sorular sunucumuza, oradan da seçtiğin yapay zekâ hizmetine gider. İsim, pasaport numarası veya sağlık bilgisi söyleme. Acil durumda 112’yi ara.', en: 'I am an AI, not a real cat or a person, and I can be wrong. If you tap “Talk”, your browser’s speech service (usually Google or Apple) turns your voice into text. I work out directions on your phone; other questions go to our server and from there to the AI service you choose. Do not say your name, passport number or health details. In an emergency, call 112.' },
+  catAi: { tr: 'Yapay zekâ kedisi, yanılabilir.', en: 'AI cat, can be wrong.' },
+  catAiLink: { tr: 'Gizlilik', en: 'Privacy' },
+  cgFromTo: { tr: '{a} ile {b} arasındaki yolu gösteriyorum.', en: 'Here is the way from {a} to {b}.' },
   catThinking: { tr: 'Bir bakayım…', en: 'Let me see…' },
   catSosQ: { tr: 'Acil bir durum mu? Gerçekten yardım gerekiyorsa 112’yi ara; arama ücretsiz.', en: 'Is this an emergency? If you really need help, call 112; the call is free.' },
   catSosCall: { tr: 'Evet, 112’yi ara', en: 'Yes, call 112' },
@@ -440,6 +457,7 @@ var UI = {
   wp_easy: { tr: 'Düz ve rahat', en: 'Flat and easy' },
   wp_short: { tr: 'En kısa', en: 'Shortest' },
   wt_round: { tr: 'Kavşaktan geç', en: 'Through the roundabout' },
+  wt_uturn: { tr: 'U dönüşü yap', en: 'Make a U-turn' },
   sl_up: { tr: 'hafif yokuş', en: 'slight climb' },
   sl_steep: { tr: 'dik yokuş', en: 'steep climb' },
   sl_down: { tr: 'iniş', en: 'downhill' },
@@ -588,7 +606,15 @@ var UI = {
   tabAyarlar: { tr: 'Ayarlar', en: 'Settings' },
   offline: { tr: 'İnternet yok', en: 'Offline' },
   allPlaces: { tr: 'Tüm yerler', en: 'All places' },
-  allPlacesIntro: { tr: 'Haritadaki (!) işaretlerine dokun, o yerin bilgileri burada açılır. Bir rota seçersen haritaya çizilir.', en: 'Tap a (!) marker on the map to see that place here. Pick a route and it is drawn on the map.' },
+  a11yHelp: { tr: 'Yardım ve acil durum', en: 'Help and emergency' },
+  a11yLocate: { tr: 'Konumumu göster', en: 'Show my location' },
+  a11yHandle: { tr: 'Paneli büyüt veya küçült', en: 'Make the panel bigger or smaller' },
+  a11ySheet: { tr: 'Bilgi paneli', en: 'Information panel' },
+  a11yMap: { tr: 'Harita', en: 'Map' },
+  a11yStart: { tr: 'Başlangıç zamanı', en: 'Start time' },
+  a11yTabs: { tr: 'Bölümler', en: 'Sections' },
+  a11yTitle: { tr: 'Aigato: ücretsiz İstanbul gezi rehberi, internetsiz harita ve rotalar', en: 'Aigato: free Istanbul travel guide, offline map and routes' },
+  allPlacesIntro: { tr: 'Haritada bir yere dokunursan bilgileri burada açılır.', en: 'Tap a place on the map to see it here.' },
   locating: { tr: 'Konum alınıyor…', en: 'Getting your location…' },
   locateFail: { tr: 'Konum alınamadı. Telefon ayarlarından konum iznini aç.', en: 'Could not get your location. Allow location access in your phone settings.' },
   back: { tr: '← Geri', en: '← Back' },
@@ -625,7 +651,6 @@ var UI = {
   fareSrc: { tr: 'Taksi tarifesi kaynağı: İBB UKOME ({d} tarihinde kontrol edildi). Mesafe kuş uçuşundan tahmin edilir; trafik ve güzergâha göre değişir.', en: 'Taxi fare source: IMM UKOME (checked {d}). Distance is estimated from the straight line and varies with traffic and route.' },
   district: { tr: 'İlçe', en: 'District' },
   allDistricts: { tr: 'Tüm ilçeler', en: 'All districts' },
-  todayIs: { tr: 'Bugün {d}. Bugün kurulan pazarlar renkli.', en: 'Today is {d}. Markets open today are highlighted.' },
   today: { tr: 'Bugün', en: 'Today' },
   unknownDay: { tr: 'Gün?', en: 'Day?' },
   noMarkets: { tr: 'Bu ilçe için henüz pazar bilgisi yok.', en: 'No market info for this district yet.' },
@@ -648,8 +673,7 @@ var UI = {
   mapNeedDownload: { tr: 'İnternet yok ve harita indirilmemiş. İnternete bağlanınca haritayı indir.', en: 'No internet and the map is not downloaded. Download it when you are back online.' },
   mapRemove: { tr: 'Haritayı sil', en: 'Delete map' },
   package: { tr: 'İstanbul paketi', en: 'Istanbul pass' },
-  packageName: { tr: '7 günlük paket', en: '7-day pass' },
-  packageNote: { tr: 'Ödeme yakında açılacak. Deneme sürümünde tüm özellikler şimdilik ücretsiz.', en: 'Payment opens soon. During the beta all features are free for now.' },
+  packageNote: { tr: 'Şu an tüm özellikler ücretsiz. Ücretli bir paket gelirse fiyatını, süresini ve satıcısını satın almadan önce burada görürsün.', en: 'Everything is free right now. If a paid pass comes, you will see its price, length and seller here before you buy.' },
   installH: { tr: 'Telefona yükle', en: 'Install on your phone' },
   install: { tr: 'Telefona yükle', en: 'Install app' },
   installIos: { tr: 'iPhone\'da: Safari\'de Paylaş düğmesine, sonra "Ana Ekrana Ekle"ye dokun.', en: 'On iPhone: tap Share in Safari, then "Add to Home Screen".' },
@@ -657,6 +681,7 @@ var UI = {
   installed: { tr: 'Uygulama telefonda yüklü.', en: 'The app is installed.' },
   reportH: { tr: 'Hata bildir ya da fikrini yaz', en: 'Report a mistake or send feedback' },
   privacyLink: { tr: 'Gizlilik: hangi bilgi nereye gider', en: 'Privacy: what data goes where' },
+  faqLink: { tr: 'Sık sorulan sorular', en: 'FAQ' },
   reportLabel: { tr: 'Ne eksik ya da yanlış? Fikrini de yazabilirsin. (örnek: "Kirazlı pazarı perşembe kuruluyor")', en: 'What is missing or wrong? Ideas are welcome too. (e.g. "This market is on Thursdays")' },
   reportSend: { tr: 'Kaydet', en: 'Save' },
   reportCopy: { tr: 'Kopyala', en: 'Copy' },
@@ -667,9 +692,11 @@ var UI = {
   reportEmpty: { tr: 'Önce ne eksik olduğunu yaz.', en: 'Write what is missing first.' },
   reportHint: { tr: 'Cevap istemiyorsan adını veya telefonunu yazma.', en: 'Do not write your name or phone number unless you want an answer.' },
   reportWant: { tr: 'Cevap istiyorum', en: 'I would like an answer' },
+  reportKvkk: { tr: 'Bu, kişisel verilerimle ilgili bir istek (KVKK)', en: 'This is a request about my personal data' },
+  reportKvkkHint: { tr: 'Ne istediğini, kaydın yerini, tarihini ve metnini yaz; cevap için iletişim adresi ekle. En geç 30 gün içinde ücretsiz cevap verilir. Pasaport veya kimlik numarası yazma.', en: 'Say what you want and name the place, date and text of the record; add a contact address for the answer. You get a free answer within 30 days. Do not write your passport or ID number.' },
   reportContact: { tr: 'E-posta, WhatsApp veya Telegram. Yalnızca sana cevap vermek için kullanılır, en fazla 90 gün saklanır.', en: 'Email, WhatsApp or Telegram. Used only to answer you, kept for 90 days at most.' },
   reportDropped: { tr: 'Bu telefonda en fazla 20 bildirim bekleyebilir. En eskisi silindi.', en: 'At most 20 reports can wait on this phone. The oldest one was removed.' },
-  about: { tr: 'Bilgiler {d} tarihinde kontrol edildi. Harita verisi: © OpenStreetMap katkıcıları, Protomaps.', en: 'Info checked on {d}. Map data: © OpenStreetMap contributors, Protomaps.' },
+  about: { tr: 'Bilgiler en son {d} tarihinde güncellendi. Harita verisi: © OpenStreetMap katkıcıları, Protomaps.', en: 'Info last updated on {d}. Map data: © OpenStreetMap contributors, Protomaps.' },
   loadError: { tr: 'Şehir bilgileri yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.', en: 'Could not load the city info. Check your connection and reload.' }
 };
 // Weekday names: built in for Turkish and English, from the phone's own calendar for the other languages.
@@ -683,7 +710,7 @@ function $(id) { return document.getElementById(id); }
 function tx(o) {
   if (!o) return '';
   if (o[lang] !== undefined) return o[lang];
-  if (lang !== 'tr' && typeof o.en === 'string') return fromEn(o.en);
+  if (lang !== 'tr' && o.en) return Array.isArray(o.en) ? o.en.map(fromEn) : fromEn(o.en);
   return o.tr;
 }
 function t(k, vars) {
@@ -698,9 +725,9 @@ function money(n) { return num(Math.round(n)) + ' TL'; }
 function fmtDate(iso) { var p = iso.split('-'); return lang === 'en' ? iso : p[2] + '.' + p[1] + '.' + p[0]; }
 // Goals outside the app's own list (a quarter, a hospital, a restaurant ...) live only while the app is open.
 var EXTRA = {};
-function extraPlace(h) {
+function extraPlace(h, mine) {      // mine: the visitor's own spot ("I am here" as hotel), see isPublic
   var id = 'x-' + Math.round(h.lng * 1e4) + '-' + Math.round(h.lat * 1e4);
-  EXTRA[id] = { id: id, extra: true, cat: 'semt', district: h.lat < 40.925 && h.lng > 28.95 && h.lng < 29.15 ? 'Adalar' : '', lng: h.lng, lat: h.lat, name: { tr: h.name, en: h.name }, note: { tr: '', en: '' }, fees: [] };
+  EXTRA[id] = { id: id, extra: true, mine: !!mine, cat: 'semt', district: onIsland({ lat: h.lat, lng: h.lng }) ? 'Adalar' : '', lng: h.lng, lat: h.lat, name: { tr: h.name, en: h.name }, note: { tr: '', en: '' }, fees: [] };
   return id;
 }
 // A place to visit: everything except ordinary hotels. Historic ones (Pera Palas, Çırağan…) carry heritage: true.
@@ -714,19 +741,42 @@ function haversineKm(a, b) {
   var h = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.pow(Math.sin(dLng / 2), 2);
   return 2 * R * Math.asin(Math.sqrt(h));
 }
+// Is the place closed on that day: 'day' for a weekday of closedDays, 'date' for one of closedDates ("01-01" every year, "2027-03-09" once), else ''.
+function closedOn(p, d) {
+  if ((p.closedDays || []).indexOf(d.getDay()) >= 0) return 'day';
+  var iso = wallIso(d).slice(0, 10);
+  return (p.closedDates || []).some(function (x) { return x === iso || x === iso.slice(5); }) ? 'date' : '';
+}
 function factsHtml(p) {
-  var out = (p.fees || []).map(function (f) { return '<span class="fact' + (f.verified ? '' : ' check') + '">' + esc(tx(f)) + '</span>'; });
+  var out = (p.fees || []).map(function (f) {
+    var s = tx(f), q = t('toVerify');
+    return '<span class="fact' + (f.verified ? '' : ' check') + '">' + esc(s + (f.verified || s.indexOf(q) >= 0 ? '' : ' (' + q + ')')) + '</span>';
+  });
   if (p.approx) out.push('<span class="fact check">' + esc(t('approx')) + '</span>');
   var last = (p.fees || []).map(function (f) { return f.checked || ''; }).sort().pop();   // newest date a fee was checked at its source
+  if (closedOn(p, istNow())) out.unshift('<span class="fact shut">' + esc(t('closedToday')) + '</span>');
   if (last) out.push('<span class="fact">' + esc(t('checkedOn') + ' ' + new Date(last + 'T12:00:00').toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })) + '</span>');
   return '<div class="facts">' + out.join('') + '</div>';
 }
 
+// ---------- Keyboard and screen readers ----------
+// Screen readers only speak a change inside a region that was already on the page, so every short message goes through this one.
+// How the page moves to something: at once on a phone that asks for less motion.
+var GLIDE = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+function srSay(s) { var el = $('sr-say'); el.textContent = ''; setTimeout(function () { el.textContent = s; }, 60); }
+function focusHead(box) { var h = box.querySelector('h2, h3'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+function focusKey(box) {
+  var f = document.activeElement; if (!f || f === box || !box.contains(f)) return '';
+  return f.id ? '#' + CSS.escape(f.id) : Array.prototype.filter.call(f.attributes, function (a) { return a.name.indexOf('data-') === 0; }).map(function (a) { return '[' + a.name + '="' + CSS.escape(a.value) + '"]'; }).join('');
+}
+function focusBack(box, key) { var n = key && (box.querySelector(key) || box.querySelector('button, select')); if (n && n !== document.activeElement) n.focus({ preventScroll: true }); }
+
 // ---------- Bottom sheet ----------
-function setSheet(size) { $('sheet').dataset.size = size; }
+function setSheet(size) { $('sheet').dataset.size = size; $('handle').setAttribute('aria-expanded', size !== 'peek'); }
 function sheetPx() { return $('sheet').getBoundingClientRect().height; }
-// bottom leaves room for the cat, which sits just above the sheet: it must not cover a place or a route end.
-function mapPadding() { return { top: 80, bottom: Math.round(sheetPx()) + 96, left: 30, right: 30 }; }
+// bottom leaves room for the cat, which sits just above the sheet: it must not cover a place or a route end. At least
+// 100 px stay for the map: with less (a phone on its side, the panel fully up) MapLibre shows a wrong part of the city.
+function mapPadding() { return { top: 80, bottom: Math.min(Math.round(sheetPx()) + 96, innerHeight - 180), left: 30, right: 30 }; }
 // Drag the panel up or down with a finger, from the handle or from anywhere on it (like a maps app); on release it snaps to small, half or full.
 var sheetDragged = false;
 function bindSheetDrag() {
@@ -779,10 +829,10 @@ function cycleSheet() {
 }
 
 // Screens that lie over a tab: leaving them brings the tab back where it was left.
-var OVER = { yer: 1, yardim: 1, asistan: 1 }, shown = '', under = '', underTop = 0, sizeBefore = '';
+var OVER = { yer: 1, yardim: 1, asistan: 1 }, shown = '', under = '', underTop = 0, underKey = '', sizeBefore = '';
 function showView(id) {
   var body = $('sheet-body'), was = shown;
-  if (OVER[id] && !OVER[was]) { under = was; underTop = body.scrollTop; }
+  if (OVER[id] && !OVER[was]) { under = was; underTop = body.scrollTop; underKey = focusKey(body); }
   shown = id;
   ['rotalar', 'plan', 'anilar', 'ulasim', 'pazarlar', 'yer', 'yardim', 'asistan', 'ayarlar'].forEach(function (k) { $('view-' + k).hidden = k !== id; });
   TABS.forEach(function (k) {
@@ -790,6 +840,7 @@ function showView(id) {
     if (k === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
   body.scrollTop = OVER[was] && id === under ? underTop : 0;
+  if (OVER[was] && id === under && underKey) { focusBack($('view-' + id), underKey); underKey = ''; }
 }
 function show() {
   var v = (location.hash || '#rotalar').slice(1);
@@ -799,11 +850,12 @@ function show() {
   showView(v);
   syncTransit();
   var size = $('sheet').dataset.size;
-  if (full) { if (size !== 'full') sizeBefore = size; setSheet('full'); return; }
+  if (full) { if (size !== 'full') sizeBefore = size; setSheet('full'); focusHead($('view-' + v)); return; }
   if (sizeBefore) { setSheet(sizeBefore); size = sizeBefore; sizeBefore = ''; }
   if (size === 'peek') setSheet('half');
   // The map shows what the open tab is about: your plan, or the chosen ready route.
   if (v === 'plan') drawPlan();
+  if (v === 'ulasim') renderAir();   // the next departures move on
   else if (v === 'rotalar') {
     var r = routeId ? DATA.routes.filter(function (x) { return x.id === routeId; })[0] : null;
     if (r) drawRoute(r); else clearRoute();
@@ -847,8 +899,31 @@ function startBack() {
 function leaveBtn() { return '<button type="button" class="back" data-leave>' + esc(t('back')) + '</button>'; }
 
 // ---------- Routes ----------
+// The assistant is the visitor's own cat, so its card shows that cat's face.
+function askFace() {
+  if (!window.RotaCat) return;
+  $('ask-ico').innerHTML = RotaCat.still(RotaCat.breed()); $('ask-ico').querySelector('svg').setAttribute('viewBox', '16 4 84 84');
+}
+// Drawings of the ready routes over the real coast: data/sketch.json, made by tools/build-sketch.mjs.
+var SKETCH = null;
+function loadSketch() {
+  return fetch('data/sketch.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (d) { SKETCH = d; if (routeId === null) renderRoutes(); renderMemories(); if (onbStep >= 0) renderOnb(); }).catch(function () { var h = document.querySelector('#onb .hero'); if (h && !h.firstChild) h.remove(); });
+}
+function sketch(r) {
+  var s = SKETCH && SKETCH.routes[r.id], ids = routeStopIds(r);
+  if (!s || s.s.length !== ids.length) return '<span class="sk"></span>';     // not loaded yet, or the route has changed since it was drawn
+  return '<svg class="sk" viewBox="0 0 ' + SKETCH.w + ' ' + SKETCH.h + '" aria-hidden="true"><path class="sk-w" d="' + s.w + '"/><path class="sk-l" d="' + s.l + '"/>' +
+    s.s.map(function (p, i) { return '<circle' + (isVisited(ids[i]) ? ' class="on"' : '') + ' cx="' + p[0] + '" cy="' + p[1] + '" r="3.3"/>'; }).join('') + '</svg>';
+}
+function openRoute(id) {
+  var r = DATA.routes.filter(function (x) { return x.id === id; })[0]; if (!r) return;
+  routeId = id; renderRoutes(); drawRoute(r);
+  focusHead($('route')); $('sheet-body').scrollTop = 0;
+}
 function renderRoutes() {
   var chips = $('route-chips');
+  chips.hidden = routeId === null;      // the list below already shows every route
   chips.innerHTML = '';
   var all = document.createElement('button');
   all.type = 'button'; all.className = 'chip'; all.textContent = t('allPlaces');
@@ -859,11 +934,14 @@ function renderRoutes() {
     var b = document.createElement('button');
     b.type = 'button'; b.className = 'chip'; b.textContent = tx(r.name);
     b.setAttribute('aria-pressed', r.id === routeId ? 'true' : 'false');
-    b.addEventListener('click', function () { routeId = r.id; renderRoutes(); drawRoute(r); });
+    b.addEventListener('click', function () { openRoute(r.id); });
     chips.appendChild(b);
   });
   if (routeId === null) {
-    $('route').innerHTML = '<p class="where">' + esc(t('allPlacesIntro')) + '</p>';
+    $('route').innerHTML = '<div class="rlist">' + DATA.routes.map(function (r) {
+      return '<button type="button" class="rcard" data-r="' + esc(r.id) + '">' + sketch(r) + '<span class="rtxt"><b>' + esc(tx(r.name)) + '</b><small>' + esc(tx(r.meta).join(lang === 'ar' ? '، ' : ', ')) + '</small><span>' + esc(tx(r.intro)) + '</span></span></button>';
+    }).join('') + '</div><p class="where">' + esc(t('allPlacesIntro')) + '</p>';
+    Array.prototype.forEach.call($('route').querySelectorAll('.rcard'), function (el) { el.addEventListener('click', function () { openRoute(el.getAttribute('data-r')); }); });
     return;
   }
   var r = DATA.routes.filter(function (x) { return x.id === routeId; })[0];
@@ -906,12 +984,13 @@ function openPlace(id) {
   var html = '<button type="button" class="back" id="place-back">' + esc(t('back')) + '</button>' +
     '<span class="cat" style="background:' + cat.color + '">' + esc(tx(cat)) + ' · ' + esc(p.district) + '</span>' +
     '<div class="head"><h2>' + esc(tx(p.name)) + '</h2></div><div id="place-photos"></div><div class="head"><p>' + esc(tx(p.note)) + '</p></div>' + factsHtml(p) +
-    (isVisited(id) ? '<p class="where" style="margin-top:8px">' + esc(t('visitedOn', { d: new Date(visits[id].date).toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) })) + '</p>' : '') +
-    '<div class="actions"><button type="button" class="btn" id="plan-toggle">' + esc(inPlan(id) ? t('inPlanRemove') : t('addToPlan')) + '</button>' +
+    (isVisited(id) ? '<p class="where" style="margin-top:8px">' + esc(t('visitedOn', { d: new Date(visits[id].date).toLocaleDateString(locale(), { day: 'numeric', month: 'long', timeZone: 'Europe/Istanbul' }) })) + '</p>' : '') +
+    '<div class="acts"><button type="button" class="btn" id="plan-toggle">' + esc(inPlan(id) ? t('inPlanRemove') : t('addToPlan')) + '</button>' +
+    '<button type="button" class="btn" id="dir-here">' + esc(t('directions')) + '</button>' +
     '<button type="button" class="btn ghost" id="visit-toggle">' + esc(isVisited(id) ? t('visitedBtn') : t('visitBtn')) + '</button>' +
-    '<button type="button" class="btn ghost" id="dir-here">' + esc(t('directions')) + '</button>' +
     extrasHtml(id, p.lat, p.lng, tx(p.name)) +
     '<button type="button" class="btn ghost" id="fare-here">' + esc(t('fareHere')) + '</button>' +
+    '<button type="button" class="btn ghost" id="ask-guide">' + esc(t('inAsk')) + '</button>' +
     '<button type="button" class="btn ghost" id="report-place">' + esc(t('reportPlace')) + '</button></div>' + extrasBoxes(id);
   html += infoHtml(p);
   if (inRoutes.length) {
@@ -919,7 +998,7 @@ function openPlace(id) {
       inRoutes.map(function (r) { return '<button type="button" class="chip" data-route="' + esc(r.id) + '">' + esc(tx(r.name)) + '</button>'; }).join('') + '</div>';
   }
   $('view-yer').innerHTML = html;
-  showView('yer');
+  showView('yer'); focusHead($('view-yer'));
   if ($('sheet').dataset.size === 'peek') setSheet('half');
   $('place-back').addEventListener('click', function () { showView(currentTab); });
   fillPhotos(p);
@@ -938,7 +1017,7 @@ function openPlace(id) {
     location.hash = '#ayarlar'; show();
     $('report-text').value = tx(p.name) + ': ';
     reportPlaceId = p.id;   // sent with the report so the owner knows which place it is about
-    $('report-section').scrollIntoView({ behavior: 'smooth' });
+    $('report-section').scrollIntoView({ behavior: GLIDE });
     $('report-text').focus();
   });
   Array.prototype.forEach.call($('view-yer').querySelectorAll('[data-route]'), function (el) {
@@ -1002,10 +1081,10 @@ function lightbox(html, opener) {
 // A photo that fails to load takes its frame with it (no inline onerror: the page's security policy blocks inline code).
 document.addEventListener('error', function (e) { var f = e.target.tagName === 'IMG' && e.target.closest('.ph') && e.target.closest('figure'); if (f) f.remove(); }, true);
 function fillPhotos(p) {
-  if (!navigator.onLine) return;
+  var box = $('place-photos'); if (!navigator.onLine) return;
   loadPhotos().then(function (all) {
-    var box = $('place-photos'), list = (all[p.id] || {}).photos || [];
-    if (!box || !list.length) return;
+    var list = (all[p.id] || {}).photos || [];
+    if (!box || box !== $('place-photos') || !list.length) return;   // another card is open by now
     box.className = 'photos' + (list.length === 1 ? ' one' : '');
     box.innerHTML = list.map(function (ph, i) {
       return '<figure><button type="button" class="ph" data-ph="' + i + '" aria-label="' + esc(t('photoBig')) + '"><img loading="lazy" decoding="async" src="' + esc(ph.t) + '" alt="' + esc(tx(p.name)) + '"></button>' +
@@ -1020,15 +1099,18 @@ function fillPhotos(p) {
 }
 
 // ---------- In-app directions to a place: walk + metro/tram/Marmaray, drawn on our own map ----------
-var dirFrom = 'me', dirOpen = false;   // dirOpen: one trip shown in full, not the list
+var dirFrom = 'me', dirOpen = false, dirId = '';   // dirOpen: one trip shown in full, not the list; dirId: whose directions are open
 function openDirections(id, from) {
-  if (!AIR) loadAir().then(function () { var q = place(id); if (AIR && q && $('dir-result')) computeDirections(q); });
+  dirId = id;
+  // Each file that is still on its way fills in the open list when it arrives.
+  [AIR || loadAir(), RAIL || loadRail(), TRANSIT || loadTransit()].forEach(function (x) { if (x.then) x.then(function () { if (dirId === id && place(id) && $('dir-result')) computeDirections(place(id)); }); });
   var p = place(id); if (!p) return;
   dirFrom = from || dirFrom; dirOpen = false;
   var opts = '<option value="me">' + esc(t('railMe')) + '</option>' + DATA.places.slice()
     .sort(function (a, b) { return tx(a.name).localeCompare(tx(b.name), lang); })
     .filter(function (x) { return x.id !== id; })
     .map(function (x) { return '<option value="' + esc(x.id) + '"' + (dirFrom === x.id ? ' selected' : '') + '>' + esc(tx(x.name)) + '</option>'; }).join('');
+  var start = dirFrom !== 'me' && place(dirFrom); if (start && start.extra) opts = '<option value="' + esc(dirFrom) + '">' + esc(tx(start.name)) + '</option>' + opts;
   $('view-yer').innerHTML = '<button type="button" class="back" id="dir-back"' + (p.extra ? '' : ' data-up') + '>' + esc(t('back')) + '</button>' +
     '<div class="head"><h2>' + esc(t('dirTitle', { p: tx(p.name) })) + '</h2></div>' +
     '<div class="field"><label for="dir-from">' + esc(t('railFrom')) + '</label><select id="dir-from">' + opts + '</select></div>' +
@@ -1042,7 +1124,8 @@ function openDirections(id, from) {
   $('dir-from').addEventListener('change', function () { dirFrom = $('dir-from').value; computeDirections(p); });
   computeDirections(p);
 }
-function computeDirections(p) {
+function computeDirections(p) { forNow(function () { directionsNow(p); }); }
+function directionsNow(p) {
   var box = $('dir-result'); if (!box) return;
   var msg = function (k) { box.innerHTML = '<p class="msg note">' + esc(t(k)) + '</p>'; };
   if (dirFrom === 'me' && !myPos) {
@@ -1050,7 +1133,7 @@ function computeDirections(p) {
     box.innerHTML = '<p class="where">' + esc(t('railLocating')) + '</p>';
     navigator.geolocation.getCurrentPosition(function (pos) {
       myPos = { lat: pos.coords.latitude, lng: pos.coords.longitude }; if (map) setMe(); computeDirections(p);
-    }, function () { msg('dirNoPos'); }, { enableHighAccuracy: true, timeout: 10000 });
+    }, function () { if (dirFrom === 'me' && box === $('dir-result')) msg('dirNoPos'); }, { enableHighAccuracy: true, timeout: 10000 });
     return;
   }
   if (!RAIL || !railIdx) { msg('railLoading'); return; }
@@ -1100,9 +1183,9 @@ function guideTo(id, mode, pref) {
     return loadElev().then(function () { return Promise.all([localWalk(a, p, 'easy'), localWalk(a, p, 'short'), TRANSIT ? null : loadTransit(), loadAir()]); }).then(function (w) {
       if (haversineKm(a, p) < 0.7) stops = [];
       return stops.reduce(function (q, s) { return q.then(function () { return localWalk(s[0], s[1]); }); }, Promise.resolve()).then(function () {
-        var key = legKey(a, p), opts = wayOptions(a, p), was = plan.stops.length;
+        var key = legKey(a, p), opts = forNow(function () { return wayOptions(a, p); }), was = plan.stops.length;
         if (mode && opts.some(function (o) { return o.mode === mode; })) plan.modes[key] = mode; else delete plan.modes[key];
-        var way = chosenWay(a, p), rail = opts.filter(function (o) { return o.mode === 'rail'; })[0];
+        var way = forNow(function () { return chosenWay(a, p); }), rail = forNow(function () { return opts.filter(function (o) { return o.mode === 'rail' && runsNow(o, a, p); })[0]; });
         // Comfort first: a steep walk or stairs is not suggested when a train does nearly the same.
         if (!mode && way.mode === 'walk' && walkPref() === 'easy' && w[0] && (w[0].up > 25 || w[0].stairs > 10) && rail && rail.min <= way.min + 10) { plan.modes[key] = 'rail'; way = rail; }
         if (!p.extra) {
@@ -1125,7 +1208,7 @@ function walkSteps(a, b) {
   return localWalk(a, b).then(function (w) { return w ? w.steps.map(function (s) { return { kind: 'walk', txt: walkStepText(s), at: s.at, turn: s.turn }; }) : [{ kind: 'walk', txt: dist2(haversineKm(a, b) * 1.3), at: [a.lng, a.lat] }]; });
 }
 function dist2(km) { return km < 1 ? t('cgM', { n: num(Math.max(10, Math.round(km * 100) * 10)) }) : t('cgK', { n: num(km, 1) }); }
-function carTurn(x) { return [0, 2, 4, 12].indexOf(x) >= 0 ? 'left' : [1, 3, 5, 13].indexOf(x) >= 0 ? 'right' : x === 7 || x === 8 ? 'round' : 'straight'; }
+function carTurn(x) { return [0, 2, 4, 12].indexOf(x) >= 0 ? 'left' : [1, 3, 5, 13].indexOf(x) >= 0 ? 'right' : x === 7 || x === 8 ? 'round' : x === 9 ? 'uturn' : 'straight'; }
 function busStep(g, way) {
   var names = []; for (var k = g.k1 + 1; k < g.k2; k++) names.push(stopName(g.l.st[k]));
   return { kind: 'ride', color: LEG_COLORS[g.l.kind], txt: t('tsRide0', { l: g.l.no || t(WAY_NAMES[way.mode]), a: stopName(g.l.st[g.k1]), b: stopName(g.l.st[g.k2]), n: g.k2 - g.k1 }), more: names.join(' · '), at: TRANSIT.stops[g.l.st[g.k1]].slice(0, 2) };
@@ -1158,7 +1241,7 @@ function tripSteps(a, p, way) {
       return x.rail.steps.map(function (s) {
         if (s.walk) { var u = nodeStation(s.from), v = nodeStation(s.to); return { kind: 'change', txt: t('railChange', { a: u.n, b: v.n, line: lineLabel(railLine(s.to.split(':')[0])), m: Math.max(10, Math.round(s.m / 10) * 10) }), at: u.c }; }
         var l = railLine(s.line), d = rideDirection(l, s.from, s.to);
-        return { kind: 'ride', color: l.color, txt: t(d ? 'tsRide' : 'tsRide0', { l: lineLabel(l), a: l.stations[s.from].n, b: l.stations[s.to].n, d: d, n: Math.abs(s.to - s.from) }), at: l.stations[s.from].c };
+        return { kind: 'ride', color: l.color, txt: t(d ? 'tsRide' : 'tsRide0', { l: lineLabel(l), a: l.stations[s.from].n, b: l.stations[s.to].n, d: d, n: l.loop ? (s.to - s.from + l.stations.length) % l.stations.length : Math.abs(s.to - s.from) }), at: l.stations[s.from].c };
       });
     })).then(function (w) { return [].concat.apply([], w).concat([end]); });
   }
@@ -1183,10 +1266,10 @@ function tripSteps(a, p, way) {
   if (way.mode === 'ferry' && way.fer) {
     var fq = ferryParts(way);
     return Promise.all([walkSteps(a, fq.s), walkSteps(fq.e, p)]).then(function (w) {
-      return w[0].concat([{ kind: 'ride', color: WAY_COLORS.ferry, txt: t('fRide', { s: fq.s.name.tr, e: fq.e.name.tr, l: fq.l[0] + ' · ' + fq.l[1] }), more: t('fTimes', { f: clock(fq.l[4]), l: clock(fq.l[5]) }) + ' · ' + t('wFerryNote'), at: fq.path[0] }], w[1], [end]);
+      return w[0].concat([{ kind: 'ride', color: WAY_COLORS.ferry, txt: t('fRide', { s: fq.s.name.tr, e: fq.e.name.tr, l: fq.l[0] + ' · ' + fq.l[1] }), more: t('fTimes', { f: clock(ferryHours(way)[0]), l: clock(ferryHours(way)[1]) }) + ' · ' + t('wFerryNote'), at: fq.path[0] }], w[1], [end]);
     });
   }
-  if (way.mode === 'ferry') return Promise.resolve([{ kind: 'note', txt: t('wFerryNote'), at: [a.lng, a.lat] }, end]);
+  if (way.mode === 'ferry') return Promise.resolve([{ kind: 'note', txt: way.note ? tx(way.note) : t('wFerryNote'), at: [a.lng, a.lat] }, end]);
   var pa = isPublic(a) ? a : nearPublic(a, p);
   return street('car', a, p).then(function (d) {
     var out = way.mode === 'taxi' ? [{ kind: 'note', txt: t('tsTaxi', { p: p.name.tr }), at: [a.lng, a.lat] }] : [];
@@ -1198,12 +1281,11 @@ function tripSteps(a, p, way) {
 }
 function tripStepsHtml(steps) {
   return '<ol class="rail-steps ts">' + steps.map(function (s, i) {
-    return '<li class="rstep ' + (s.kind === 'ride' ? 'ride' : 'walk') + '"' + (s.color ? ' style="border-inline-start-color:' + esc(s.color) + '"' : '') + ' data-ts="' + i + '" tabindex="0" role="button"><span><b>' + (i + 1) + '.</b> ' + esc(s.txt) + '</span>' + (s.more ? '<small>' + esc(s.more) + '</small>' : '') + '</li>';
+    return '<li class="rstep ' + (s.kind === 'ride' ? 'ride' : 'walk') + '"' + (s.color ? ' style="border-inline-start-color:' + esc(s.color) + '"' : '') + ' data-ts="' + i + '"><button type="button" class="stepgo"><b>' + (i + 1) + '.</b> ' + esc(s.txt) + '</button>' + (s.more ? '<small>' + esc(s.more) + '</small>' : '') + '</li>';
   }).join('') + '</ol>';
 }
 // Tap a step: the map goes there.
 function bindSteps(node, steps) {
-  node.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.hasAttribute('data-ts')) { e.preventDefault(); e.target.click(); } });
   node.addEventListener('click', function (e) {
     var li = e.target.closest('[data-ts]'); if (!li) return;
     var s = steps[+li.getAttribute('data-ts')]; if (s && s.at) mapTo(s.at);
@@ -1256,7 +1338,7 @@ function guideBar() {
   var el = $('guide-bar');
   if (!guide || !place(guide.id)) { if (el) el.hidden = true; return; }
   if (!el) { el = document.createElement('div'); el.id = 'guide-bar'; el.setAttribute('role', 'status'); $('sheet').appendChild(el); }
-  var p = place(guide.id), way = guide.way, pl = myPos ? wayPlan(way, myPos, p, minOf(istNow())) : null, html;
+  var p = place(guide.id), way = guide.way, pl = myPos ? forNow(function () { return wayPlan(way, myPos, p, minOf(istNow())); }) : null, html;
   if (pl && pl.rides.length) {
     // The next ride: as many rides as the steps already passed hold.
     var done = guide.steps.slice(0, guide.told).filter(function (s) { return s.kind === 'ride'; }).length, z = pl.rides[Math.min(done, pl.rides.length - 1)];
@@ -1291,10 +1373,10 @@ function guideMoved(p) {
   if (off < lim[0]) { guide.offN = 0; return; }
   guide.offN = (guide.offN || 0) + 1;
   if (guide.offN < 2) return;
-  guide.at = Date.now(); guide.offN = 0;
+  guide.at = Date.now(); guide.offN = 0; guide.offTold = 0;
   var g = guide;
   if (m !== 'walk') {
-    var nw = drive ? wayOptions(p, d).filter(function (o) { return o.mode === m; })[0] : chosenWay(p, d);   // a drive keeps the taxi, with the new time and price
+    var nw = drive ? wayOptions(p, d).filter(function (o) { return o.mode === m; })[0] : forNow(function () { return chosenWay(p, d); });   // a drive keeps the taxi, with the new time and price
     if (nw) g.way = nw;
     drawGuide(p, true).then(function () {
       if (guide !== g) return;
@@ -1469,9 +1551,7 @@ function ensureMap() {
   overlaysReady = false;
   map = new maplibregl.Map({
     container: 'map', style: mapStyle(), center: [28.979, 41.012], zoom: 12.5,
-    // The app covers only the area of the offline map file (lng 28.55–29.35, lat 40.85–41.31), with a small
-    // margin, so the map cannot be scrolled out into the empty dark area around it.
-    minZoom: 9, maxZoom: 18, maxBounds: [[28.45, 40.8], [29.45, 41.3]], attributionControl: false,
+    minZoom: 9, maxZoom: 18, maxBounds: mapLimits(9), attributionControl: false,
     // A finger moves a little while tapping; the default (3 px) turned many taps into tiny drags that opened nothing.
     clickTolerance: 10
   });
@@ -1482,8 +1562,10 @@ function ensureMap() {
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.on('error', function (e) { console.warn('map error:', e && e.error ? (e.error.message || e.error) : e); if (e && e.sourceId === 'protomaps') mapFailed(); });
   map.on('dragstart', function () { if (trip.on && trip.follow) { trip.follow = false; renderTrip(); } });
+  ['dragstart', 'zoomend'].forEach(function (e) { map.on(e, function () { map.setMaxBounds(mapLimits(map.getZoom())); }); });
   map.on('load', function () {
     addOverlays();
+    if (guide && myPos) drawGuide(myPos, true);
     if (pendingRoute) { var r = pendingRoute; pendingRoute = null; drawRoute(r); }
     else if (!firstFitDone) { firstFitDone = true; fitAll(); }
   });
@@ -1512,9 +1594,36 @@ function resetMap() {
   }
 }
 
+// One small white picture per kind of place (24 x 24), for the map pins and the lists.
+var CAT_ICON = {
+  muze: 'M12 3 3.5 7.6V10h17V7.6L12 3ZM5 11.5h2.4V17H5v-5.5ZM10.8 11.5h2.4V17h-2.4v-5.5ZM16.6 11.5H19V17h-2.4v-5.5ZM3.5 18.5h17V21h-17v-2.5Z',
+  cami: 'M12 3.2c.5 1.6 5.6 3.6 5.6 7.8v10h-3.4v-3.4a2.2 2.2 0 0 0-4.4 0V21H6.4V11c0-4.2 5.1-6.2 5.6-7.8ZM3 8l1.1-3.6L5.2 8v13H3V8ZM18.8 8l1.1-3.6L21 8v13h-2.2V8Z',
+  tarihi: 'M12 2.2 17 9H7l5-6.8ZM8 10h8v2.2h-1V18h1.6v3H7.4v-3H9v-5.8H8V10Zm3 3.4v2.8h2v-2.8h-2Z',
+  carsi: 'M5 3.5h14l2 6a3 3 0 0 1-4.5 2 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5-2l2-6ZM5 13.6c1 .2 2 0 2.6-.4a4.8 4.8 0 0 0 4.4.2 4.8 4.8 0 0 0 4.4-.2c.8.4 1.7.6 2.6.4V21h-4v-4.5H9V21H5v-7.4Z',
+  doga: 'M12 2.5a5 5 0 0 1 4.8 6.4A4.8 4.8 0 0 1 15.4 18h-2.2v3.5h-2.4V18H8.6A4.8 4.8 0 0 1 7.2 8.9 5 5 0 0 1 12 2.5Z',
+  tiyatro: 'M4 4.5c5 1.6 11 1.6 16 0V11c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V4.5Zm4 5a1.6 1.2 0 1 0 0 2.4 1.6 1.2 0 0 0 0-2.4Zm8 0a1.6 1.2 0 1 0 0 2.4 1.6 1.2 0 0 0 0-2.4ZM8 14.2c1 2.2 2.4 3 4 3s3-.8 4-3H8Z',
+  semt: 'M8 5.5 14 11v10H9.6v-4.2H6.4V21H2V11l6-5.5ZM15.5 10.4 12.7 7.8 16.5 4.5 22 9.3V21h-6.5V10.4ZM18 12v2.2h2V12h-2Z',
+  iskele: 'M9.5 3h3v3h4v3.5h2.7V13H4.8V9.5H8V6h1.5V3ZM2.5 14.5h19L19 19.6c-1.2.9-2.3.9-3.5 0-1.2-.9-2.3-.9-3.5 0-1.2.9-2.3.9-3.5 0-1.2-.9-2.3-.9-3.5 0l-2.5-5.1Z',
+  plaj: 'M11 2.5h2v1.1A8.6 8.6 0 0 1 20.8 12H13v5h-2v-5H3.2A8.6 8.6 0 0 1 11 3.6V2.5ZM3 18.5c1.5 0 1.5 1 3 1s1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1V21c-1.5 0-1.5 1-3 1s-1.5-1-3-1-1.5 1-3 1-1.5-1-3-1-1.5 1-3 1-1.5-1-3-1v-2.5Z',
+  aktivite: 'M9.3 5 13 11.3 15.2 8 22 19.5H2L9.3 5Zm0 4.2L7.5 12.6l1.8 1.2 1.7-1.2-1.7-3.4Z',
+  yemek: 'M5.5 2.5H7v6h1v-6h1.5v6h1v-6H12V10c0 1.5-.8 2.5-2.1 2.9V21.5H7.6V12.9C6.3 12.5 5.5 11.5 5.5 10V2.5ZM15 2.5c2.4.8 3.5 3.6 3.5 6.9 0 2.2-.6 3.7-1.6 4.3v7.8H15V2.5Z',
+  kiralama: 'M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4V6Zm10.8 2v2h1.7V8h-1.7Zm0 3v2h1.7v-2h-1.7Zm0 3v2h1.7v-2h-1.7Z',
+  sakin: 'M7.2 3h9.6c0 3.6-2.3 4.6-2.3 7 0 2.6 2.3 3.6 2.3 6.2 0 1.7-1.3 2.8-3 2.8h-3.6c-1.7 0-3-1.1-3-2.8 0-2.6 2.3-3.6 2.3-6.2 0-2.4-2.3-3.4-2.3-7ZM5 20h14v1.8H5V20Z',
+  havalimani: 'M12 2c1 0 1.6 1.2 1.6 2.8v4l7.9 4.7v2.2l-7.9-2.4v4.5l2.3 1.7v1.7L12 20.2l-3.9 1v-1.7l2.3-1.7v-4.5l-7.9 2.4v-2.2l7.9-4.7v-4C10.4 3.2 11 2 12 2Z',
+  otel: 'M2.5 5H5v8.5h14.5V21H17v-2.5H5V21H2.5V5ZM6.5 9.5A2 2 0 1 1 8.5 12a2 2 0 0 1-2-2.5ZM11.5 8H18a3.5 3.5 0 0 1 3.5 3.5V12h-10V8Z',
+  viral: 'M8.5 4h7l1.3 2.5H21V20H3V6.5h4.2L8.5 4ZM12 9a4.2 4.2 0 1 0 0 8.4A4.2 4.2 0 0 0 12 9Zm0 2.2a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z',
+  pazar: 'M5 3.5h14l2 6a3 3 0 0 1-4.5 2 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5 0 3 3 0 0 1-4.5-2l2-6ZM5 13.6c1 .2 2 0 2.6-.4a4.8 4.8 0 0 0 4.4.2 4.8 4.8 0 0 0 4.4-.2c.8.4 1.7.6 2.6.4V21h-4v-4.5H9V21H5v-7.4Z',
+  ok: 'M9.7 18.3 3.8 12.4l2-2 3.9 3.9 8.5-8.6 2 2L9.7 18.3Z'
+};
+function catIcon(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="' + (CAT_ICON[k] || CAT_ICON.semt) + '"/></svg>'; }
+function pinImage(d, color) {
+  var n = 48, c = document.createElement('canvas'); c.width = c.height = n;
+  var x = c.getContext('2d'); x.scale(2, 2); x.fillStyle = color; x.fill(new Path2D(d), 'evenodd');
+  return x.getImageData(0, 0, n, n);
+}
 function placesGeoJSON() {
   var feats = DATA.places.filter(function (p) { return sight(p) || inPlan(p.id); }).map(function (p) {
-    return { type: 'Feature', properties: { id: p.id, kind: 'place', color: DATA.categories[p.cat].color, visited: isVisited(p.id) }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } };
+    return { type: 'Feature', properties: { id: p.id, kind: 'place', cat: CAT_ICON[p.cat] ? p.cat : 'semt', color: DATA.categories[p.cat].color, visited: isVisited(p.id) }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } };
   });
   DATA.markets.forEach(function (m) {
     if (m.lat === undefined) return;
@@ -1534,17 +1643,18 @@ function addOverlays() {
   map.addLayer({ id: 'route-line', type: 'line', source: 'route', filter: ['all', ['==', ['geometry-type'], 'LineString'], ['has', 'walk']],
     layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': tk.primary, 'line-width': 4, 'line-dasharray': [0.6, 1.8] } });
   map.addSource('places', { type: 'geojson', data: placesGeoJSON() });
-  // Each place is a coloured circle with a white "!" in it: tap it for the info card.
+  // Each place is a coloured circle with the picture of its kind; far out only the colour is left. Tap it for the info card.
+  Object.keys(CAT_ICON).forEach(function (k) { if (!map.hasImage('p-' + k)) map.addImage('p-' + k, pinImage(CAT_ICON[k], k === 'pazar' ? '#A66819' : '#FFFFFF'), { pixelRatio: 2 }); });
   map.addLayer({ id: 'places', type: 'circle', source: 'places', paint: {
-    'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 7, 15, 12],
-    'circle-color': ['case', ['==', ['get', 'kind'], 'market'], '#FFFFFF', ['==', ['get', 'visited'], true], '#2E8B3A', ['get', 'color']],
+    'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 4, 11.5, 8, 15, 13],
+    'circle-color': ['case', ['==', ['get', 'kind'], 'market'], '#FFFFFF', ['==', ['get', 'visited'], true], '#2C8738', ['get', 'color']],
     'circle-stroke-color': ['case', ['==', ['get', 'kind'], 'market'], '#C77D1E', '#FFFFFF'],
-    'circle-stroke-width': ['case', ['==', ['get', 'kind'], 'market'], 3, 2] } });
+    'circle-stroke-width': 1.5 } });
   map.addLayer({ id: 'places-mark', type: 'symbol', source: 'places', layout: {
-    // Visited places turn green and lose the "!" (they show a small dot instead).
-    'text-field': ['case', ['==', ['get', 'visited'], true], '•', '!'], 'text-font': ['Noto Sans Medium'], 'text-size': ['interpolate', ['linear'], ['zoom'], 10, 9, 15, 14],
-    'text-allow-overlap': true, 'text-ignore-placement': true },
-    paint: { 'text-color': ['case', ['==', ['get', 'kind'], 'market'], '#C77D1E', '#FFFFFF'] } });
+    // Visited places turn green and show a tick.
+    'icon-image': ['case', ['==', ['get', 'visited'], true], 'p-ok', ['==', ['get', 'kind'], 'market'], 'p-pazar', ['concat', 'p-', ['get', 'cat']]],
+    'icon-size': ['interpolate', ['linear'], ['zoom'], 11, 0.42, 15, 0.7], 'icon-allow-overlap': true, 'icon-ignore-placement': true },
+    paint: { 'icon-opacity': ['step', ['zoom'], 0, 11.5, 1] } });
   map.addLayer({ id: 'route-stops', type: 'circle', source: 'route', filter: ['==', ['geometry-type'], 'Point'],
     paint: { 'circle-radius': 12, 'circle-color': tk.primary, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2 } });
   map.addLayer({ id: 'route-num', type: 'symbol', source: 'route', filter: ['==', ['geometry-type'], 'Point'],
@@ -1599,15 +1709,20 @@ function addOverlays() {
 function clearRoute() { drawnStops = []; pendingRoute = null; routeTurn++; if (map && overlaysReady) map.getSource('route').setData(emptyFC()); }
 // easeTo/flyTo with padding leave that padding on the map, and fitBounds adds its own padding on top: with the
 // sheet open the two together are taller than the screen and fitBounds silently does nothing. Clear it first.
-function fitMap(b, opts) { map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); map.fitBounds(b, opts); }
+function fitMap(b, opts) { map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 }); map.setMaxBounds(mapLimits(9)); map.fitBounds(b, opts); }
+// The app covers only the area of the offline map file (lng 28.55–29.35, lat 40.85–41.31), with a small margin, so the
+// map cannot be scrolled out into the empty dark area around it. MapLibre applies the limit to the whole map, also to the
+// part under the panel, so the south one is lowered by the panel's height: without that a far-out view was pushed north
+// until the old city lay under the panel, and the islands could not be moved above it.
+function mapLimits(zoom) {
+  var y = maplibregl.MercatorCoordinate.fromLngLat([29, 40.8]).y + sheetPx() / (512 * Math.pow(2, zoom));
+  return [[28.45, new maplibregl.MercatorCoordinate(0, y).toLngLat().lat], [29.45, 41.3]];
+}
 function fitAll() {
   if (!map) return;
-  var b = new maplibregl.LngLatBounds([DATA.places[0].lng, DATA.places[0].lat], [DATA.places[0].lng, DATA.places[0].lat]);
-  // Frame the central city only: far beaches, airports and forests would zoom the map out too much.
-  DATA.places.forEach(function (p) {
-    if (p.district !== 'Sarıyer' && p.district !== 'Adalar' && p.lat > 40.95 && p.lat < 41.11 && p.lng > 28.83 && p.lng < 29.13) b.extend([p.lng, p.lat]);
-  });
-  fitMap(b, { padding: mapPadding(), maxZoom: 14 });
+  // What most visitors look for first: the old city, Galata, Taksim, the Bosphorus up to Dolmabahçe, and Üsküdar.
+  // Framing every place would zoom out so far that the map shows only suburbs and dots.
+  fitMap(new maplibregl.LngLatBounds([28.95, 41.002], [29.02, 41.045]), { padding: mapPadding(), maxZoom: 14 });
 }
 // ---------- Ways to travel between two points ----------
 // Street lines come from our server (openrouteservice, real streets); trips between places are kept on the phone.
@@ -1615,7 +1730,7 @@ var ORS_CREDIT = '© <a href="https://openrouteservice.org" target="_blank" rel=
 var routeTurn = 0, streetNoted = false, streetDown = 0, streetWait = {}, STREETS = {};
 try { STREETS = JSON.parse(localStorage.getItem('rota-streets') || '{}') || {}; } catch (e) { STREETS = {}; }
 function streetKey(m, a, b) { return m + '|' + a.lng.toFixed(4) + ',' + a.lat.toFixed(4) + '|' + b.lng.toFixed(4) + ',' + b.lat.toFixed(4); }
-function isPublic(p) { return !!(p && (p.id || p.station)); }
+function isPublic(p) { return !!(p && (p.id || p.station)) && !p.mine && !(isHotel(p) && !prefs.hotel.id); }   // a hotel saved with "I am here" is the visitor's own position
 function isMine(p) { return !!myPos && p.lat === myPos.lat && p.lng === myPos.lng; }
 function knownStreet(m, a, b) { return STREETS[streetKey(m, a, b)] || (m === 'foot' && walkMemo[walkKey(a, b)]) || null; }
 // Walks from the streets in our own map file (walk.js): nothing leaves the phone.
@@ -1847,6 +1962,7 @@ function railWalks(r, a, b) {
 }
 var WAY_COLORS = { ferry: '#0E7C86', air: '#0091D5', taxi: '#E0A100', car: '#7A5AF8', moto: '#D9480F' };
 function wayFeatures(a, b, way) {
+  if (way && way.path) return Promise.resolve([lineFeature(way.path, { color: WAY_COLORS[way.mode] })]);
   if (way && way.mode === 'ferry' && way.fer) {
     var fz = ferryParts(way);
     return Promise.all([footFeature(a, fz.s), footFeature(fz.e, b)]).then(function (r) { return [lineFeature(fz.path, { color: WAY_COLORS.ferry })].concat(r[0], r[1]); });
@@ -1879,8 +1995,8 @@ var FERRY = null, ferryWait = null;
 function loadFerry() {
   if (!ferryWait) ferryWait = fetch('data/ferry.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
     // Departures a day per pier pair over all lines: the open data splits one service into several lines.
-    d.runs = {};
-    d.lines.forEach(function (l) { for (var i = 0; i < l[2].length; i++) for (var j = i + 1; j < l[2].length; j++) { var k = l[2][i] + '>' + l[2][j]; d.runs[k] = (d.runs[k] || 0) + l[6]; } });
+    d.runs = {}; d.hours = {};   // hours: the day's first and last departure per pier pair, over all lines
+    d.lines.forEach(function (l) { for (var i = 0; i < l[2].length; i++) for (var j = i + 1; j < l[2].length; j++) { var k = l[2][i] + '>' + l[2][j]; d.runs[k] = (d.runs[k] || 0) + l[6]; var h = d.hours[k] = d.hours[k] || [9999, 0]; h[0] = Math.min(h[0], l[4] + l[3][i]); h[1] = Math.max(h[1], l[5] + l[3][i]); } });
     FERRY = d;
   }).catch(function () { ferryWait = null; });
   return ferryWait;
@@ -1905,6 +2021,7 @@ function ferryWay(a, b) {
   });
   return best;
 }
+function ferryHours(way) { var s = FERRY.lines[way.fer.line][2]; return FERRY.hours[s[way.fer.i] + '>' + s[way.fer.j]]; }
 function ferryParts(way) { var l = FERRY.lines[way.fer.line]; return { l: l, s: pierPt(l[2][way.fer.i]), e: pierPt(l[2][way.fer.j]), path: l[2].slice(way.fer.i, way.fer.j + 1).map(function (k) { var p = FERRY.piers[k]; return [p[1], p[2]]; }) }; }
 // ---------- Airports: Havaist, Havabüs and İETT (data/airports.json, from the companies' own sites) ----------
 var AIR = null, airWait = null;
@@ -1964,8 +2081,8 @@ function renderAir() {
   var opened = Array.prototype.map.call(el.querySelectorAll('details'), function (x) { return x.open; });
   el.innerHTML = '<h3>' + esc(t('aiTitle')) + '</h3>' + Object.keys(AIR.airports).map(function (k) {
     var ap = AIR.airports[k], pl = DATA.places.filter(function (p) { return p.airport === k; })[0], taxi = DATA.fares.taxi, tk = place('taksim');
-    var price = tk ? taxi.start + haversineKm(tk, pl) * DATA.fares.roadFactor * taxi.perKm : 0;
-    return '<details class="more"><summary>✈ ' + esc(tx(pl.name)) + '</summary>' +
+    var price = tk ? taxi.start + roadKm(tk, pl) * taxi.perKm : 0;
+    return '<details class="more"><summary>' + catIcon('havalimani') + ' ' + esc(tx(pl.name)) + '</summary>' +
       '<div class="actions"><button type="button" class="btn small" data-airgo="' + pl.id + '">' + esc(t('directions')) + '</button><button type="button" class="btn small" data-airmetro="' + pl.id + '">' + esc(t('aiByMetro')) + '</button><button type="button" class="btn ghost small" data-airopen="' + pl.id + '">' + esc(t('aiShow')) + '</button></div>' +
       '<p><b>' + esc(t('aiMetro')) + '</b> ' + esc(t(k === 'ist' ? 'aiM11' : 'aiM4')) + '</p>' + airMetroHtml(k === 'ist' ? 'M11' : 'M4') + '<p><b>' + esc(t('wTaxi')) + '</b> ' + esc(t('aiTaxi', { p: money(price) })) + '</p>' +
       AIR.lines.filter(function (l) { return l.air === k; }).map(function (l) {
@@ -2097,8 +2214,9 @@ function rideCount(o) {
 // The data has lines, stops, paths and (buses only) first stop departures. Riding and waiting times are our estimates.
 var TRANSIT = null, transitGeo = null, transitMemo = {};
 var T_SPEED = { b: 15, m: 16, d: 18 }, METROBUS_KMH = 28;
+var transitWait = null;
 function loadTransit() {
-  return fetch('data/transit.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+  return transitWait = transitWait || fetch('data/transit.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
     var lines = d.lines.map(function (x, i) {
       var pos = [], sum = 0; x[4].forEach(function (m) { sum += m; pos.push(sum / 100); });   // km along the path
       return { i: i, kind: x[0], no: x[1], name: x[2], st: x[3], pos: pos, times: x[5] || null };
@@ -2111,7 +2229,7 @@ function loadTransit() {
     (window.requestIdleCallback || setTimeout)(function () { if (railIdx && !stopRailMemo) stopRail(0); });   // build the bus-to-train index before the first tap needs it
     addTransitLayers();
     renderPlan(); if (currentTab === 'plan') drawPlan();
-  }).catch(function () { TRANSIT = null; });
+  }).catch(function () { TRANSIT = null; transitWait = null; });
 }
 function stopPt(i) { var c = TRANSIT.stops[i]; return { lng: c[0], lat: c[1], station: true }; }
 function stopName(i) { return TRANSIT.stops[i][2] || t('wRoadside'); }
@@ -2123,7 +2241,10 @@ function stopsNear(p, maxKm, limit) {
   out.sort(function (a, b) { return a.km - b.km; });
   return out.slice(0, limit);
 }
-function serviceDay() { var d = planStartDate().getDay(); return d === 0 ? 'u' : d === 6 ? 's' : 'w'; }
+// Directions for right now use today's timetable; a plan uses the day it is for.
+var goingNow = false;
+function forNow(work) { var was = goingNow; goingNow = true; try { return work(); } finally { goingNow = was; } }
+function serviceDay() { var d = (goingNow ? istNow() : planStartDate()).getDay(); return d === 0 ? 'u' : d === 6 ? 's' : 'w'; }
 // Departures a day, or null when the line has no timetable in the data (minibus, shared taxi).
 function lineTimes(l, day) { return l.kind === 'b' ? (l.times && l.times[day]) || [0, 0, 0] : null; }
 function lineWait(l, day) {
@@ -2214,7 +2335,7 @@ function showMapCard(o) {
   $('view-yer').innerHTML = '<button type="button" class="back" id="place-back">' + esc(t('back')) + '</button>' +
     (o.kind ? '<span class="cat" style="background:' + (o.color || '#5A6472') + '">' + esc(o.kind) + '</span>' : '') +
     '<div class="head"><h2>' + esc(o.title) + '</h2></div><div id="place-photos"></div>' + (o.body || '') +
-    '<div class="actions">' + extrasHtml(o.id || mapCardId(o.at), o.at[1], o.at[0], o.title) + '</div>' + extrasBoxes(o.id || mapCardId(o.at));
+    '<div class="acts">' + extrasHtml(o.id || mapCardId(o.at), o.at[1], o.at[0], o.title) + '</div>' + extrasBoxes(o.id || mapCardId(o.at));
   showView('yer');
   if ($('sheet').dataset.size === 'peek') setSheet('half');
   $('place-back').addEventListener('click', function () { showView(currentTab); });
@@ -2251,7 +2372,7 @@ function loadRevs(id) {
     var box = $('tour-revs'); if (!box || box.getAttribute('data-id') !== id || !d.reviews || !d.reviews.length) return;
     box.innerHTML = '<p class="label" style="margin-top:16px">' + esc(t('revsH')) + '</p>' + d.reviews.map(function (r) {
       var ok = typeof r.photo === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(r.photo);
-      return '<div class="trev">' + (ok ? '<img src="' + r.photo + '" alt="" loading="lazy">' : '') + '<div><span class="st" aria-label="' + (+r.stars) + '/5">' + '★★★★★'.slice(0, +r.stars) + '<i>' + '★★★★★'.slice(+r.stars) + '</i></span>' + (r.here === true ? ' <span class="here">✓ ' + esc(t('revHere')) + '</span>' : '') +
+      return '<div class="trev">' + (ok ? '<img src="' + r.photo + '" alt="" loading="lazy">' : '') + '<div><span class="st" role="img" aria-label="' + (+r.stars) + '/5">' + '★★★★★'.slice(0, +r.stars) + '<i>' + '★★★★★'.slice(+r.stars) + '</i></span>' + (r.here === true ? ' <span class="here">✓ ' + esc(t('revHere')) + '</span>' : '') +
         (r.text ? '<p>' + esc(r.text) + '</p>' : '') + '<small>' + esc(new Date(r.at).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' })) + '</small></div></div>';
     }).join('');
   }).catch(function () {});
@@ -2279,8 +2400,8 @@ function onExtraClick(e) {
     var old = window.RotaCat && RotaCat.review(b.getAttribute('data-id'));
     rateDraft = { id: b.getAttribute('data-id'), name: b.getAttribute('data-name'), lat: +b.getAttribute('data-lat'), lng: +b.getAttribute('data-lng'), stars: old && old.stars || 0, small: null, big: null };
     rb.innerHTML = '<div class="rateform"><div class="rstars" role="group" aria-label="' + esc(t('rateStars')) + '">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-rstar="' + n + '" aria-label="' + n + ' / 5" aria-pressed="' + (n <= rateDraft.stars) + '"' + (n <= rateDraft.stars ? ' class="on"' : '') + '>★</button>'; }).join('') + '</div>' +
-      '<textarea id="rate-text" maxlength="280" rows="2" placeholder="' + esc(t('rateText')) + '"></textarea>' +
-      '<label class="btn ghost small" style="cursor:pointer">' + esc(t('ratePhoto')) + '<input id="rate-file" type="file" accept="image/*" capture="environment" hidden></label><img id="rate-prev" alt="" hidden>' +
+      '<textarea id="rate-text" maxlength="280" rows="2" aria-label="' + esc(t('rateText')) + '" placeholder="' + esc(t('rateText')) + '"></textarea>' +
+      '<label class="btn ghost small" style="cursor:pointer">' + esc(t('ratePhoto')) + '<input id="rate-file" class="vh" type="file" accept="image/*" capture="environment"></label><img id="rate-prev" alt="" hidden>' +
       (ASSIST_URL ? '<label class="rshare"><input type="checkbox" id="rate-share"> ' + esc(t('rateShare')) + '</label><p class="where">' + esc(t('rateShareNote')) + '</p>' : '') +
       '<button type="button" class="btn" id="rate-save">' + esc(t('rateSave')) + '</button></div>';
     return;
@@ -2294,11 +2415,12 @@ function onExtraClick(e) {
   // Save: always on this phone (memories); to the server only when "share" is ticked.
   var d = rateDraft; if (!d.stars) { toast(t('rateNeedStar')); return; }
   var text = ($('rate-text').value || '').trim().slice(0, 280), share = $('rate-share') && $('rate-share').checked;
-  if (window.RotaCat && RotaCat.saveReview) RotaCat.saveReview(d.id, { stars: d.stars, photo: d.small });
-  rateDraft = null; $('rate-box').innerHTML = '';
-  if (!share) { toast(t('rateSaved')); return; }
+  if (window.RotaCat && RotaCat.saveReview) RotaCat.saveReview(d.id, { stars: d.stars, photo: d.small, text: text, name: d.name });
+  var gone = function () { if (rateDraft === d) { rateDraft = null; if ($('rate-box')) $('rate-box').innerHTML = ''; } };
+  if (!share) { gone(); toast(t('rateSaved')); return; }
+  b.disabled = true;   // the words and the photo stay on the screen until the server has them
   // A fresh position decides the "written on the spot" mark; only yes/no is sent, never the position.
-  var send = function (here) { serverPost('/review', { id: d.id, name: d.name, stars: d.stars, text: text, photo: d.big, lang: lang, here: here }, 25000).then(function () { toast(t('rateSent')); }, function () { toast(t('rateFail')); }); };
+  var send = function (here) { serverPost('/review', { id: d.id, name: d.name, stars: d.stars, text: text, photo: d.big, lang: lang, here: here }, 25000).then(function () { gone(); toast(t('rateSent')); }, function () { b.disabled = false; toast(t('rateFail')); }); };
   if (!navigator.geolocation) { send(false); return; }
   navigator.geolocation.getCurrentPosition(function (g) { send(g.coords.accuracy < 200 && haversineKm({ lat: g.coords.latitude, lng: g.coords.longitude }, d) <= 0.3); }, function () { send(false); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 120000 });
 }
@@ -2326,7 +2448,7 @@ function commonsPhotos(files) {
 // come from Wikipedia, in the visitor's language when it has the article, else Turkish, else English.
 var WIKI = {};
 function wikiOf(props) {
-  var key = props.name; if (WIKI[key]) return WIKI[key];
+  var key = lang + '|' + props.name; if (WIKI[key]) return WIKI[key];
   var tries = [[lang, props['name:' + lang]], ['tr', props.name], ['en', props['name:en']]].filter(function (x) { return x[1]; }).filter(function (x, i, a) { return a.findIndex(function (y) { return y[0] === x[0]; }) === i; });
   WIKI[key] = tries.reduce(function (pr, x) {
     return pr.then(function (r) {
@@ -2344,8 +2466,10 @@ function wikiOf(props) {
 }
 function showPoi(f) {
   var p = f.properties, c = f.geometry.coordinates, at = { lng: c[0], lat: c[1] };
-  // One of our own places right there: open its full card instead.
-  var own = DATA.places.filter(function (x) { return haversineKm(at, x) < 0.15; }).sort(function (a, b) { return haversineKm(at, a) - haversineKm(at, b); })[0];
+  // One of our own places right there, and the same one by name: open its full card instead.
+  var names = [p.name, p['name:en']].filter(Boolean).map(fold);
+  var same = function (x) { return [x.name.tr, x.name.en].filter(Boolean).map(fold).some(function (v) { return names.some(function (u) { return u.indexOf(v) >= 0 || v.indexOf(u) >= 0; }); }); };
+  var own = DATA.places.filter(function (x) { return haversineKm(at, x) < 0.15 && same(x); }).sort(function (a, b) { return haversineKm(at, a) - haversineKm(at, b); })[0];
   if (own) { openPlace(own.id); return; }
   var name = p['name:' + lang] || p.name, w = wikiOf(p);
   showMapCard({ title: name, kind: (p.name !== name ? p.name + ' · ' : '') + (KIND_NAMES[p.kind] ? t(KIND_NAMES[p.kind]) : String(p.kind || '').replace(/_/g, ' ')), color: '#7C5CBF', at: c,
@@ -2392,7 +2516,7 @@ function addTransitLayers() {
 }
 function showTransitStop(f) {
   var p = f.properties, c = f.geometry.coordinates, mb = p.k === 'mb';
-  showMapCard({ title: p.n || t('wRoadside'), kind: mb ? 'Metrobüs' : t('wMini'), color: mb ? '#D7191C' : p.k === 'm' ? '#1B7F5C' : '#B7791F', at: c,
+  showMapCard({ title: p.n || t('wRoadside'), kind: mb ? 'Metrobüs' : t('wMini'), color: mb ? '#D7191C' : p.k === 'm' ? '#1B7F5C' : LEG_COLORS.d, at: c,
     body: '<p class="label" style="margin-top:12px">' + esc(t('stopLines')) + '</p><p>' + esc(p.lines) + '</p>',
     photos: mb ? loadStationPhotos().then(function (d) {
       var best = null, bd = 0.35;
@@ -2418,7 +2542,7 @@ function legCoords(geo, g) {
   }
   return out.length > 1 ? out : null;
 }
-var LEG_COLORS = { b: '#C8102E', m: '#1B7F5C', d: '#B7791F' };
+var LEG_COLORS = { b: '#C8102E', m: '#1B7F5C', d: '#A16A1B' };
 function stopDots(list, color) {
   return list.map(function (c, i) {
     var end = i === 0 || i === list.length - 1;
@@ -2462,7 +2586,8 @@ function transitNote(o, when) {
   }).join('');
   return html + (o.legs.length > 1 ? esc(t('wChanges', { n: o.legs.length - 1 })) : esc(t('wDirect'))) + (late ? ' <b>' + esc(t('wLate')) + '</b>' : '');
 }
-function onIsland(p) { return p.district === 'Adalar'; }
+// The visitor's own position has no district: within 3 km of an island's centre is on the islands (the mainland is 5 km away).
+function onIsland(p) { return p.district ? p.district === 'Adalar' : ISLANDS.some(function (c) { return haversineKm(p, { lat: c[0], lng: c[1] }) < 3; }); }
 // Princes' Islands: a place belongs to the nearest centre. No walking between islands, even close ones.
 var ISLANDS = [[40.862, 29.123], [40.876, 29.095], [40.881, 29.065], [40.909, 29.051], [40.851, 29.15]];   // Büyükada, Heybeliada, Burgazada, Kınalıada, Sedef
 function islandOf(p) {
@@ -2482,10 +2607,17 @@ function asiaSide(p) {
     if (p.lat <= e[0] || i === STRAIT.length - 1) return p.lng > s[1] + (e[1] - s[1]) * Math.max(0, Math.min(1, (p.lat - s[0]) / (e[0] - s[0])));
   }
 }
+// Cars cross the Bosphorus only here: the three bridges and the Eurasia Tunnel, [west end, east end] as [lat, lng].
+var CROSSINGS = [[[41.051, 29.0286], [41.04, 29.0402]], [[41.0911, 29.0543], [41.0915, 29.0681]], [[41.2076, 29.1016], [41.1986, 29.122]], [[41.0025, 28.9693], [41.005, 29.0283]]];
+function roadKm(a, b) {
+  var asia = asiaSide(a), w = asia ? b : a, e = asia ? a : b, pt = function (c) { return { lat: c[0], lng: c[1] }; };
+  var km = asia === asiaSide(b) ? haversineKm(a, b) : Math.min.apply(null, CROSSINGS.map(function (c) { return haversineKm(w, pt(c[0])) + haversineKm(pt(c[0]), pt(c[1])) + haversineKm(pt(c[1]), e); }));
+  return km * DATA.fares.roadFactor;
+}
 // Every sensible way from a to b, with estimated time (and price where the app has the tariff).
 function wayOptions(a, b) {
   var hav = haversineKm(a, b), f = knownStreet('foot', a, b), c = knownStreet('car', a, b);
-  var wkm = f ? f.km : hav * 1.3, ckm = c ? c.km : hav * DATA.fares.roadFactor;
+  var wkm = f ? f.km : hav * 1.3, ckm = c ? c.km : roadKm(a, b);
   // The same leg is asked for many times while drawing a plan; on a phone each answer costs ~100 ms. Taxi prices follow the hour.
   var key = streetKey('', a, b) + serviceDay() + istNow().getHours() + wkm + ckm + walkPref() + !!TRANSIT + !!railIdx + !!FERRY + !!AIR;
   return wayMemo[key] || memoPut(wayMemo, key, wayOptionsNew(a, b, hav, f, wkm, ckm));
@@ -2502,7 +2634,9 @@ function wayOptionsNew(a, b, hav, f, wkm, ckm) {
   if (r) out.push({ mode: 'rail', km: hav * 1.2, min: r.total, rail: r });
   var mx = mixWay(a, b);
   if (mx && (!r || mx.min <= r.total + 20)) out.push(mx);
-  if (fw) out.push(fw);
+  var rw = routeWay(a, b);
+  if (rw && rw.path) out.push({ mode: rw.mode, min: rw.min, path: rw.path, note: rw.note, km: rw.path.reduce(function (s, c, i, p) { return i ? s + haversineKm({ lng: p[i - 1][0], lat: p[i - 1][1] }, { lng: c[0], lat: c[1] }) : 0; }, 0) });
+  else if (fw) out.push(fw);
   var tr = transitSearch(a, b);
   ['bus', 'mini'].forEach(function (m) { if (tr[m] && tr[m].min <= ckm / 18 * 60 * 3 + 45) out.push(tr[m]); });
   var tx0 = DATA.fares.taxi, fuel = DATA.fares.car, drive = Math.round((Math.min(ckm, 10) / 18 + Math.max(0, ckm - 10) / 42) * 60 + 8);   // long trips use fast roads
@@ -2515,13 +2649,30 @@ function wayOptionsNew(a, b, hav, f, wkm, ckm) {
   if (ab) out.splice(r ? 2 : 1, 0, ab);
   return out.filter(Boolean);
 }
+// How a ready route itself says a leg goes ("way" in data/istanbul.json): the ferry the route is about, or a boat tour the transport data does not know.
+function routeWay(a, b) {
+  for (var i = 0; a.id && b.id && i < DATA.routes.length; i++) for (var s = DATA.routes[i].stops, k = 1; k < s.length - 1; k++)
+    if (s[k].way && s[k - 1].place === a.id && s[k + 1].place === b.id) return { mode: s[k].way.mode, min: s[k].way.min, path: s[k].way.path, note: s[k].leg };
+  return null;
+}
 function legKey(a, b) { return (a.id || 'me') + '>' + (b.id || 'me'); }
+// Can this way be used right now? Not when a line is closed, or when the wait makes the trip over an hour longer than it should take.
+function runsNow(o, a, b) {
+  var at = minOf(istNow()), pl = wayPlan(o, a, b, at);
+  if (pl) return pl.end <= at + o.min + 60 && !pl.rides.some(function (z) { return z.late; });
+  if (!o.fer) return true;
+  var h = ferryHours(o); return at >= h[0] - 60 && at <= h[1] || at + 1440 <= h[1];
+}
 // What the traveller picked for this leg, or a sensible default: a short walk, else rail when it is not much slower.
 function chosenWay(a, b) {
   var opts = wayOptions(a, b), pick = plan.modes[legKey(a, b)];
   var by = function (m) { return opts.filter(function (o) { return o.mode === m; })[0]; };
   if (pick && by(pick)) return by(pick);
+  var open = goingNow ? opts.filter(function (o) { return runsNow(o, a, b); }) : opts;
+  if (open.length) opts = open;
   if (isHotel(b)) return comfortWay(opts);
+  var rw = routeWay(a, b);
+  if (rw && by(rw.mode)) return by(rw.mode);
   var walk = by('walk'), rail = by('rail'), taxi = by('taxi'), bus = by('bus');
   if (walk && walk.km <= 2) return walk;
   var mx = by('mix');
@@ -2535,12 +2686,12 @@ function chosenWay(a, b) {
   return taxi || walk || opts[0];
 }
 // ---------- My hotel: kept only on this phone; the way back to it puts comfort first ----------
-function hotelId() { var h = prefs.hotel; return h && h.lat ? (h.id && place(h.id) ? h.id : extraPlace(h)) : null; }
+function hotelId() { var h = prefs.hotel; return h && h.lat ? (h.id && place(h.id) ? h.id : extraPlace(h, true)) : null; }
 function isHotel(b) { var h = prefs.hotel; return !!(h && b && Math.abs(b.lat - h.lat) < 1e-4 && Math.abs(b.lng - h.lng) < 1e-4); }
 // Few changes, little walking, and at night (22–06 İstanbul time) a taxi rather than a long walk on dark streets.
 function comfortWay(opts) {
   var by = function (m) { return opts.filter(function (o) { return o.mode === m; })[0]; };
-  var hr = new Date(Date.now() + 108e5).getUTCHours(), night = hr >= 22 || hr < 6, walk = by('walk'), taxi = by('taxi');
+  var hr = istNow().getHours(), night = hr >= 22 || hr < 6, walk = by('walk'), taxi = by('taxi');
   if (walk && walk.km <= (night ? 0.6 : 1.2)) return walk;
   var pt = opts.filter(function (o) { return /^(rail|mix|bus|mini|ferry|air)$/.test(o.mode); }).map(function (o) {
     var changes = Math.max(0, rideCount(o) - 1);
@@ -2595,7 +2746,7 @@ function planBy(kind) {
   var pts = (myPos && ahead[0] && haversineKm(myPos, ahead[0]) < 80 ? [myPos] : []).concat(ahead);
   for (var i = 1; i < pts.length; i++) {
     var opts = wayOptions(pts[i - 1], pts[i]), key = legKey(pts[i - 1], pts[i]), pick;
-    if (kind === 'pt') pick = opts[0].mode === 'walk' && opts[0].km <= 1 ? opts[0] : opts.filter(function (o) { return /^(rail|bus|mini|ferry|air)$/.test(o.mode); }).sort(function (x, y) { return x.min - y.min; })[0];
+    if (kind === 'pt') pick = opts[0].mode === 'walk' && opts[0].km <= 1 ? opts[0] : opts.filter(function (o) { return /^(rail|mix|bus|mini|ferry|air)$/.test(o.mode); }).sort(function (x, y) { return x.min - y.min; })[0];
     else pick = opts.filter(function (o) { return o.mode === kind; })[0];
     if (pick) plan.modes[key] = pick.mode; else delete plan.modes[key];
   }
@@ -2631,8 +2782,8 @@ function wayNote(o, when) {
   if (o.legs) return transitNote(o, when);
   if (o.mode === 'car') return esc(t('wFuel', { p: money(o.price) }));
   if (o.mode === 'moto') return esc(t('wMotoNote'));
-  if (o.mode === 'ferry' && o.fer) { var fp = ferryParts(o); return esc(t('fRide', { s: fp.s.name.tr, e: fp.e.name.tr, l: fp.l[0] })) + '<br>' + esc(t('fTimes', { f: clock(fp.l[4]), l: clock(fp.l[5]) })); }
-  if (o.mode === 'ferry') return esc(t('wFerryNote'));
+  if (o.mode === 'ferry' && o.fer) { var fp = ferryParts(o); return esc(t('fRide', { s: fp.s.name.tr, e: fp.e.name.tr, l: fp.l[0] })) + '<br>' + esc(t('fTimes', { f: clock(ferryHours(o)[0]), l: clock(ferryHours(o)[1]) })); }
+  if (o.mode === 'ferry') return esc(o.note ? tx(o.note) : t('wFerryNote'));
   if (o.mode === 'air') return esc(o.line.op + ' ' + o.line.code + ' · ' + (o.toAir ? o.stop[0] : t('aiPlat', { n: o.line.peron || '' }))) + '<br>' + esc(t('aiNext', { t: airNext(o, when).join(', ') }));
   if (o.mode !== 'rail') return '';
   var rides = o.rail.steps.filter(function (x) { return x.ride; });
@@ -2657,7 +2808,7 @@ function minOf(d) { return d.getHours() * 60 + d.getMinutes(); }
 function busTimes(g, at, day) {
   var x = lineTimes(g.l, day); if (!x || x[0] < 2) return null;
   var h = (x[2] - x[1]) / (x[0] - 1), off = rideMin(g.l, g.l.pos[g.k1]), out = [];
-  for (var base = 0; base <= 1440 && out.length < 3; base += 1440)   // today, else tomorrow's first buses
+  for (var base = -1440; base <= 1440 && out.length < 3; base += 1440)   // yesterday's last buses after midnight, today, else tomorrow's first buses
     for (var i = Math.max(0, Math.ceil((at - off - x[1] - base) / h)); i < x[0] && out.length < 3; i++) out.push(Math.round(x[1] + base + i * h + off));
   return out;
 }
@@ -2674,7 +2825,8 @@ function wayPlan(way, a, b, start) {
     }
     if (x.bus) {
       var g = x.bus, times = busTimes(g, at, day), dep = times ? times[0] : Math.round(at + lineWait(g.l, day)), ride = Math.max(1, Math.round(rideMin(g.l, g.km)));
-      segs.push({ ride: true, bus: g, dep: dep, arr: dep + ride, min: ride, next: times ? times.slice(1) : [], late: !times || dep > at + 90,
+      segs.push({ ride: true, bus: g, dep: dep, arr: dep + ride, min: ride, next: times ? times.slice(1) : [], late: times ? dep > at + 90 : g.l.kind === 'b' || at % 1440 < 360,   // no timetable in the data: only the night is doubtful
+       
         from: stopName(g.l.st[g.k1]), to: stopName(g.l.st[g.k2]), fc: TRANSIT.stops[g.l.st[g.k1]].slice(0, 2), tc: TRANSIT.stops[g.l.st[g.k2]].slice(0, 2) });
       at = dep + ride;
       return;
@@ -2701,7 +2853,7 @@ function vehicle(z) {
   var l = z.bus.l;
   return l.kind === 'b' ? (/^34([A-Z]|$)/.test(l.no) ? ['🚍', 'vMetrobus'] : ['🚌', 'vBus']) : l.kind === 'm' ? ['🚐', 'vMini'] : ['🚐', 'vDolmus'];
 }
-function vehChip(z) { var v = vehicle(z); return '<span class="veh" title="' + esc(t(v[1])) + '" aria-label="' + esc(t(v[1])) + '">' + v[0] + '</span>' + segBadge(z); }
+function vehChip(z) { var v = vehicle(z); return '<span class="veh" role="img" title="' + esc(t(v[1])) + '" aria-label="' + esc(t(v[1])) + '">' + v[0] + '</span>' + segBadge(z); }
 function segBadge(z) {
   if (z.rail) return lineBadge(railLine(z.rail.line));
   return '<span class="lbadge" style="background:' + LEG_COLORS[z.bus.l.kind] + ';color:#fff">' + esc(z.bus.l.no || '?') + '</span>';
@@ -2714,7 +2866,7 @@ function fareTxt(pl) {
 function wayChips(pl) {
   return pl.segs.map(function (z) {
     if (z.ride) return vehChip(z);
-    return z.change ? '' : '<span class="wk" title="' + esc(t('railWalkSeg', { min: z.min, m: z.m })) + '">🚶<sub>' + z.min + '</sub></span>';
+    return z.change ? '' : '<span class="wk" role="img" aria-label="' + esc(t('railWalkSeg', { min: z.min, m: z.m })) + '" title="' + esc(t('railWalkSeg', { min: z.min, m: z.m })) + '">🚶<sub>' + z.min + '</sub></span>';
   }).filter(Boolean).join('<span class="rsep" aria-hidden="true">›</span>');
 }
 // One trip as a card: length, clock times, fare, the lines in order and when the first one leaves.
@@ -2727,13 +2879,16 @@ function wayCard(o, a, b, start, pressed) {
     '<span class="wc-chips">' + wayChips(pl) + '</span><small>' + esc(sub) + '</small>' + (late ? '<small class="warn-line">' + esc(t('wLate')) + '</small>' : '') + '</span></button>';
 }
 // The chosen trip, stop by stop: stations as dots with times, rides as a bar in the line's colour, walks dotted.
+// One stop of a journey. With a position it is a button: a tap shows it on the map (the click listener is in init).
+function tlNode(name, c, color, tag, time) {
+  var text = '<b>' + esc(name) + '</b>' + (tag ? ' <small>' + esc(tag) + '</small>' : '');
+  return '<li class="tl-node"' + (c ? ' data-ll="' + c[0] + ',' + c[1] + '"' : '') + ' style="--c:' + esc(color || 'var(--muted)') + '"><span class="tl-dot"></span>' +
+    (c ? '<button type="button" class="stepgo">' + text + '</button>' : '<span>' + text + '</span>') + '<time>' + time + '</time></li>';
+}
 function wayPlanHtml(o, a, b, start, fromName, toName) {
   var pl = wayPlan(o, a, b, start); if (!pl) return '';
   var walkIcon = '<span class="rwalk" aria-hidden="true">🚶</span>';
-  var node = function (name, c, color, tag, tm) {
-    return '<li class="tl-node"' + (c ? ' data-ll="' + c[0] + ',' + c[1] + '" tabindex="0" role="button"' : '') + ' style="--c:' + esc(color || 'var(--muted)') + '">' +
-      '<span class="tl-dot"></span><span><b>' + esc(name) + '</b>' + (tag ? ' <small>' + esc(tag) + '</small>' : '') + '</span><time>' + clock(tm) + '</time></li>';
-  };
+  var node = function (name, c, color, tag, tm) { return tlNode(name, c, color, tag, clock(tm)); };
   var seg = function (cls, color, inner) { return '<li class="tl-seg ' + cls + '" style="--c:' + esc(color || 'var(--muted)') + '"><span class="tl-bar"></span><div>' + inner + '</div></li>'; };
   var html = '<div class="wcard open"><span class="wc-dur">' + durHtml(pl.end - start) + '</span><span class="wc-main"><span class="wc-top"><span>' + clock(start) + ' – ' + clock(pl.end) + '</span><span class="wc-fare">' + esc(fareTxt(pl)) + '</span></span>' +
     '<span class="wc-chips">' + wayChips(pl) + '</span></span></div><ol class="tl">' + node(fromName, [a.lng, a.lat], '', '', start);
@@ -2751,7 +2906,7 @@ function wayPlanHtml(o, a, b, start, fromName, toName) {
       head = '<b>' + vehicle(z)[0] + ' ' + esc(t(vehicle(z)[1])) + '</b> ' + lineBadge(l) + alts.map(function (x) { return ' ' + lineBadge(x.line); }).join('') + ' <span>' + esc(tx(l.name)) + '</span>';
       sign = dir ? '<div class="sign"><small>' + esc(t('railSignLabel')) + '</small><b><span class="flip">→</span> ' + esc(dir) + '</b>' +
         alts.filter(function (x) { return x.dir && x.dir !== dir; }).map(function (x) { return '<b class="alt">' + esc(t('railOr')) + ' <span class="flip">→</span> ' + esc(x.dir) + '</b>'; }).join('') + '</div>' : '<div class="sign"><b>' + esc(t('railLoop')) + '</b></div>';
-      if (!l.loop) for (var k = r.from + (r.from < r.to ? 1 : -1); k !== r.to; k += r.from < r.to ? 1 : -1) between.push(l.stations[k].n);
+      for (var N = l.stations.length, up = l.loop || r.from < r.to ? 1 : N - 1, k = (r.from + up) % N; k !== r.to; k = (k + up) % N) between.push(l.stations[k].n);
       hours = l.id === 'M11' ? t('aiM11') : l.hours ? t('railHours', { f: l.hours.first, l: l.hours.last }) : '';
     } else {
       var g = z.bus;
@@ -2769,8 +2924,8 @@ function wayPlanHtml(o, a, b, start, fromName, toName) {
   return html + node(toName, [b.lng, b.lat], '', '', pl.end) + '</ol><p class="where">' + esc(t('railTip')) + '</p>';
 }
 var drawnStops = [];   // place ids of the numbered stops now on the map
-function drawRoute(r) {
-  countUse('route');
+function drawRoute(r, still) {      // still: drawn again under way, the map stays where the walker is
+  if (!still) countUse('route');
   // The map is created once at start-up (so it can use the saved offline copy); until then, remember the request.
   if (!map || !overlaysReady) { pendingRoute = r; return; }
   drawnStops = r.stops.filter(function (s) { return s.place && place(s.place); }).map(function (s) { return s.place; });
@@ -2783,7 +2938,7 @@ function drawRoute(r) {
   var me = myPos && haversineKm(myPos, place(drawnStops[0])) < 80 ? myPos : null;
   if (me) pts.unshift([me.lng, me.lat]);
   var turn = ++routeTurn, chain = (me ? [me] : []).concat(drawnStops.map(place)), lines = [], missing = 0, waiting = chain.length - 1;
-  cat('route', chain.map(function (p) { return { lat: p.lat, lng: p.lng }; }));
+  if (!still) cat('route', chain.map(function (p) { return { lat: p.lat, lng: p.lng }; }));
   chain.slice(1).forEach(function (b, i) {
     var a = chain[i];
     wayFeatures(a, b, chosenWay(a, b)).then(function (fs) {
@@ -2796,7 +2951,7 @@ function drawRoute(r) {
   });
   var b = new maplibregl.LngLatBounds(pts[0], pts[0]);
   pts.forEach(function (c) { b.extend(c); });
-  fitMap(b, { padding: mapPadding(), maxZoom: 16 });
+  if (!still) fitMap(b, { padding: mapPadding(), maxZoom: 16 });
 }
 // The way the phone points, as a 45° beam from the location dot (like the big map apps).
 function coneImage() {
@@ -2848,10 +3003,11 @@ function alertSheet(msg) {
 // ---------- Offline map licence: {code, exp, at} in localStorage, checked with the server at most once a day ----------
 // shortcut: offline, the end date is compared with the phone's clock, so a clock set back keeps the map; the next
 // check online corrects it. Fine while codes are handed out by hand; a paid plan may want a signed token.
-function licGet() { try { var l = JSON.parse(localStorage.getItem('rota-lic') || 'null'); return l && typeof l.code === 'string' && isFinite(l.exp) ? l : null; } catch (e) { return null; } }
-function licSet(l) { try { if (l) localStorage.setItem('rota-lic', JSON.stringify(l)); else localStorage.removeItem('rota-lic'); } catch (e) {} }
-// The server refused the code (402): it ended or was taken back. Back to the lock screen at once.
-function licLost() { licSet(null); renderMapStatus(); if (mapFile) licEnforce(); }
+var licMem = null;   // the code while the phone's storage is blocked
+function licGet() { if (licMem) return licMem; try { var l = JSON.parse(localStorage.getItem('rota-lic') || 'null'); return l && typeof l.code === 'string' && isFinite(l.exp) ? l : null; } catch (e) { return null; } }
+function licSet(l) { licMem = null; try { if (l) localStorage.setItem('rota-lic', JSON.stringify(l)); else localStorage.removeItem('rota-lic'); } catch (e) { licMem = l; } }
+// The server refused the code (402): it ended or was taken back. One refusal can be a mistake, so the code itself is asked about first.
+function licLost() { var l = licGet(); (l ? licAsk(l.code).catch(function () {}) : Promise.resolve()).then(function () { return licEnforce(l); }); }
 // Subscriptions have not started yet: everything is open. Set true together with PAYWALL = "on" in server/wrangler.toml.
 var PAYWALL = false;
 function licOk() { if (!PAYWALL) return true; var l = licGet(); return !!l && l.exp > Date.now(); }
@@ -2863,13 +3019,14 @@ function licAsk(code, take) {
     return !!d.ok;
   }, function (e) { if (e.status === 400) { licSet(null); return false; } throw e; });   // other errors: no answer, keep what we have
 }
-// A saved map without a valid licence goes: the subscription has ended (or the code was taken back).
-function licEnforce() {
-  var l = licGet();
+// The saved map goes when a code this phone had is over and the map can be loaded again (online). Otherwise the lock screen is enough.
+// had: the code the server just refused; licAsk has already dropped it from the phone.
+function licEnforce(had) {
+  var l = licGet() || had;
   // A "checked" date in the future (set by hand in the browser) counts as never checked.
   var check = l && navigator.onLine && (Date.now() - (l.at || 0) > 864e5 || l.at > Date.now() + 6e4) ? licAsk(l.code).catch(function () {}) : Promise.resolve();
   return check.then(function () {
-    if (!mapFile || licOk()) { renderMapStatus(); return; }
+    if (!mapFile || licOk() || !l || !navigator.onLine) { renderMapStatus(); return; }
     return caches.open(MAP_CACHE).then(function (c) { return c.delete(absUrl(MAP_URL)); }).then(function () { mapFile = null; renderMapStatus(); resetMap(); toast(t('licEnded')); });
   });
 }
@@ -2902,9 +3059,10 @@ function mapWhenSeen() { if (onbStep >= 0) mapAfterTour = true; else ensureMap()
 function onbFlag(v) { try { if (v) localStorage.setItem('rota-onb', v); return localStorage.getItem('rota-onb'); } catch (e) { return '1'; } }
 function helpAt(a) { var s = DATA.help && DATA.help.sections.filter(function (x) { return x.id === a[0]; })[0]; return s && s.items[a[1]]; }
 function catTalk(k) { if (window.RotaCat && RotaCat.talk) RotaCat.talk(t(k)); }
-function onbOpen() { onbFlag('0'); onbStep = 0; document.body.classList.add('onb'); if (window.RotaCat && RotaCat.place) RotaCat.place(); renderOnb(); }
+function behindOnb(v) { $('sheet').inert = $('map').inert = document.querySelector('.topbar').inert = v; }   // the page under the tour cannot be reached
+function onbOpen() { onbFlag('0'); onbStep = 0; behindOnb(true); document.body.classList.add('onb'); if (window.RotaCat && RotaCat.place) RotaCat.place(); renderOnb(); }
 function onbEnd() {
-  onbFlag('1'); onbStep = -1; document.body.classList.remove('onb');
+  onbFlag('1'); onbStep = -1; behindOnb(false); document.body.classList.remove('onb');
   $('onb').hidden = true; $('onb').innerHTML = '';
   if (window.RotaCat && RotaCat.place) RotaCat.place();
   catTalk('onbC6');
@@ -2912,18 +3070,32 @@ function onbEnd() {
 }
 function renderOnb() {
   var box = $('onb'); if (onbStep < 0) return;
-  var s = ONB[onbStep], last = onbStep === ONB.length - 1;
-  box.hidden = false;
-  box.innerHTML = '<div class="pw"><p class="onb-dots" role="img" aria-label="' + (onbStep + 1) + '/' + ONB.length + '">' + ONB.map(function (x, i) { return '<span' + (i === onbStep ? ' class="on"' : '') + '></span>'; }).join('') + '</p>' +
-    '<h2>' + esc(t(s.h)) + '</h2>' +
-    (s.intro ? '<p>' + esc(t('onbIntro')) + '</p><label class="label" for="onb-lang">Dil / Language</label><select id="onb-lang">' +
+  var s = ONB[onbStep], last = onbStep === ONB.length - 1, key = box.dataset.step === String(onbStep) && !box.hidden ? focusKey(box) : '';
+  box.hidden = false; box.dataset.step = onbStep;
+  // The drawing comes later; its place is kept from the start, so the buttons do not move under the finger.
+  if (!box.firstChild) box.innerHTML = '<svg class="hero" viewBox="0 0 390 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="pw"></div>';
+  var art = box.querySelector('.hero');
+  if (art && !art.firstChild && SKETCH && SKETCH.hero) {
+    var hero = SKETCH.hero;
+    art.innerHTML = '<path class="sk-w" d="' + hero.w + '"/><path class="sk-l" d="' + hero.l + '"/>' +
+      hero.s.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5"/>'; }).join('') + '<g class="boat"><circle r="17"/><path transform="translate(-12 -12.500)" d="' + CAT_ICON.iskele + '"/></g>';
+  }
+  if (art && art.firstChild) {
+    var at = SKETCH.hero.s[onbStep] || SKETCH.hero.s[SKETCH.hero.s.length - 1];
+    box.querySelectorAll('.hero > circle').forEach(function (c, i) { c.classList.toggle('on', i <= onbStep); });
+    box.querySelector('.boat').style.transform = 'translate(' + at[0] + 'px,' + at[1] + 'px)';
+  }
+  box.querySelector('.pw').innerHTML = '<p class="onb-dots" role="img" aria-label="' + (onbStep + 1) + '/' + ONB.length + '">' + ONB.map(function (x, i) { return '<span' + (i === onbStep ? ' class="on"' : '') + '></span>'; }).join('') + '</p>' +
+    '<h2 id="onb-h">' + esc(t(s.h)) + '</h2>' +
+    (s.intro ? '<p>' + esc(t('onbIntro')) + '</p><label class="label" for="onb-lang" style="margin-top:16px">Dil / Language</label><select id="onb-lang">' +
       APP_LANGS.map(function (c) { return '<option value="' + c + '"' + (c === lang ? ' selected' : '') + '>' + c.toUpperCase() + ' · ' + LANG_LABEL[c] + '</option>'; }).join('') + '</select>' : '') +
     (s.hotel ? hotelSelect('onb-hotel', t('onbH3')) : '') +
     (s.plan ? '<p class="ok">' + esc(t(PAYWALL ? 'pwPlans' : 'onbFree')) + '</p>' : '') +
     (s.help || []).map(function (a) { var it = helpAt(a); return it ? helpItem(it, true) : ''; }).join('') +
     '<div class="row onb-nav">' + (onbStep ? '<button type="button" class="btn ghost" data-onb="back">' + esc(t('onbBack')) + '</button>' : '') +
     '<button type="button" class="btn ghost" data-onb="skip">' + esc(t('onbSkip')) + '</button>' +
-    '<button type="button" class="btn" data-onb="next">' + esc(t(last ? 'onbGo' : 'onbNext')) + '</button></div></div>';
+    '<button type="button" class="btn" data-onb="next">' + esc(t(last ? 'onbGo' : 'onbNext')) + '</button></div>';
+  if (key) focusBack(box, key); else focusHead(box);
   box.scrollTop = 0;
   catTalk(s.c);
 }
@@ -2938,7 +3110,7 @@ function useLicence(field, btn) {
   var code = String($(field).value || '').toUpperCase().replace(/[\s-]/g, '');
   if (!/^[A-HJ-NP-Z2-9]{12}$/.test(code)) { toast(t('licBad')); return; }
   $(btn).disabled = true;
-  licAsk(code, true).then(function (ok) { if (!ok) toast(t('licBad')); renderMapStatus(); }, function () { toast(t('licNoNet')); })
+  licAsk(code, true).then(function (ok) { if (!ok) toast(t('licBad')); renderMapStatus(); }, function (e) { toast(t(e.status === 429 ? 'asstLimit' : 'licNoNet')); })
     .then(function () { var b = $(btn); if (b) b.disabled = false; });   // gone once a valid code is in
 }
 function renderLicence() {
@@ -2948,9 +3120,10 @@ function renderLicence() {
     '<p class="where">' + esc(t('licNeed')) + '</p><div class="row"><input id="lic-code" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="' + esc(t('licPh')) + '" placeholder="' + esc(t('licPh')) + '"><button type="button" class="btn small" id="lic-use">' + esc(t('licUse')) + '</button></div>';
   if (!ok) $('lic-use').addEventListener('click', function () { useLicence(); });
 }
+var mapBusy = false;   // a download is running: its progress stays on the screen, a second one would delete the first one's copy
 function renderMapStatus() {
   var saved = !!mapFile;
-  renderLicence(); renderPaywall();
+  renderLicence(); renderPaywall(); if (mapBusy) return;
   $('map-download').hidden = saved || !licOk();
   $('map-download').disabled = false;
   $('map-download').textContent = t('mapDownload', { s: MAP_MB });
@@ -2960,8 +3133,9 @@ function renderMapStatus() {
   $('map-status').textContent = saved ? t('mapSaved') : (mapWasBroken ? t('mapWasBroken') + ' ' : '') + (navigator.onLine ? t('mapOnline') : t('mapNeedDownload'));
 }
 function downloadMap() {
+  if (mapBusy) return;
   if (!licOk()) { renderMapStatus(); return; }
-  $('map-download').disabled = true;
+  mapBusy = $('map-download').disabled = true;
   // The file streams straight into the cache (counted on the way for the progress bar), so the ~50 MB
   // never sits in JS memory. The saved copy is read back as a browser-managed Blob, like loadSavedMap does.
   var url = absUrl(MAP_URL), cache = null, total = 0, got = 0;
@@ -2992,12 +3166,12 @@ function downloadMap() {
       return mapComplete(blob).then(function (ok) { if (!ok) throw new Error('short'); return blob; });
     })
     .then(function (blob) {
-      mapFile = blob;
+      mapFile = blob; mapBusy = false;
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
       renderMapStatus(); resetMap();
     })
     .catch(function () {
-      if (cache) cache.delete(url).catch(function () {});   // drop a partial or broken copy
+      mapBusy = false; if (cache) cache.delete(url).catch(function () {});   // drop a partial or broken copy
       $('map-status').textContent = t('mapDownloadFail'); $('map-download').disabled = false;
     });
 }
@@ -3014,6 +3188,7 @@ function isFree(p) {
   return fees.length > 0 && fees.every(function (f) { return /^Ücretsiz/.test(f.tr); });
 }
 function renderExplore() {
+  var key = focusKey($('view-rotalar'));
   Array.prototype.forEach.call($('explore-seg').querySelectorAll('button'), function (b) {
     var m = b.getAttribute('data-mode');
     b.textContent = m === 'paket' ? t('modePackages') : t('modeExplore');
@@ -3033,7 +3208,7 @@ function renderExplore() {
   $('explore-district').innerHTML = '<option value="all">' + esc(t('allDistricts')) + '</option>' + districts.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('');
   $('explore-district').value = filt.district;
   // Search looks at the name in every language, the district, the category and the note.
-  var q = fold(filt.q || '').trim(), today = istNow().getDay();
+  var q = fold(filt.q || '').trim(), today = istNow();
   var list = DATA.places.filter(function (p) {
     // Hotels only when asked for: the hotel filter, or a search for one by name.
     if (!sight(p) && filt.cats.indexOf('otel') < 0 && !q) return false;
@@ -3042,15 +3217,16 @@ function renderExplore() {
       if (q.split(/\s+/).some(function (w) { return hay.indexOf(w) < 0; })) return false;
     }
     return (!filt.cats.length || filt.cats.indexOf(p.cat) >= 0) && (!filt.free || isFree(p)) && (filt.district === 'all' || p.district === filt.district) &&
-      (!filt.open || (p.closedDays || []).indexOf(today) < 0) && (!filt.short || visitMin(p) <= 60);
+      (!filt.open || !closedOn(p, today)) && (!filt.short || visitMin(p) <= 60);
   });
   var dist = function (p) { return myPos ? haversineKm(myPos, { lat: p.lat, lng: p.lng }) : 0; };
   list.sort(filt.near && myPos ? function (a, b) { return dist(a) - dist(b); } : function (a, b) { return tx(a.name).localeCompare(tx(b.name), lang); });
   $('explore-list').innerHTML = list.length ? list.map(function (p) {
     var on = inPlan(p.id);
-    return '<div class="pitem"><button type="button" class="open" data-open="' + esc(p.id) + '"><h3>' + esc(tx(p.name)) + (isFree(p) ? '<span class="badge">' + esc(t('free')) + '</span>' : '') + '</h3><span class="where">' +
+    return '<div class="pitem"><button type="button" class="open" data-open="' + esc(p.id) + '"><i class="pin" style="background:' + DATA.categories[p.cat].color + '">' + catIcon(p.cat) + '</i><h3>' + esc(tx(p.name)) + (isFree(p) ? '<span class="badge">' + esc(t('free')) + '</span>' : '') + '</h3><span class="where">' +
       esc(tx(DATA.categories[p.cat])) + ' · ' + esc(p.district) + (filt.near && myPos ? ' · ' + esc(num(dist(p), 1)) + ' km' : '') + '</span></button><button type="button" class="add" data-add="' + esc(p.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="' + esc((on ? t('inPlanRemove') : t('addToPlan')) + ': ' + tx(p.name)) + '">' + (on ? '✓' : '+') + '</button></div>';
   }).join('') : '<p class="where">' + esc(t('noResults')) + '</p>';
+  focusBack($('view-rotalar'), key);
 }
 
 // ---------- Planner ----------
@@ -3060,7 +3236,12 @@ try {
   var savedPlan = JSON.parse(localStorage.getItem('rota-plan') || 'null');
   if (savedPlan && Array.isArray(savedPlan.stops)) plan = { stops: savedPlan.stops, start: savedPlan.start || 'tomorrow', modes: savedPlan.modes && typeof savedPlan.modes === 'object' ? savedPlan.modes : {} };
 } catch (e) {}
-function savePlan() { try { localStorage.setItem('rota-plan', JSON.stringify(plan)); } catch (e) {} }
+// A start that still holds: "now", or a picked day that is not past.
+function startHolds() { var d = istNow(); d.setHours(0, 0, 0, 0); return plan.start === 'now' || new Date(plan.start) >= d; }
+function savePlan() {
+  if (plan.stops.length && !startHolds()) plan.start = wallIso(planStartDate());   // "tomorrow" is kept as its date: the word alone would slide on every midnight
+  try { localStorage.setItem('rota-plan', JSON.stringify(plan)); } catch (e) {}
+}
 function inPlan(id) { return plan.stops.indexOf(id) >= 0; }
 function planChanged() { savePlan(); pushTexts(); renderPlan(); renderExplore(); if (currentTab === 'plan' && $('view-plan').hidden === false) drawPlan(); }
 function togglePlan(id) {
@@ -3071,17 +3252,17 @@ function togglePlan(id) {
 }
 function addRouteToPlan(r) {
   r.stops.forEach(function (s) { if (s.place && !inPlan(s.place)) plan.stops.push(s.place); });
-  savePlan(); renderPlan(); renderExplore();
+  planChanged();
   location.hash = '#plan';
 }
 function visitMin(p) { return p.visitMin || VISIT_MIN[p.cat] || 60; }
 function planStartDate() {
-  var d = istNow();   // a custom start is parsed as local time, so it reads as Istanbul wall time too
-  if (plan.start === 'now') { d.setSeconds(0, 0); return d; }
-  if (!plan.start || plan.start === 'tomorrow') { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d; }
-  var c = new Date(plan.start);
-  return isNaN(c.getTime()) ? d : c;
+  var d = istNow(); d.setSeconds(0, 0);   // a picked start is parsed as local time, so it reads as Istanbul wall time too
+  if (!startHolds()) { d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d; }
+  var c = plan.start === 'now' ? d : new Date(plan.start);
+  return c > d ? c : d;   // the day has begun: what is left goes on from now
 }
+function wallIso(d) { var p2 = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + 'T' + hhmm(d); }
 function hhmm(d) { return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 // hours: { open, close, last? } in minutes after midnight, Istanbul time. Late = arriving before opening or after
 // the last entry (close - 30 when not given), or still inside at closing. A close at/before open runs past midnight.
@@ -3110,7 +3291,7 @@ function schedule() {
       if (leg.mode === 'walk') walkKm += leg.km;
     }
     var arrive = new Date(cur), leave = new Date(cur.getTime() + visitMin(p) * 60000);
-    var closed = (p.closedDays || []).indexOf(arrive.getDay()) >= 0;
+    var closed = closedOn(p, arrive);
     items.push({ p: p, leg: leg, arrive: arrive, leave: leave, closed: closed, late: !closed && lateAt(p.hours, arrive, leave) });
     cur = leave; prev = p;
   });
@@ -3119,15 +3300,13 @@ function schedule() {
 function renderPlan() {
   if (sortDrag) { sortDrag.late = true; return; }   // do not rebuild the list under the finger
   $('t-plan-start').textContent = t('planStart');
+  var sd = wallIso(planStartDate()), tom = istNow(); tom.setDate(tom.getDate() + 1); tom.setHours(9, 0, 0, 0);
   Array.prototype.forEach.call(document.querySelectorAll('[data-start]'), function (b) {
-    var k = b.getAttribute('data-start');
-    b.textContent = k === 'now' ? t('startNow') : t('startTomorrow');
-    b.setAttribute('aria-pressed', plan.start === k ? 'true' : 'false');
+    var now = b.getAttribute('data-start') === 'now';
+    b.textContent = now ? t('startNow') : t('startTomorrow');
+    b.setAttribute('aria-pressed', String(now ? plan.start === 'now' : plan.start !== 'now' && sd === wallIso(tom)));
   });
-  var custom = plan.start && plan.start !== 'now' && plan.start !== 'tomorrow';
-  // Never an empty box: it shows the start in use ("now" or tomorrow 09:00) until another time is picked.
-  var sd = planStartDate(), p2 = function (n) { return ('0' + n).slice(-2); };
-  $('plan-custom').value = custom ? plan.start : sd.getFullYear() + '-' + p2(sd.getMonth() + 1) + '-' + p2(sd.getDate()) + 'T' + hhmm(sd);
+  $('plan-custom').value = sd;   // never an empty box: the start in use
   plan.stops = plan.stops.filter(function (id) { return !!place(id); });
   if (!plan.stops.length) {
     $('plan-body').innerHTML = '<div class="panel"><p class="label">' + esc(t('planEmptyH')) + '</p><p class="where">' + esc(t('planEmpty')) + '</p>' +
@@ -3157,7 +3336,7 @@ function renderPlan() {
     html += '<div class="pstop"><div class="time">' + hhmm(it.arrive) + '<small>' + esc(t('leave', { t: hhmm(it.leave) })) + '</small></div>' +
       '<button type="button" class="open" data-open="' + esc(it.p.id) + '" style="border:0;background:transparent;text-align:start;padding:0;cursor:pointer;min-width:0;color:inherit">' +
       '<h3>' + esc(tx(it.p.name)) + '</h3><span class="where">' + esc(tx(DATA.categories[it.p.cat])) + ' · ' + esc(it.p.district) + ' · ' + esc(t('stayMin', { m: visitMin(it.p) })) + '</span>' +
-      (it.closed ? '<p class="warn">' + esc(t('closedWarn', { d: dayName(it.arrive.getDay()) })) + '</p>' : '') +
+      (it.closed ? '<p class="warn">' + esc(t('closedWarn', { d: it.closed === 'date' ? it.arrive.toLocaleDateString(locale(), { day: 'numeric', month: 'long' }) : dayName(it.arrive.getDay()) })) + '</p>' : '') +
       (it.late ? '<p class="warn">' + esc(t('lateWarn', { o: clock(it.p.hours.open), c: clock(it.p.hours.close) })) + '</p>' : '') + '</button>' +
       '<div class="tools"><button type="button" class="tool' + (isVisited(it.p.id) ? ' done' : '') + '" data-visit="' + esc(it.p.id) + '" aria-label="' + esc(t('markVisit') + ': ' + tx(it.p.name)) + '" aria-pressed="' + (isVisited(it.p.id) ? 'true' : 'false') + '">✓</button>' +
       '<button type="button" class="tool" data-up="' + i + '" aria-label="' + esc(t('moveUp') + ': ' + tx(it.p.name)) + '">↑</button>' +
@@ -3167,7 +3346,7 @@ function renderPlan() {
   html += '<div class="actions"><button type="button" class="btn" data-act="map">' + esc(t('planMap')) + '</button>' +
     '<button type="button" class="btn ghost" data-act="opt">' + esc(t('planOptimize')) + '</button>' +
     '<button type="button" class="btn ghost" data-act="ics">' + esc(t('planCalendar')) + '</button>' +
-    '<button type="button" class="btn ghost" data-act="clear">' + esc(t('planClear')) + '</button></div>' +
+    '<button type="button" class="btn ghost" data-act="clear">' + esc(t(clearArmed ? 'planClearConfirm' : 'planClear')) + '</button></div>' +
     '<p class="where" style="margin-top:10px">' + esc(t('planNote')) + '</p>';
   $('plan-body').innerHTML = html;
 }
@@ -3247,14 +3426,15 @@ function drawPlan() {
 }
 function optimizePlan() {
   // Start at the visitor (or keep the first stop), then always go to the nearest remaining place.
-  if (plan.stops.length < (myPos ? 2 : 3)) return;
-  var rest = myPos ? plan.stops.slice() : plan.stops.slice(1), order = myPos ? [] : [plan.stops[0]];
+  var done = plan.stops.filter(isVisited), ahead = plan.stops.filter(function (id) { return !isVisited(id); });   // nobody goes back to a visited stop
+  if (ahead.length < (myPos ? 2 : 3)) return;
+  var rest = myPos ? ahead : ahead.slice(1), order = myPos ? [] : [ahead[0]];
   while (rest.length) {
     var last = order.length ? place(order[order.length - 1]) : myPos, bi = 0, bd = Infinity;
     rest.forEach(function (id, i) { var dd = haversineKm(last, place(id)); if (dd < bd) { bd = dd; bi = i; } });
     order.push(rest.splice(bi, 1)[0]);
   }
-  plan.stops = order;
+  plan.stops = done.concat(order);
   planChanged();
 }
 function icsDate(d) { var p = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + 'T' + p(d.getHours()) + p(d.getMinutes()) + '00'; }
@@ -3276,7 +3456,7 @@ function downloadIcs() {
   document.body.appendChild(a); a.click();
   setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
-var clearArmed = false;
+var clearArmed = 0;   // "Sure?" is asked: the timer that takes the question back
 function onPlanClick(e) {
   var b = e.target.closest('button');
   if (!b) return;
@@ -3284,8 +3464,8 @@ function onPlanClick(e) {
   if (b.hasAttribute('data-open')) { openPlace(b.getAttribute('data-open')); return; }
   if (b.hasAttribute('data-visit')) { toggleVisit(b.getAttribute('data-visit')); return; }
   var i;
-  if (b.hasAttribute('data-up')) { i = +b.getAttribute('data-up'); if (i > 0) { plan.stops.splice(i - 1, 0, plan.stops.splice(i, 1)[0]); planChanged(); } return; }
-  if (b.hasAttribute('data-down')) { i = +b.getAttribute('data-down'); if (i < plan.stops.length - 1) { plan.stops.splice(i + 1, 0, plan.stops.splice(i, 1)[0]); planChanged(); } return; }
+  if (b.hasAttribute('data-up')) { i = +b.getAttribute('data-up'); if (i > 0) { plan.stops.splice(i - 1, 0, plan.stops.splice(i, 1)[0]); planChanged(); focusBack($('plan-body'), '[data-up="' + (i - 1) + '"]'); } return; }
+  if (b.hasAttribute('data-down')) { i = +b.getAttribute('data-down'); if (i < plan.stops.length - 1) { plan.stops.splice(i + 1, 0, plan.stops.splice(i, 1)[0]); planChanged(); focusBack($('plan-body'), '[data-down="' + (i + 1) + '"]'); } return; }
   if (b.hasAttribute('data-del')) { plan.stops.splice(+b.getAttribute('data-del'), 1); planChanged(); return; }
   var act = b.getAttribute('data-act');
   if (b.hasAttribute('data-way')) { plan.modes[b.getAttribute('data-leg')] = b.getAttribute('data-way'); planChanged(); cat('way', b.getAttribute('data-way')); return; }
@@ -3299,8 +3479,12 @@ function onPlanClick(e) {
   else if (act === 'opt') optimizePlan();
   else if (act === 'ics') downloadIcs();
   else if (act === 'clear') {
-    if (!clearArmed) { clearArmed = true; b.textContent = t('planClearConfirm'); setTimeout(function () { clearArmed = false; if (b.isConnected) b.textContent = t('planClear'); }, 4000); return; }
-    clearArmed = false; plan.stops = []; planChanged();
+    if (!clearArmed) {
+      b.textContent = t('planClearConfirm'); srSay(b.textContent);
+      clearArmed = setTimeout(function () { clearArmed = 0; var c = document.querySelector('[data-act=clear]'); if (c) c.textContent = t('planClear'); }, 15000);
+      return;
+    }
+    clearTimeout(clearArmed); clearArmed = 0; plan.stops = []; planChanged();
   }
 }
 
@@ -3315,7 +3499,6 @@ var LEVELS = [
   { min: 150, name: { tr: 'Gezgin', en: 'Guide' } },
   { min: 300, name: { tr: 'İstanbul ustası', en: 'Istanbul master' } }
 ];
-var ASIA = ['Kadıköy', 'Üsküdar', 'Adalar', 'Beykoz', 'Şile', 'Kartal', 'Pendik', 'Ataşehir'];
 var BADGES = [
   { id: 'first', color: '#1D9E75', name: { tr: 'İlk adım', en: 'First step' }, desc: { tr: '1 yer gez', en: 'Visit 1 place' }, ok: function (s) { return s.count >= 1; } },
   { id: 'five', color: '#185FA5', name: { tr: 'Beş durak', en: 'Five stops' }, desc: { tr: '5 yer gez', en: 'Visit 5 places' }, ok: function (s) { return s.count >= 5; } },
@@ -3335,7 +3518,7 @@ function memStats() {
     var p = place(id); if (!p) return;
     s.count++;
     s.cat[p.cat] = (s.cat[p.cat] || 0) + 1;
-    if (ASIA.indexOf(p.district) >= 0) s.asia = true; else s.europe = true;
+    if (ASIA_DISTRICTS.test(p.district)) s.asia = true; else s.europe = true;
   });
   DATA.routes.forEach(function (r) { if (routeStopIds(r).every(isVisited)) s.routes.push(r.id); });
   s.points = s.count * 10 + s.routes.length * 50;
@@ -3361,7 +3544,7 @@ function micLang(mode) {
   if (mode === 'trsrc') { var c = asst.dir === 'to' ? (asst.from === 'auto' ? lang : asst.from) : 'tr'; return SPEECH_LANG[c] || 'tr-TR'; }
   return SPEECH_LANG[lang] || 'tr-TR';
 }
-function micOff() { micRec = null; Array.prototype.forEach.call(document.querySelectorAll('.mic.on'), function (b) { b.classList.remove('on'); }); }
+function micOff() { micRec = null; Array.prototype.forEach.call(document.querySelectorAll('.mic.on'), function (b) { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); }); }
 function startMic(btn) {
   if (micRec) { micRec.stop(); return; }                 // second tap stops listening
   var el = $(btn.getAttribute('data-mic')); if (!el) return;
@@ -3374,7 +3557,7 @@ function startMic(btn) {
   };
   r.onerror = function (e) { toast(t(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'micDenied' : e.error === 'no-speech' ? 'micNoSpeech' : 'micFail')); };
   r.onend = micOff;
-  micRec = r; btn.classList.add('on');
+  micRec = r; btn.classList.add('on'); btn.setAttribute('aria-pressed', 'true');
   try { r.start(); } catch (err) { micOff(); }
 }
 
@@ -3388,14 +3571,14 @@ function askWay(trip0) {
 var toastTimer = null;
 function toast(msg) {
   var el = $('toast');
-  el.textContent = msg; el.hidden = false;
+  el.textContent = msg; el.hidden = false; srSay(msg);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { el.hidden = true; }, 3200);
+  toastTimer = setTimeout(function () { el.hidden = true; }, Math.max(5000, msg.length * 80));   // long enough to read
 }
 function toggleVisit(id) {
   var before = memStats();
   if (visits[id]) delete visits[id]; else visits[id] = { date: new Date().toISOString() };
-  saveVisits();
+  saveVisits(); pushTexts();
   var after = memStats(), msgs = [];
   if (visits[id]) {
     cat('visit', place(id));
@@ -3411,36 +3594,41 @@ function toggleVisit(id) {
 function renderMemories() {
   var s = memStats(), li = levelFor(s.points), L = LEVELS[li], next = LEVELS[li + 1];
   var pct = next ? Math.round((s.points - L.min) / (next.min - L.min) * 100) : 100;
-  var html = '<div class="level"><span class="pts">' + s.points + ' <small>' + esc(t('points')) + '</small></span><span class="name">' + esc(t('levelOf', { n: li + 1, name: tx(L.name) })) + '</span>' +
-    '<div class="bar"><i style="width:' + pct + '%"></i></div><small>' + esc(next ? t('toNext', { p: next.min - s.points }) : t('maxLevel')) + '</small></div>';
+  var html = '<div class="level"><span class="lv-cat" aria-hidden="true">' + (window.RotaCat ? RotaCat.still(RotaCat.breed()) : '') + '</span><div><b class="name">' + esc(t('levelOf', { n: li + 1, name: tx(L.name) })) + '</b>' +
+    '<div class="bar"><i style="width:' + pct + '%"></i></div><small>' + s.points + ' ' + esc(t('points')) + '. ' + esc(next ? t('toNext', { p: next.min - s.points }) : t('maxLevel')) + '</small></div></div>';
   html += '<div class="section"><h3>' + esc(t('badgesH')) + '</h3><div class="badges">' + BADGES.map(function (b) {
     var got = b.ok(s);
     return '<div class="bdg' + (got ? '' : ' locked') + '">' + medal(got ? b.color : '#9AA3AE') + '<b>' + esc(tx(b.name)) + '</b><span>' + esc(tx(b.desc)) + '</span></div>';
   }).join('') + '</div></div>';
-  html += '<div class="section"><h3>' + esc(t('routesH')) + '</h3>' + DATA.routes.map(function (r) {
+  // A drawing starts grey; every visited stop is filled, and the finished route gets its line in colour.
+  html += '<div class="section"><h3>' + esc(t('routesH')) + '</h3><p class="where">' + esc(t('stampHint')) + '</p><div class="stamps">' + DATA.routes.map(function (r) {
     var ids = routeStopIds(r), done = ids.filter(isVisited).length;
-    return '<div class="rprog"><div class="top"><span>' + esc(tx(r.name)) + '</span><span class="mono">' + done + '/' + ids.length + '</span></div><div class="bar"><i style="width:' + Math.round(done / ids.length * 100) + '%"></i></div></div>';
-  }).join('') + '</div>';
-  var list = Object.keys(visits).filter(function (id) { return place(id); }).sort(function (a, b) { return visits[b].date < visits[a].date ? -1 : 1; });
+    return '<button type="button" class="stamp' + (done === ids.length ? ' full' : '') + '" data-stamp="' + esc(r.id) + '">' + sketch(r) + '<b>' + esc(tx(r.name)) + '</b><span class="mono">' + (done === ids.length ? '✓ ' : '') + done + '/' + ids.length + '</span></button>';
+  }).join('') + '</div></div>';
+  // Rated but not marked as visited, or a sight of the map without an id of ours: shown too, else the rating looks lost.
+  var revs = window.RotaCat && RotaCat.reviews ? RotaCat.reviews() : {};
+  var rated = Object.keys(revs).filter(function (id) { return !(visits[id] && place(id)); }).map(function (id) { return '<div class="vitem"><b>' + esc(place(id) ? tx(place(id).name) : revs[id].name || '') + '</b></div>' + reviewHtml(id); }).join('');
+  var list = Object.keys(visits).filter(function (id) { return visits[id] && place(id); }).sort(function (a, b) { return visits[b].date < visits[a].date ? -1 : 1; });
   html += '<div class="section"><h3>' + esc(t('historyH')) + '</h3>' + (list.length ? '<div class="vlist">' + list.map(function (id) {
     var p = place(id), d = new Date(visits[id].date);
-    return '<div class="vitem"><span class="d">' + esc(d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })) + '</span>' +
+    return '<div class="vitem"><span class="d">' + esc(d.toLocaleDateString(locale(), { day: 'numeric', month: 'short', timeZone: 'Europe/Istanbul' })) + '</span>' +
       '<button type="button" class="open" data-open="' + esc(id) + '" style="border:0;background:transparent;text-align:start;padding:0;cursor:pointer;color:inherit;font-weight:600">' + esc(tx(p.name)) + '</button>' +
       '<button type="button" class="tool" style="width:auto;padding:0 8px" data-unvisit="' + esc(id) + '">' + esc(t('undo')) + '</button></div>' + reviewHtml(id);
-  }).join('') + '</div>' : '<p class="where">' + esc(t('noVisits')) + '</p>') + '</div><p class="where">' + esc(t('memNote')) + '</p>';
+  }).join('') + '</div>' : '<p class="where">' + esc(t('noVisits')) + '</p>') + rated + '</div><p class="where">' + esc(t('memNote')) + '</p>';
   $('view-anilar').innerHTML = html;
 }
 function reviewHtml(id) {
   var r = window.RotaCat && RotaCat.review(id); if (!r) return '';
-  return '<div class="vitem" style="padding-top:0">' + (r.photo ? '<img src="' + r.photo + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px">' : '') + (r.stars ? '<span aria-label="' + r.stars + '/5" style="color:#E0A100;font-size:18px">' + '★★★★★'.slice(0, r.stars) + '<span style="opacity:.3">' + '★★★★★'.slice(r.stars) + '</span></span>' : '') + '</div>';
+  return '<div class="vitem" style="padding-top:0">' + (r.photo ? '<img src="' + esc(r.photo) + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px">' : '') + (r.stars ? '<span aria-label="' + (+r.stars) + '/5" style="color:#E0A100;font-size:18px">' + '★★★★★'.slice(0, r.stars) + '<span style="opacity:.3">' + '★★★★★'.slice(r.stars) + '</span></span>' : '') + (r.text ? '<p>' + esc(r.text) + '</p>' : '') + '</div>';
 }
 function onMemClick(e) {
   var b = e.target.closest('button'); if (!b) return;
   if (b.hasAttribute('data-open')) openPlace(b.getAttribute('data-open'));
+  else if (b.hasAttribute('data-stamp')) { exploreMode = 'paket'; renderExplore(); routeId = b.getAttribute('data-stamp'); location.hash = '#rotalar'; show(); openRoute(routeId); }
   else if (b.hasAttribute('data-unvisit')) toggleVisit(b.getAttribute('data-unvisit'));
 }
 // ---------- Morning tip notifications (Web Push) ----------
-// The Worker keeps only this phone's push address and sends an empty push at 09:30; the words come from the list
+// The Worker keeps only this phone's push address and sends an empty push from 09:00 on; the words come from the list
 // below, written in the visitor's language and saved for the service worker (sw.js, 'rota-push').
 var PUSH_KEY = 'BBxyLjEVHCrk4My7kJ6v923HMhHNiYT7GCBtR4FFncaJUAm8AL1XZp3a60A6h6I7qh5DQZrgBwTYh99M9eiZx0A';
 function pushOK() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!ASSIST_URL; }
@@ -3455,10 +3643,10 @@ function inviteLine(s) {
 }
 function pushTexts() {
   if (!pushOn() || !DATA || !('caches' in window)) return;
-  // The next push: today's if it is not yet 09:30 in Istanbul, else tomorrow's.
-  var now = Date.now() + 108e5, day = Math.floor(now / 864e5) + (now % 864e5 >= 9.5 * 36e5 ? 1 : 0), items = [];
-  var stops = plan.stops.map(place).filter(Boolean);
-  if (stops.length) items.push({ title: t('pushPlanT'), body: t('pushPlanB', { p: stops.slice(0, 3).map(function (p) { return tx(p.name); }).join(', ') }), url: './#plan', once: true });   // once: not repeated when the list wraps (the plan may be old by then)
+  // The next push: today's if it is not yet 09:00 in Istanbul (the first ones go then), else tomorrow's.
+  var now = Date.now() + 108e5, day = Math.floor(now / 864e5) + (now % 864e5 >= 9 * 36e5 ? 1 : 0), items = [];
+  var stops = plan.stops.map(place).filter(function (p) { return p && !isVisited(p.id); }), sd = planStartDate(), planIn = Math.floor(Date.UTC(sd.getFullYear(), sd.getMonth(), sd.getDate()) / 864e5) - day;
+  if (stops.length) var planItem = { title: t('pushPlanT'), body: t('pushPlanB', { p: stops.slice(0, 3).map(function (p) { return tx(p.name); }).join(', ') }), url: './#plan', once: true };   // once: not repeated when the list wraps (the plan may be old by then)
   var pool = DATA.places.filter(function (p) { return sight(p) && !p.extra && p.cat !== 'otel' && p.note && !isVisited(p.id); }), used = {};
   for (var i = 0; items.length < 14 && i < pool.length; i++) {
     var p = pool[(day * 7 + i * 11) % pool.length];
@@ -3466,6 +3654,7 @@ function pushTexts() {
     used[p.id] = 1;
     items.push({ title: t('pushTipT', { p: tx(p.name) }), body: inviteLine(tx(p.note)), url: './?yer=' + encodeURIComponent(p.id) });
   }
+  if (planItem && planIn >= 0 && planIn < items.length) items.splice(planIn, 0, planItem);   // on the plan's own morning
   caches.open('rota-push').then(function (c) { return c.put('push.json', new Response(JSON.stringify({ day: day, items: items }), { headers: { 'Content-Type': 'application/json' } })); }).catch(function () {});
 }
 function pushPost(path, sub) {
@@ -3556,8 +3745,11 @@ function keepAwake() {
   if (trip.on && navigator.wakeLock && navigator.wakeLock.request) navigator.wakeLock.request('screen').then(function (w) { trip.wake = w; }).catch(function () {});
 }
 function startTrip(resume) {
+  if (trip.on) return;   // one position watch and one clock are enough
   if (!navigator.geolocation) { toast(t('noGeo')); return; }
+  $('nearby').hidden = true;   // the question about the old trip is answered by this one
   var r = resume && resume.start ? resume : null;
+  if (!r && plan.stops.length && planStartDate() > istNow()) { plan.start = 'now'; planChanged(); }   // the plan is walked today: its hours and "closed" warnings are today's
   trip.on = true; trip.start = r ? r.start : Date.now(); trip.meters = r ? r.meters || 0 : 0; trip.motionSteps = 0; trip.motionOK = false; trip.last = null; trip.dismissed = r && r.dismissed || {}; trip.fix = false; trip.follow = true;
   if (window.DeviceMotionEvent && typeof DeviceMotionEvent.requestPermission === 'function') {
     DeviceMotionEvent.requestPermission().then(function (s) { if (s === 'granted') window.addEventListener('devicemotion', onMotion); }).catch(function () {});
@@ -3587,7 +3779,8 @@ function stopTrip() {
 function onTripPos(pos) {
   var p = { lat: pos.coords.latitude, lng: pos.coords.longitude, acc: pos.coords.accuracy || 999, at: pos.timestamp || Date.now() };
   myPos = p; trip.fix = true;
-  if (trip.metro && p.acc < 50) { trip.metro = null; toast(t('metroExit')); }
+  // A good position at the entrance or on a tram is no way out: only the first one after a silence underground is.
+  if (trip.metro && p.acc < 50) { if (p.at - (trip.metro.seen || trip.metro.t0) > 9e4) { trip.metro = null; toast(t('metroExit')); } else trip.metro.seen = p.at; }
   // Count distance only from good fixes and real moves (ignore GPS jitter and jumps). After a gap (screen off, a tunnel)
   // a longer move still counts if it fits walking speed (under 3 m/s); a ride on a tram, ferry or car does not.
   if (trip.last && p.acc <= 30) { var dm = haversineKm(trip.last, p) * 1000, secs = (p.at - (trip.last.at || p.at)) / 1000; if (dm >= 5 && (dm < 200 || dm <= secs * 3)) trip.meters += dm; }
@@ -3596,7 +3789,7 @@ function onTripPos(pos) {
   if (map && trip.follow) map.easeTo({ center: [p.lng, p.lat], padding: mapPadding(), duration: 600 });
   if (p.acc <= 60) checkNearby(p);
   // The plan's "from my location" leg and times follow the walker: redo them every 150 m.
-  if (plan.stops.length && currentTab === 'plan' && p.acc <= 60 && (!trip.planAt || haversineKm(trip.planAt, p) > 0.15)) { trip.planAt = p; renderPlan(); drawRoute(planRoute()); }
+  if (plan.stops.length && currentTab === 'plan' && p.acc <= 60 && (!trip.planAt || haversineKm(trip.planAt, p) > 0.15)) { trip.planAt = p; renderPlan(); if (!guide) drawRoute(planRoute(), true); }
   guideMoved(p);
   cat('pos', p);
   if (!trip.savedAt || p.at - trip.savedAt > 5000) { trip.savedAt = p.at; saveTrip(); }
@@ -3647,7 +3840,7 @@ function renderTrip() {
   }
   var steps = trip.motionOK ? trip.motionSteps : Math.round(trip.meters / 0.75);
   var html = '<div class="trip"><span class="live"><i></i>' + esc(trip.fix ? t('tripLive') : t('tripWaiting')) + '</span>' +
-    '<div class="stats"><div><b>' + fmtDur(Date.now() - trip.start) + '</b><span>' + esc(t('tripTime')) + '</span></div>' +
+    '<div class="stats"><div><b id="trip-clock"></b><span>' + esc(t('tripTime')) + '</span></div>' +
     '<div><b>' + num(trip.meters / 1000, 2) + ' km</b><span>' + esc(t('tripKm')) + '</span></div>' +
     '<div><b>' + num(steps) + '</b><span>' + esc(t('tripSteps')) + '</span></div></div>';
   var nextId = plan.stops.filter(function (id) { return !isVisited(id); })[0];
@@ -3677,7 +3870,9 @@ function renderTrip() {
     hotelBtn() + '<button type="button" class="btn ghost" data-trip="stop">' + esc(t('tripStop')) + '</button></div></div>';
   // Keep the metro form's choices while the panel refreshes every second.
   if (trip.metroForm && !ms && $('m-from') && el.contains($('m-from'))) return;
-  el.innerHTML = html;
+  // This runs every second: draw again only when something other than the clock changed, and keep the focus where it was.
+  if (html !== trip.html || !$('trip-clock')) { var key = focusKey(el); el.innerHTML = trip.html = html; focusBack(el, key); }
+  $('trip-clock').textContent = fmtDur(Date.now() - trip.start);
 }
 function hotelBtn() { return '<button type="button" class="btn ghost" data-trip="hotel">' + esc(t(prefs.hotel ? 'hotelGo' : 'hotelSet')) + '</button>'; }
 function onTripClick(e) {
@@ -3773,8 +3968,7 @@ function loadInfo() {
   return fetch('data/info.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) { INFO = d; return d; }, function () { return {}; });
 }
 function infoHtml(p) {
-  return '<details class="more" id="place-more"><summary>' + esc(t('inMore')) + '</summary><div id="more-text"></div><div class="actions" id="more-links"></div></details>' +
-    '<button type="button" class="btn ghost" id="ask-guide">' + esc(t('inAsk')) + '</button>';
+  return '<details class="more" id="place-more"><summary>' + esc(t('inMore')) + '</summary><div id="more-text"></div><div class="actions" id="more-links"></div></details>';
 }
 function bindInfo(p) {
   $('ask-guide').addEventListener('click', function () {
@@ -3786,6 +3980,7 @@ function bindInfo(p) {
   var opened = false;
   $('place-more').addEventListener('toggle', function () {
     if (opened) return; opened = true;
+    var linkBox = $('more-links'), box = $('more-text');   // of this card: another place may be open when the answer comes
     loadInfo().then(function (all) {
       var x = all[p.id] || {}, w = x.w || {}, l = w[lang] ? lang : w.en && lang !== 'tr' ? 'en' : w.tr ? 'tr' : w.en ? 'en' : null, links = '';
       var a = function (href, txt) { return '<a class="btn ghost small" target="_blank" rel="noopener" href="' + esc(href) + '">' + esc(txt) + '</a>'; };
@@ -3793,13 +3988,12 @@ function bindInfo(p) {
       var page = l ? 'https://' + l + '.wikipedia.org/wiki/' + encodeURIComponent(w[l].replace(/ /g, '_')) : null;
       if (page) links += a(page, t('inWiki'));
       links += a('https://www.google.com/search?q=' + encodeURIComponent(tx(p.name) + ' İstanbul'), t('inSearch'));
-      if (!$('more-links')) return;
-      $('more-links').innerHTML = links;
+      linkBox.innerHTML = links;
       if (!l) return;
-      if (!navigator.onLine) { $('more-text').innerHTML = '<p class="where">' + esc(t('inNet')) + '</p>'; return; }
+      if (!navigator.onLine) { box.innerHTML = '<p class="where">' + esc(t('inNet')) + '</p>'; return; }
       var key = l + w[l];
       (wikiMemo[key] = wikiMemo[key] || fetch('https://' + l + '.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(w[l].replace(/ /g, '_'))).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }))
-        .then(function (d) { var box = $('more-text'); if (box && d.extract) box.innerHTML = '<p lang="' + l + '" dir="auto">' + esc(d.extract) + '</p><p class="where">' + esc(t('inCredit')) + '</p>'; },
+        .then(function (d) { if (d.extract) box.innerHTML = '<p lang="' + l + '" dir="auto">' + esc(d.extract) + '</p><p class="where">' + esc(t('inCredit')) + '</p>'; },
           function () { delete wikiMemo[key]; });
     });
   });
@@ -3858,7 +4052,7 @@ function phraseMatches(text, max) {
 }
 function meaning(p) { return lang === 'tr' || lang === 'en' ? p.en : fromEn(p.en); }
 function phraseRow(x) {
-  return '<div class="phrase"><b>' + esc(x.p.tr) + '</b><span>' + esc(meaning(x.p)) + ' · <i>' + esc(x.p.say) + '</i></span><div class="pbtns">' +
+  return '<div class="phrase"><b lang="tr" dir="ltr">' + esc(x.p.tr) + '</b><span>' + esc(meaning(x.p)) + ' · <i>' + esc(x.p.say) + '</i></span><div class="pbtns">' +
     '<button type="button" class="tool" style="width:auto;padding:0 8px" data-say="' + esc(x.key) + '">' + esc(t('listen')) + '</button>' +
     '<button type="button" class="tool" style="width:auto;padding:0 8px" data-big="' + esc(x.key) + '">' + esc(t('showBig')) + '</button></div></div>';
 }
@@ -3942,10 +4136,7 @@ function say(text, code, keep) {
 function serverPost(path, body, ms) {
   var ctrl = window.AbortController ? new AbortController() : null;
   var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 12000);
-  var headers = { 'Content-Type': 'application/json' }, dev = deviceId();
-  if (dev) headers['X-Device'] = dev;
-  var lc = licGet(); if (lc) headers['X-License'] = lc.code;   // paid server features
-  return fetch(ASSIST_URL.replace(/\/$/, '') + path, { method: 'POST', headers: headers, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined })
+  return fetch(ASSIST_URL.replace(/\/$/, '') + path, { method: 'POST', headers: serverHeaders(path), body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined })
     .then(function (r) { clearTimeout(timer); if (r.status === 402) licLost(); if (!r.ok) { var e = new Error('http'); e.status = r.status; throw e; } return r; },
       function (e) { clearTimeout(timer); throw e; });
 }
@@ -3961,7 +4152,7 @@ function onHelpClick(e) {
   bigPhrase = bigPhrase === k ? null : k;
   renderPhraseList();
   var box = $('phrase-list').querySelector('.show-big');
-  if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (box) box.scrollIntoView({ behavior: GLIDE, block: 'center' });
 }
 function onPhraseInput(e) {
   if (e.target.id !== 'phrase-q') return;
@@ -4008,11 +4199,43 @@ function asstContext() {
   }
   if (asst.share.loc && myPos) {
     ctx.near = { lat: Math.round(myPos.lat * 1000) / 1000, lng: Math.round(myPos.lng * 1000) / 1000 };
-    ctx.nearby = DATA.places.map(function (p) { return { id: p.id, m: Math.round(haversineKm(myPos, p) * 10) * 100 }; }).sort(function (x, y) { return x.m - y.m; }).slice(0, 8);
+    // Measured from the rounded place: distances from the exact one would give it away.
+    ctx.nearby = DATA.places.map(function (p) { return { id: p.id, m: Math.round(haversineKm(ctx.near, p) * 10) * 100 }; }).sort(function (x, y) { return x.m - y.m; }).slice(0, 8);
   }
   return ctx;
 }
-// A random id for this phone, so the server can limit how often one phone asks. It says nothing about the person.
+// Headers of every call to the app's server. The phone's random number goes only together with an access code (the server
+// ties a code to one phone with it). Without a code there is no number: start() removes an old one.
+function serverHeaders(path) {
+  var h = { 'Content-Type': 'application/json' }, lc = path === '/hit' ? null : licGet(), dev = lc || path === '/license' ? deviceId() : '';
+  if (dev) h['X-Device'] = dev;   // never with the usage counter: it knows no one
+  if (lc) h['X-License'] = lc.code;   // paid server features
+  return h;
+}
+// ---------- Who writes the AI's answers ----------
+// Google's free service may use what is written to improve its products and people may read it; it is for adults only. So the
+// visitor chooses before the first question: 'g' = Google first (Cloudflare when Google is full), 'cf' = Cloudflare only.
+var aiKept = '';   // when the phone keeps nothing (private window): good until the app is closed
+function aiWho() { var v = aiKept; try { v = localStorage.getItem('rota-ai') || v; } catch (e) {} return v === 'g' || v === 'cf' ? v : ''; }
+function withAi(body) { if (aiWho() === 'cf') body.ai = 'cf'; return body; }
+function needAi(then, no) { if (aiWho()) then(); else askAiWho(then, no); }
+function askAiWho(then, no) {
+  if (document.querySelector('dialog.aiwho')) { if (no) no(); return; }
+  var d = document.createElement('dialog'), done = false;
+  if (!d.showModal) { aiKept = 'cf'; if (then) then(); return; }   // iPhones before iOS 15.4 cannot ask: the choice that gives Google nothing
+  d.className = 'aiwho'; d.setAttribute('aria-labelledby', 'aiwho-h');
+  d.innerHTML = '<h2 id="aiwho-h">' + esc(t('aiWhoH')) + '</h2><p><b>Google Gemini:</b> ' + esc(t('aiWhoG')) + '</p><p><b>Cloudflare:</b> ' + esc(t('aiWhoC')) + '</p>' +
+    '<div class="aiwho-b"><button type="button" class="btn ghost" data-who="g">' + esc(t('aiYesG')) + '</button><button type="button" class="btn ghost" data-who="cf">' + esc(t('aiYesC')) + '</button></div>' +
+    '<p class="where">' + esc(t('aiWhoNote')) + ' <a href="gizlilik.html' + (lang === 'tr' ? '' : '#' + lang) + '" target="_blank" rel="noopener">' + esc(t('catAiLink')) + '</a></p>';
+  d.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-who]'); if (!b) return;
+    aiKept = b.getAttribute('data-who'); try { localStorage.setItem('rota-ai', aiKept); } catch (x) {}
+    done = true; d.close();
+  });
+  d.addEventListener('close', function () { d.remove(); if (done) { if (then) then(); } else if (no) no(); });
+  document.body.appendChild(d); d.showModal();
+}
+// A random id for this phone, sent only with an access code (serverHeaders). It says nothing about the person.
 function deviceId() {
   try {
     var id = localStorage.getItem('rota-device');
@@ -4028,27 +4251,20 @@ function askServer(path, body) {
   if (path === '/chat') countUse('ask');
   var ctrl = window.AbortController ? new AbortController() : null;
   var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 30000);
-  var headers = { 'Content-Type': 'application/json' }, dev = deviceId();
-  if (dev) headers['X-Device'] = dev;
-  var lc = licGet(); if (lc) headers['X-License'] = lc.code;   // paid server features
   return fetch(ASSIST_URL.replace(/\/$/, '') + path, {
-    method: 'POST', headers: headers, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined
+    method: 'POST', headers: serverHeaders(path), body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined
   }).then(function (r) {
-    clearTimeout(timer);
     if (r.status === 402) licLost();
     if (r.status === 429) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(/^(busy|day)$/.test(b.error) ? b.error : 'limit'); });
     if (!r.ok) throw new Error('error');
-    return r.json();
-  }, function () { clearTimeout(timer); throw new Error('error'); });
+    return r.json();   // the time limit holds until the last byte
+  }).then(function (d) { clearTimeout(timer); return d; }, function (e) { clearTimeout(timer); throw /^(busy|limit|day)$/.test(e.message) ? e : new Error('error'); });
 }
 // The cat's question: the answer arrives in pieces. on(o) gets {t} text, {act, input}, {reset}.
 function askStream(body, on) {
   countUse('ask');
   var ctrl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 40000);
-  var headers = { 'Content-Type': 'application/json' }, dev = deviceId();
-  if (dev) headers['X-Device'] = dev;
-  var lc = licGet(); if (lc) headers['X-License'] = lc.code;   // paid server features
-  return fetch(ASSIST_URL.replace(/\/$/, '') + '/chat', { method: 'POST', headers: headers, body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
+  return fetch(ASSIST_URL.replace(/\/$/, '') + '/chat', { method: 'POST', headers: serverHeaders('/chat'), body: JSON.stringify(body), signal: ctrl ? ctrl.signal : undefined }).then(function (r) {
     if (r.status === 402) licLost();
     if (r.status === 429) return r.json().catch(function () { return {}; }).then(function (b) { throw new Error(/^(busy|day)$/.test(b.error) ? b.error : 'limit'); });
     if (!r.ok) throw new Error('error');
@@ -4057,7 +4273,7 @@ function askStream(body, on) {
     var reader = r.body.getReader(), td = new TextDecoder(), rest = '', ended = false;
     function lines(last) {
       var p = rest.split('\n'); rest = last ? '' : p.pop();
-      p.forEach(function (s) { if (!s.trim()) return; var o = JSON.parse(s); if (o.err) throw new Error('error'); if (o.end) ended = true; else on(o); });
+      p.forEach(function (s) { if (!s.trim()) return; var o = JSON.parse(s); if (o.err) throw new Error(o.err === 'busy' ? 'busy' : 'error'); if (o.end) ended = true; else on(o); });
     }
     return (function pump() {
       return reader.read().then(function (x) {
@@ -4072,19 +4288,26 @@ function cooledDown() {
   if (Date.now() - asst.last < ASSIST_COOLDOWN_MS) return false;
   asst.last = Date.now(); return true;
 }
-function asstNote(key) { asst.msgs.push({ role: 'note', text: t(key) }); }
+function asstNote(key) { asst.msgs.push({ role: 'note', text: t(key) }); srSay(t(key)); }
 function asstSend(text) {
   text = (text || '').trim();
   if (!text || asst.busy) return;
   var st = asstState();
+  if (st === 'ready' && !aiWho()) { askAiWho(function () { asstSend(text); }, function () { var q = $('asst-q'); if (q && !q.value) q.value = text; }); return; }
+  if (st === 'ready' && !cooledDown()) { asstNote('asstWait'); renderAssistant(); return; }   // the words stay in the box
+  if ($('asst-q') && $('asst-q').value.trim() === text) $('asst-q').value = '';
   asst.msgs.push({ role: 'user', text: text });
   if (st !== 'ready') { asstNote(st === 'offline' ? 'asstOffline' : 'asstNoBackend'); renderAssistant(); return; }
-  if (!cooledDown()) { asst.msgs.pop(); asstNote('asstWait'); renderAssistant(); return; }
   asst.busy = true; renderAssistant();
   var history = asst.msgs.filter(function (m) { return m.role === 'user' || m.role === 'assistant'; }).slice(-10)
     .map(function (m) { return { role: m.role, content: m.text }; });
-  askServer('/chat', { messages: history, context: asstContext() }).then(function (r) {
-    asst.msgs.push({ role: 'assistant', text: String(r.reply || '') });
+  // The name of the place asked about, so the server sends its checked facts along. The names come with the cat's window;
+  // when it was never opened they are fetched here (3 seconds at most, then the question goes without).
+  Promise.race([window.RotaNames ? RotaNames.load() : 0, new Promise(function (ok) { setTimeout(ok, 3000); })]).then(function () {
+    if (window.RotaCat && text.length < 520) history[history.length - 1].content += RotaCat.hint(text);
+    return askServer('/chat', withAi({ messages: history, context: asstContext() }));
+  }).then(function (r) {
+    asst.msgs.push({ role: 'assistant', text: String(r.reply || '') }); srSay(String(r.reply || '').replace(/\*\*/g, ''));
   }, function (err) { asstNote(asstErrKey(err)); }).then(function () {
     asst.busy = false; renderAssistant();
   });
@@ -4092,6 +4315,7 @@ function asstSend(text) {
 function asstTranslate(text) {
   text = (text || '').trim();
   if (!text) { asst.tr = { text: '', err: 'trEmpty' }; renderAssistant(); return; }
+  if (asstState() === 'ready' && !aiWho()) { askAiWho(function () { asstTranslate(text); }); return; }
   var from = asst.dir === 'to' ? asst.from : 'tr', to = asst.dir === 'to' ? 'tr' : asst.to;
   // The phrasebook match runs on the phone, so there is always something useful offline.
   var tr = asst.tr = { text: text, from: from, to: to, matches: phraseMatches(text, 3), result: null, err: null };
@@ -4099,7 +4323,7 @@ function asstTranslate(text) {
   if (st !== 'ready') { asst.tr.err = st === 'offline' ? 'asstOffline' : 'asstNoBackend'; renderAssistant(); return; }
   if (!cooledDown()) { asst.tr.err = 'asstWait'; renderAssistant(); return; }
   asst.busy = true; renderAssistant();
-  askServer('/translate', { text: text, from: from, to: to }).then(function (r) {
+  askServer('/translate', withAi({ text: text, from: from, to: to })).then(function (r) {
     tr.result = String(r.text || '');
   }, function (err) { tr.err = asstErrKey(err); }).then(function () {
     asst.busy = false; renderAssistant();
@@ -4115,7 +4339,7 @@ function renderAssistant() {
     '<div class="seg two" role="group"><button type="button" data-amode="chat" aria-pressed="' + (asst.mode === 'chat') + '">' + esc(t('asstChat')) + '</button>' +
     '<button type="button" data-amode="translate" aria-pressed="' + (asst.mode === 'translate') + '">' + esc(t('asstTranslate')) + '</button></div>' + banner;
   if (asst.mode === 'chat') {
-    html += '<div class="bubbles" id="bubbles" aria-live="polite"><div class="msg bot">' + esc(t('asstHello')) + '</div>' +
+    html += '<div class="bubbles" id="bubbles"><div class="msg bot">' + esc(t('asstHello')) + '</div>' +
       asst.msgs.map(function (m) {
         // Answers may mark words as **bold**; show that as bold, everything else as plain escaped text.
         var body = m.role === 'assistant' ? esc(m.text).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>') : esc(m.text);
@@ -4154,15 +4378,16 @@ function renderAssistant() {
       }
     }
   }
-  html += '<p class="where asst-privacy">' + esc(t('asstPrivacy')) + '</p>';
+  html += '<p class="where asst-privacy">' + esc(t('asstPrivacy')) + '</p><button type="button" class="back" data-ai>' + esc(aiWho() ? t('aiNow', { a: aiWho() === 'g' ? 'Google Gemini' : 'Cloudflare' }) : t('aiWhoH')) + '</button>';
   v.innerHTML = html;
   if ($('asst-q')) $('asst-q').value = keep.q;
   if ($('tr-text')) $('tr-text').value = keep.tx;
   var bub = $('bubbles'); if (bub && asst.msgs.length) bub.lastElementChild.scrollIntoView({ block: 'nearest' });
 }
 function onAsstClick(e) {
-  var el = e.target.closest('[data-amode],[data-sug],[data-dir],[data-aclear],[data-trsay],[data-say],[data-big],[data-goto]');
+  var el = e.target.closest('[data-amode],[data-sug],[data-dir],[data-aclear],[data-trsay],[data-say],[data-big],[data-goto],[data-ai]');
   if (!el) return;
+  if (el.hasAttribute('data-ai')) { askAiWho(renderAssistant); return; }
   if (el.hasAttribute('data-goto')) {   // the link itself opens #yardim; then jump to the phrasebook
     bigPhrase = null; phraseQ = '';
     setTimeout(function () { renderHelp(); var pb = $('phrasebook'); if (pb) pb.scrollIntoView({ block: 'start' }); }, 0);
@@ -4190,7 +4415,7 @@ function onAsstChange(e) {
 }
 function onAsstSubmit(e) {
   e.preventDefault();
-  if (e.target.id === 'asst-form') { var q = $('asst-q').value; $('asst-q').value = ''; asstSend(q); }
+  if (e.target.id === 'asst-form') asstSend($('asst-q').value);
   if (e.target.id === 'tr-form') asstTranslate($('tr-text').value);
 }
 function onAsstKey(e) {
@@ -4203,10 +4428,11 @@ function onAsstKey(e) {
 // In Istanbul the platform direction is signed with the line's LAST station, so every ride step
 // names that station: "take M2 from the platform signed Hacıosman".
 var RAIL = null, railIdx = null, railSel = { from: '', to: '' }, railResult = null;
+var railWait = null;
 function loadRail() {
-  return fetch('data/rail.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  return railWait = railWait || fetch('data/rail.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (d) { fetch('data/rail-exits.json').then(function (r) { return r.json(); }).then(function (x) { EXITS = x.e; }).catch(function () {}); RAIL = d; buildRailIndex(); renderRail(); renderAir(); if (overlaysReady) addRailLayers(); renderPlan(); if (currentTab === 'plan') drawPlan(); })
-    .catch(function () { RAIL = null; renderRail(); });
+    .catch(function () { RAIL = null; railWait = null; renderRail(); setTimeout(function () { if (!RAIL) loadRail(); }, 15000); });   // "loading" stays true: it goes on trying
 }
 function railLine(id) { return railIdx.lines[id]; }
 function lineLabel(l) { return l.label || l.id; }
@@ -4304,8 +4530,9 @@ function rideAlternatives(step) {
   return out;
 }
 function textOn(hex) {
-  var c = parseInt(hex.slice(1), 16), r = c >> 16, g = (c >> 8) & 255, b = c & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) > 160 ? '#1A1A1A' : '#FFFFFF';
+  // Black or white, whichever is easier to read on it (WCAG luminance): one of the two always reaches 4.5.
+  var c = parseInt(hex.slice(1), 16), l = [c >> 16, (c >> 8) & 255, c & 255].map(function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2] > 0.179 ? '#000000' : '#FFFFFF';
 }
 function lineBadge(l) {
   return '<span class="lbadge" style="background:' + esc(l.color) + ';color:' + textOn(l.color) + '">' + esc(lineLabel(l)) + '</span>';
@@ -4313,9 +4540,9 @@ function lineBadge(l) {
 function minutesOfDay(hhmm) { var p = String(hhmm || '').split(':'); return p.length === 2 ? (+p[0]) * 60 + (+p[1]) : null; }
 function lineRunningNow(l) { var d = istNow(); return lineRunsAt(l, d.getHours() * 60 + d.getMinutes()); }
 function lineRunsAt(l, now) {
-  if (!l.hours) return null;
-  var f = minutesOfDay(l.hours.first), last = minutesOfDay(l.hours.last);
   now = now % 1440;
+  if (!l.hours) return now < 360 ? false : null;   // hours not known (no official page gives them): not offered between midnight and 6
+  var f = minutesOfDay(l.hours.first), last = minutesOfDay(l.hours.last);
   if (f === null || last === null) return null;
   if (last < f) last += 24 * 60;                  // last train after midnight
   if (now < f && now + 24 * 60 <= last) return true;
@@ -4390,10 +4617,7 @@ function railStepsHtml(r) {
   var rides = r.steps.filter(function (s) { return s.ride; }), at = 0;
   var walkIcon = '<span class="rwalk" aria-hidden="true">🚶</span>';
   var chips = (r.startWalk ? [walkIcon] : []).concat(rides.map(function (s) { return lineBadge(railLine(s.line)); }), r.endWalk ? [walkIcon] : []);
-  var node = function (name, c, color, tag) {
-    return '<li class="tl-node"' + (c ? ' data-ll="' + c[0] + ',' + c[1] + '" tabindex="0" role="button"' : '') + ' style="--c:' + esc(color || 'var(--muted)') + '">' +
-      '<span class="tl-dot"></span><span><b>' + esc(name) + '</b>' + (tag ? ' <small>' + esc(tag) + '</small>' : '') + '</span><time>' + clockIn(at) + '</time></li>';
-  };
+  var node = function (name, c, color, tag) { return tlNode(name, c, color, tag, clockIn(at)); };
   var seg = function (cls, color, inner) { return '<li class="tl-seg ' + cls + '" style="--c:' + esc(color || 'var(--muted)') + '"><span class="tl-bar"></span><div>' + inner + '</div></li>'; };
   var walkSeg = function (w) { return seg('walk', '', '<span>' + walkIcon + ' ' + esc(t('railWalkSeg', { min: w.min, m: w.m })) + '</span>' + (w.far ? '<p class="warn-line">' + esc(t('railFar')) + '</p>' : '')); };
   var html = '<div class="rail-sum"><div class="rchips">' + chips.join('<span class="rsep" aria-hidden="true">›</span>') + '</div>' +
@@ -4570,7 +4794,7 @@ function pointFor(v) { return v === 'me' ? myPos : place(v); }
 function setDistanceFromSelection() {
   var a = pointFor($('from').value), b = pointFor($('to').value);
   if (!a || !b) return;
-  var km = Math.max(1, Math.round(haversineKm(a, b) * DATA.fares.roadFactor));
+  var km = Math.max(1, Math.round(roadKm(a, b)));
   $('km').value = Math.min(km, Number($('km').max));
   calc();
 }
@@ -4580,10 +4804,11 @@ function calc() {
   $('km-val').textContent = km; $('wait-val').textContent = wait;
   var taxi = Math.max(f.taxi.min, f.taxi.start + km * f.taxi.perKm + (wait / 60) * f.taxi.perHourWait);
   var car = km * (f.car.litersPer100km / 100) * fuel;
-  $('results').innerHTML =
+  var ends = [pointFor($('from').value), pointFor($('to').value)], boat = ends.some(function (p) { return p && onIsland(p); });   // no road to the islands, no cars on them
+  $('results').innerHTML = (boat ? '' :
     '<div class="result main"><strong>' + esc(t('taxi')) + '</strong><span class="amt">≈ ' + money(taxi) + '</span><span class="how">' +
       esc(t('taxiHow', { s: num(f.taxi.start, 2), k: num(f.taxi.perKm, 2), w: num(f.taxi.perHourWait, 2), m: num(f.taxi.min) })) + '</span></div>' +
-    '<div class="result"><strong>' + esc(t('car')) + '</strong><span class="amt">≈ ' + money(car) + '</span><span class="how">' + esc(t('carHow', { l: f.car.litersPer100km })) + '</span></div>' +
+    '<div class="result"><strong>' + esc(t('car')) + '</strong><span class="amt">≈ ' + money(car) + '</span><span class="how">' + esc(t('carHow', { l: f.car.litersPer100km })) + '</span></div>') +
     '<div class="result"><strong>' + esc(t('transit')) + '</strong>' +
       (f.transit ? '<span class="amt">' + num(f.transit.fullFare, 2) + ' TL <span style="font-size:13px">' + esc(t('perRide')) + '</span></span>'
                  : '<span class="amt" style="font-size:15px">' + esc(t('transitAmt')) + '</span>') +
@@ -4594,7 +4819,6 @@ function calc() {
 // ---------- Markets ----------
 function renderMarkets() {
   var d = istNow().getDay();
-  $('today-line').textContent = t('todayIs', { d: dayName(d) });
   var sel = $('district'), cur = sel.value || 'all';
   var districts = DATA.markets.map(function (m) { return m.district; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
   sel.innerHTML = '<option value="all">' + esc(t('allDistricts')) + '</option>' + districts.map(function (x) { return '<option value="' + esc(x) + '">' + esc(x) + '</option>'; }).join('');
@@ -4603,13 +4827,13 @@ function renderMarkets() {
   function daysOf(m) { return m.days && m.days.length ? m.days : (m.day === null || m.day === undefined ? [] : [m.day]); }
   function nextIn(m) { var ds = daysOf(m); return ds.length ? Math.min.apply(null, ds.map(function (x) { return (x - d + 7) % 7; })) : 99; }
   var list = DATA.markets.filter(function (m) { return cur === 'all' || m.district === cur; }).sort(function (a, b) { return nextIn(a) - nextIn(b); });
-  $('markets').innerHTML = list.length ? list.map(function (m) {
-    var ds = daysOf(m), isToday = ds.indexOf(d) >= 0;
-    var cls = !ds.length ? 'day unknown' : (isToday ? 'day today' : 'day');
-    var label = !ds.length ? t('unknownDay') : (isToday ? t('today') : ds.map(function (x) { return dayName(x); }).join(', '));
-    return '<article class="market"><span class="' + cls + '">' + esc(label) + '</span><button type="button" class="card" data-market="' + esc(m.id) + '"><h3>' + esc(tx(m.name)) + '</h3><span class="where">' +
-      esc(tx(m.where)) + ', ' + esc(m.district) + '</span><p>' + esc(tx(m.sells)) + '</p>' +
-      (m.verified ? '' : '<div class="facts"><span class="fact check">' + esc(t('toVerify')) + '</span></div>') + '</button></article>';
+  // One heading per day, today first; a market held on several days also says which.
+  $('markets').innerHTML = list.length ? list.map(function (m, i) {
+    var ds = daysOf(m), n = nextIn(m), head = i && nextIn(list[i - 1]) === n ? '' :
+      '<h3 class="dayh' + (n ? '' : ' today') + '">' + esc(n === 99 ? t('unknownDay') : (n ? '' : t('today') + ', ') + dayName((d + n) % 7)) + '</h3>';
+    return head + '<button type="button" class="market" data-market="' + esc(m.id) + '"><b>' + esc(tx(m.name)) + '</b><span class="where">' +
+      esc(tx(m.where)) + ', ' + esc(m.district) + '</span><span>' + esc(tx(m.sells)) + '</span>' + (ds.length > 1 ? '<span class="where">' + esc(ds.map(dayName).join(', ')) + '</span>' : '') +
+      (m.verified ? '' : '<span class="facts"><span class="fact check">' + esc(t('toVerify')) + '</span></span>') + '</button>';
   }).join('') : '<p class="where">' + esc(t('noMarkets')) + '</p>';
   Array.prototype.forEach.call($('markets').querySelectorAll('[data-market]'), function (el) {
     el.addEventListener('click', function () { openMarketOnMap(el.getAttribute('data-market')); });
@@ -4650,7 +4874,7 @@ function renderSettings() {
     $('cat-set').onchange = function (e) { var k = e.target.getAttribute('data-cat'); if (k && k !== 'x') window.RotaCat.toggle(k, e.target.checked); };
     $('cat-breeds').onclick = function (e) {
       var b = e.target.closest('[data-breed]'); if (!b) return;
-      RotaCat.pick(b.getAttribute('data-breed'));
+      RotaCat.pick(b.getAttribute('data-breed')); askFace();
       this.querySelectorAll('[data-breed]').forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
       $('cat-about').textContent = t('catD_' + RotaCat.breed());
     };
@@ -4676,14 +4900,17 @@ function onThemeChange() {
 }
 
 // ---------- Reports ----------
-function readReports() { try { return JSON.parse(localStorage.getItem('rota-reports') || '[]'); } catch (e) { return []; } }
+// Where the phone's storage is full or blocked, the waiting reports are kept in memory: they still go out while the app is open.
+var reportsMem = null;
+function readReports() { if (reportsMem) return reportsMem; try { return JSON.parse(localStorage.getItem('rota-reports')).filter(Boolean); } catch (e) { return []; } }
+function keepReports(list) { try { localStorage.setItem('rota-reports', JSON.stringify(list)); reportsMem = null; } catch (e) { reportsMem = list; } }
 var REPORT_QUEUE = 20;
 function saveReport(text, contact) {
   var list = readReports();
   list.push({ text: text, place: reportPlaceId, at: new Date().toISOString(), v: appV || undefined, contact: contact || undefined });
   reportPlaceId = null;
   if (list.length > REPORT_QUEUE) { list = list.slice(-REPORT_QUEUE); toast(t('reportDropped')); }   // a phone offline for long must not fill its storage
-  try { localStorage.setItem('rota-reports', JSON.stringify(list)); } catch (e) {}
+  keepReports(list);
   return list.length;
 }
 var reportPlaceId = null, reportSending = false;
@@ -4696,15 +4923,12 @@ function sendReports() {
   var list = readReports();
   if (!ASSIST_URL || !navigator.onLine || reportSending || !list.length) return Promise.resolve(list.length);
   reportSending = true;
-  var dev = deviceId(), headers = { 'Content-Type': 'application/json' };
-  if (dev) headers['X-Device'] = dev;
-  var lc = licGet(); if (lc) headers['X-License'] = lc.code;   // paid server features
   function next() {
     var cur = readReports();
     if (!cur.length) return Promise.resolve(0);
     var r = cur[0], all = String(r.text), at = all.lastIndexOf(' ', 1000), part = all.length > 1000 ? all.slice(0, at > 0 ? at : 1000) : all, ctl = window.AbortController ? new AbortController() : null, timer = ctl && setTimeout(function () { ctl.abort(); }, 20000);
     // A bad mobile connection must not leave the queue stuck at "Sending…" until the app is closed.
-    return fetch(ASSIST_URL.replace(/\/$/, '') + '/report', { method: 'POST', headers: headers, signal: ctl ? ctl.signal : undefined,
+    return fetch(ASSIST_URL.replace(/\/$/, '') + '/report', { method: 'POST', headers: serverHeaders('/report'), signal: ctl ? ctl.signal : undefined,
       body: JSON.stringify({ text: part, lang: lang, place: r.place || undefined, at: r.at || r.date, v: r.v || appV || undefined, contact: r.contact ? String(r.contact).slice(0, 120) : undefined }) })
       .then(function (res) {
         clearTimeout(timer);
@@ -4713,7 +4937,7 @@ function sendReports() {
         // The server takes at most 1000 characters at a time: the rest of a long text goes next, nothing is cut off.
         cur = readReports(); var rest = all.slice(part.length).trim();
         if (rest) cur[0].text = rest; else cur.shift();
-        try { localStorage.setItem('rota-reports', JSON.stringify(cur)); } catch (e) {}
+        keepReports(cur);
         return next();
       });
   }
@@ -4757,8 +4981,11 @@ function renderText() {
   $('offline').textContent = t('offline');
   $('explore-q').placeholder = t('searchPh'); $('explore-q').setAttribute('aria-label', t('searchPh'));
   $('q-mic').innerHTML = micBtn('explore-q', 'app');
-  $('t-ask').textContent = t('askTitle'); $('t-ask-sub').textContent = t('askSub');
+  askFace(); $('t-ask').textContent = t('askTitle'); $('t-ask-sub').textContent = t('askSub');
   $('asst-btn').setAttribute('aria-label', t('asstTitle'));
+  [['help-btn', 'a11yHelp'], ['locate', 'a11yLocate'], ['handle', 'a11yHandle'], ['sheet', 'a11ySheet'], ['map', 'a11yMap'], ['plan-custom', 'a11yStart'], ['explore-district', 'district'], ['tabs', 'a11yTabs']].forEach(function (x) { $(x[0]).setAttribute('aria-label', t(x[1])); });
+  document.title = t('a11yTitle');
+  ['rotalar', 'plan', 'ulasim', 'pazarlar', 'ayarlar'].forEach(function (k) { $('h-' + k).textContent = t('tab' + k.charAt(0).toUpperCase() + k.slice(1)); });
   $('t-from').textContent = t('from'); $('t-to').textContent = t('to');
   $('t-km').textContent = t('km'); $('t-wait').textContent = t('wait'); $('t-min').textContent = t('min');
   $('t-fuel').textContent = t('fuel'); $('t-fuel-note').textContent = t('fuelNote');
@@ -4766,10 +4993,10 @@ function renderText() {
   $('t-look').textContent = t('look'); $('t-palette').textContent = t('palette'); $('t-theme').textContent = t('theme');
   $('t-offline-map').textContent = t('offlineMap');
   $('t-push-h').textContent = t('pushH'); renderPush(); pushTexts();
-  $('t-package').textContent = t('package'); $('t-package-name').textContent = t('packageName'); $('t-package-note').textContent = t('packageNote');
+  $('t-package').textContent = t('package'); $('t-package-note').textContent = t('packageNote');
   $('t-install-h').textContent = t('installH'); $('install').textContent = t('install');
-  $('t-report-h').textContent = t('reportH'); $('privacy-link').textContent = t('privacyLink'); $('privacy-link').href = 'gizlilik.html' + (lang === 'tr' ? '' : '#' + lang); $('t-report-label').textContent = t('reportLabel');
-  $('report-hint').textContent = t('reportHint'); $('t-report-want').textContent = t('reportWant'); $('t-report-contact').textContent = t('reportContact');
+  $('t-report-h').textContent = t('reportH'); $('privacy-link').textContent = t('privacyLink'); $('privacy-link').href = 'gizlilik.html' + (lang === 'tr' ? '' : '#' + lang); $('faq-link').textContent = t('faqLink'); $('faq-link').href = 'sss.html' + (lang === 'tr' ? '' : '#en'); $('t-report-label').textContent = t('reportLabel');
+  $('report-hint').textContent = t('reportHint'); $('t-report-want').textContent = t('reportWant'); $('t-report-kvkk').textContent = t('reportKvkk'); $('t-report-contact').textContent = t('reportContact');
   $('t-report-send').textContent = t('reportSend'); $('report-copy').textContent = t('reportCopy');
   $('lang-sel').value = lang;
   $('lang-code').textContent = lang.toUpperCase();
@@ -4777,14 +5004,17 @@ function renderText() {
   renderRoutes(); renderExplore(); renderPlan(); renderTrip(); renderMemories(); renderHelp(); renderAssistant(); renderRail(); renderAir(); renderTransportOptions(); calc(); renderMarkets(); renderSettings(); renderMapStatus();
   if (!$('view-yer').hidden) showView(currentTab);
 }
+var langWant = '';
 function setLang(l) {
+  langWant = l;
   // Extra languages are loaded first; if that fails (e.g. offline before the first visit), keep the current one.
   loadLang(l).then(function () {
+    if (langWant !== l) return;   // another one was picked while this one was loading
     lang = l;
     try { localStorage.setItem('rota-lang', l); } catch (e) {}
     renderText();
     if (map) resetMap();   // map labels follow the chosen language
-  }, function () { $('lang-sel').value = lang; toast(UI.loadError[lang] || UI.loadError.en); });
+  }, function () { if (langWant !== l) return; $('lang-sel').value = lang; toast(UI.loadError[lang] || UI.loadError.en); });
 }
 function updateOnline() { if (navigator.onLine) licEnforce(); $('offline').hidden = navigator.onLine; if (navigator.onLine && mapFails) { mapFails = 0; resetMap(); } renderMapStatus(); renderAssistant(); sendReports(); sendUse(); }
 
@@ -4796,7 +5026,6 @@ function bind() {
   window.addEventListener('hashchange', show);
   window.addEventListener('online', updateOnline);
   document.addEventListener('click', function (e) { var n = e.target.closest && e.target.closest('.tl-node[data-ll]'); if (n) mapTo(n.getAttribute('data-ll').split(',').map(Number)); });
-  document.addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.tl-node[data-ll]')) { e.preventDefault(); e.target.click(); } });
   window.addEventListener('offline', updateOnline);
   if (mq && mq.addEventListener) mq.addEventListener('change', function () { if (prefs.theme === 'auto') onThemeChange(); });
   $('locate').addEventListener('click', function () { startCompass(); locate(); });
@@ -4844,7 +5073,14 @@ function bind() {
   $('trip-panel').addEventListener('change', onTripChange);
   $('nearby').addEventListener('click', onNearbyClick);
   // Last moment before the phone may close the app: keep where the trip stands.
-  document.addEventListener('visibilitychange', function () { if (document.hidden) saveTrip(); else keepAwake(); });
+  var seenDay = istNow().toDateString();
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { saveTrip(); return; }
+    keepAwake();
+    var day = istNow().toDateString(), next = day !== seenDay;   // left open overnight: "today" is another day now
+    if (next) { seenDay = day; renderMarkets(); renderExplore(); }
+    if (next || plan.start === 'now') renderPlan();
+  });
   window.addEventListener('pagehide', saveTrip);
   Array.prototype.forEach.call(document.querySelectorAll('[data-start]'), function (b) {
     b.addEventListener('click', function () { plan.start = b.getAttribute('data-start'); planChanged(); });
@@ -4867,12 +5103,19 @@ function bind() {
     var text = $('report-text').value.trim();
     $('report-ok').hidden = false;
     if (!text) { $('report-ok').textContent = t('reportEmpty'); return; }
-    saveReport(text, $('report-want').checked ? $('report-contact').value.trim() : '');   // the contact goes only when ticked
-    $('report-text').value = ''; $('report-contact').value = ''; $('report-want').checked = false; $('report-contact-box').hidden = true;
+    saveReport(($('report-kvkk').checked ? 'KVKK: ' : '') + text, $('report-want').checked ? $('report-contact').value.trim() : '');   // the contact goes only when ticked
+    $('report-text').value = ''; $('report-contact').value = ''; $('report-want').checked = false; $('report-kvkk').checked = false; reportBoxes();
     $('report-ok').textContent = t('reportSending');
     sendReports().then(function (left) { $('report-ok').textContent = left ? t('reportSaved', { n: left }) : t('reportSent'); });
   });
-  $('report-want').addEventListener('change', function () { $('report-contact-box').hidden = !this.checked; if (this.checked) $('report-contact').focus(); });
+  // A request about one's own data needs an address for the answer (the law gives 30 days), so that tick brings the other.
+  function reportBoxes() {
+    var want = $('report-want'), kvkk = $('report-kvkk').checked;
+    if (kvkk) want.checked = true;
+    want.disabled = kvkk; $('report-contact').required = kvkk; $('report-contact-box').hidden = !want.checked;
+    $('report-hint').textContent = t(kvkk ? 'reportKvkkHint' : 'reportHint');
+  }
+  ['report-want', 'report-kvkk'].forEach(function (id) { $(id).addEventListener('change', function () { reportBoxes(); if (this.checked) $('report-contact').focus(); }); });
   $('report-copy').addEventListener('click', function () {
     var text = $('report-text').value.trim();
     $('report-ok').hidden = false;
@@ -4892,6 +5135,7 @@ function bind() {
 function start() {
   // Tour first (LCP): paint it before the rest of the start-up work, which runs after a yield.
   var firstOpen = !['rota-hits', 'rota-device', 'rota-visits'].some(function (k) { try { return localStorage.getItem(k) !== null; } catch (e) { return true; } });
+  if (!licGet()) try { localStorage.removeItem('rota-device'); } catch (e) {}   // older versions made one for every phone
   var qs = new URLSearchParams(location.search), deep = qs.get('yer'), deepRoute = qs.get('rota');
   // New phones get the tour; '0' = left half way (closed the app), so it shows again.
   var tour = !(deep && place(deep)) && !DATA.routes.some(function (r) { return r.id === deepRoute; }) && location.hash !== '#yardim' && onbFlag() !== '1' && (firstOpen || onbFlag() === '0');
@@ -4908,6 +5152,7 @@ function startRest(firstOpen, deep, deepRoute, tour) {
   renderText();
   updateOnline();
   show();
+  loadSketch();
   // The browser fills the voice list a moment after the page opens.
   if (window.RotaCat) window.RotaCat.start();
   // transit.json is big (~1.2 MB to parse and index): load it on the first tap, or long after load. Asking for a route loads it itself.
@@ -4918,9 +5163,10 @@ function startRest(firstOpen, deep, deepRoute, tour) {
   loadFerry();
   if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.addEventListener('voiceschanged', loadVoices); }
   // Map first: open it right away (from the saved offline copy when the phone has one).
-  loadSavedMap().then(licEnforce).then(mapWhenSeen, mapWhenSeen);
+  loadSavedMap().then(function () { licEnforce(); }).then(mapWhenSeen, mapWhenSeen);   // the map does not wait for the licence answer
   window.addEventListener('hashchange', renderPaywall);
   setInterval(function () { renderPaywall(); if (mapFile && !licOk()) licEnforce(); }, 60000);   // a plan that ends while the app is open
+  if (plan.stops.length) savePlan();   // a plan from an older version, or for a day gone by, gets its date
   loadRail();
   sendReports();   // reports written earlier while offline
   countUse('open');
@@ -4928,10 +5174,11 @@ function startRest(firstOpen, deep, deepRoute, tour) {
   try { if (localStorage.getItem('rota-week') !== istWeek()) { countUse('week'); var bl = String(navigator.language || '').split('-')[0].toLowerCase(); countUse('lang-' + (['tr', 'en', 'ru', 'de', 'ar', 'fa', 'fr', 'es', 'uk', 'az', 'zh', 'it'].indexOf(bl) >= 0 ? bl : 'other')); } } catch (e) {}
   if (firstOpen) countUse('new');
   if ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone) countUse('app');
-  // Which channel sent this visit: ?src=tg-<chat> / qr-<hostel> / gsc, or a Google search. Only the fixed tag before '-' is
+  // Which channel sent this visit: ?src=tg-<chat> / qr-<hostel> / otel (the hotel's message) / video / ani (memory card) /
+  // sira (card at a queue) / gsc, or a Google search. Only the fixed tag before '-' is
   // counted (the chat or hostel name never leaves the phone), then ?src= is dropped so a reload or home-screen copy is not counted again.
   var q = new URLSearchParams(location.search), src = (q.get('src') || '').split('-')[0].toLowerCase();
-  if (src) { countUse('src-' + (['tg', 'qr', 'gsc'].indexOf(src) >= 0 ? src : 'other')); q.delete('src'); history.replaceState(history.state, '', location.pathname + (String(q) ? '?' + q : '') + location.hash); }
+  if (src) { countUse('src-' + (['tg', 'qr', 'gsc', 'otel', 'video', 'ani', 'sira'].indexOf(src) >= 0 ? src : 'other')); q.delete('src'); history.replaceState(history.state, '', location.pathname + (String(q) ? '?' + q : '') + location.hash); }
   else if (/^https:\/\/(www\.)?google\.[a-z.]+\/$/.test(document.referrer)) countUse('src-gsc');
   // Opened from a place's web page (yer/<id>.html): show that place, then drop ?yer= so a reload starts normally.
   // ?rota=<id> (a route's web page or a QR card) does the same for a ready route.
