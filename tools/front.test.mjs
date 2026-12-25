@@ -829,7 +829,8 @@ test('GEÇİŞ: kısa bilgi ortadan kaymadan yumuşak gelir ve gider', async () 
   assert.deepEqual(r, { come: ['opacity 200,transform 200', 0, true], there: '1', go: ['display 200,opacity 200,transform 200', 0, true], end: 'none' });
 });
 test('BASMA: düğme parmak değer değmez küçülür, parmak kalkınca ya da liste kayınca eski hâline döner', async () => {
-  await openSoft(); await js('window._clicks = []; addEventListener("click", (e) => { _clicks.push(e.target.closest("a, button")); e.preventDefault(); e.stopImmediatePropagation(); }, true); window._ran = []; addEventListener("transitionrun", (e) => { if (e.propertyName === "transform") _ran.push(e.target); }, true); setSheet("full")');
+  // No short messages here: over the full panel the cat says its words in one, and that would lie over the tabs and take the finger.
+  await openSoft(); await js('toast = () => {}; document.getElementById("toast").hidden = true; window._clicks = []; addEventListener("click", (e) => { _clicks.push(e.target.closest("a, button")); e.preventDefault(); e.stopImmediatePropagation(); }, true); window._ran = []; addEventListener("transitionrun", (e) => { if (e.propertyName === "transform") _ran.push(e.target); }, true); setSheet("full")');
   const size = (sel) => `new DOMMatrix(getComputedStyle(document.querySelector('${sel}')).transform).a`;
   const tap = async (sel) => {
     const [x, y] = await middle(sel); await js('_ran.length = 0'); await touch('touchStart', x, y); await until(`${size(sel)} < .99`);      // the finger is still down
