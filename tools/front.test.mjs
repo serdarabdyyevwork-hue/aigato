@@ -11,10 +11,12 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.pbf': 'application/x-protobuf' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.pbf': 'application/x-protobuf' };
 
 // ---------- Static server with byte ranges (the map file is read in pieces) ----------
-const server = http.createServer((req, res) => {
+let pictures = true;   // data/pictures: false = the server does not have them, a promise = they arrive when it is kept
+const server = http.createServer(async (req, res) => {
+  if (pictures !== true && req.url.includes('/data/pictures/') && !await pictures) { res.writeHead(404); return res.end(); }
   const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) {
     const idx = path.join(p, 'index.html');
@@ -1610,6 +1612,85 @@ test('LİSANS: kayıtlı harita yalnızca biten kodda ve internet varken silinir
   assert.deepEqual(r, { never: true, offline: true, over: false, mistake: [true, true], taken: [false, false], blocked: true });
 });
 
+// ---------- The clay pictures: the tour's view and the badges (data/pictures, made by tools/pictures) ----------
+const PICTURES = fs.readdirSync(path.join(ROOT, 'data/pictures'));
+// The page while the server has no pictures or keeps them waiting; neither the worker's copies nor the browser's own may help out.
+async function picturesAre(state, fn) {
+  pictures = state; await page('Network.enable'); await page('Network.setBypassServiceWorker', { bypass: true }); await page('Network.setCacheDisabled', { cacheDisabled: true });
+  try { await fn(); } finally { pictures = true; await page('Network.setBypassServiceWorker', { bypass: false }); await page('Network.setCacheDisabled', { cacheDisabled: false }); await page('Network.disable'); }
+}
+const firstOpen = async (q) => { await open(BASE); await js('localStorage.clear()'); await open(BASE + '?lang=tr&' + q); await until('!document.getElementById("onb").hidden'); };
+const twoPiers = async (q) => { await js(`localStorage.setItem('rota-onb', '1'); localStorage.setItem('rota-visits', '{"eminonu":{"date":"2026-12-20"},"kadikoy-iskele":{"date":"2026-12-21"}}')`); await open(BASE + '?lang=tr&' + q + '#anilar'); await until('document.querySelectorAll(".bdg").length === 10'); };
+// What the eye sees: the colour of some points of an element, each [x, y] from 0 to 1, out of a real screenshot.
+async function look(sel, points) {
+  const clip = await js(`const e = document.querySelector(${JSON.stringify(sel)}); e.scrollIntoView({ block: 'center' }); await new Promise((k) => setTimeout(k, 150)); const r = e.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, width: r.width, height: r.height }`);
+  const { data } = await page('Page.captureScreenshot', { format: 'png', clip: { ...clip, scale: 1 } });
+  return js(`const i = new Image(); i.src = 'data:image/png;base64,${data}'; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return ${JSON.stringify(points)}.map(([x, y]) => [...g.getImageData(x * i.width | 0, y * i.height | 0, 1, 1).data].slice(0, 3))`);
+}
+const colourful = (c) => Math.max(...c) - Math.min(...c), light = (c) => (c[0] + c[1] + c[2]) / 3, apart = (a, b) => a.reduce((n, v, i) => n + Math.abs(v - b[i]), 0);
+const RIM = [.5, .055], CARD = [.02, .02], MEDAL = [.5, .68], SEA = [.534, .458];   // the coin's rim, the card behind it, the old medal under its star (it does not reach the rim); the strait on the tour's picture
+const isSea = (c) => c[2] > 140 && c[0] < 130;
+test('AÇILIŞ RESMİ: Boğaz görünür; vapur her adımda bir durak ilerleyip küçülür, geçilen duraklar renklenir', async () => {
+  await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  try {
+    await firstOpen('r=1'); await until('SKETCH && document.querySelector("#onb .hero image")');
+    assert.ok(await js('const asked = (n) => performance.getEntriesByName(new URL(n, document.baseURI).href)[0].startTime; return asked("data/pictures/welcome.webp") < asked("data/sketch.json")'), 'resim, açılışın geri kalan işini bekliyor');
+    const [sea] = await look('#onb .hero', [SEA]); assert.ok(isSea(sea), 'deniz görünmüyor: ' + sea);
+    for (let i = 0, before = 999; i < 5; i++) {
+      const s = await js(`const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2, w: r.width }; }, all = [...document.querySelectorAll('#onb .hero > ellipse')];
+        return { stops: all.map(box), on: all.map((e) => e.classList.contains('on')), ferry: box(document.querySelector('#onb .hero .boat image')), text: box(document.querySelector('#onb h2')).t, drawing: !!document.querySelector('#onb .hero .sk-w'), hidden: document.querySelector('#onb .hero').getAttribute('aria-hidden') };`);
+      assert.equal(s.stops.length, 5); assert.ok(s.stops.every((p) => p.l > 0 && p.r < 390 && p.t > 0 && p.b < s.text), 'bir durak ekranın dışında');
+      assert.deepEqual(s.on, [0, 1, 2, 3, 4].map((k) => k <= i)); const at = s.stops[i], f = s.ferry;
+      assert.ok(f.l < at.x && at.x < f.r && f.t < at.y && at.y < f.b, `${i + 1}. adımda vapur durağında değil`); assert.ok(f.w < before, 'vapur uzaklaşınca küçülmedi'); before = f.w;
+      assert.equal(s.drawing, false, 'çizim resmin altında kaldı'); assert.equal(s.hidden, 'true');
+      // The picture has the same colours in every palette, so a passed stop has to stand out from its sea in all of them.
+      if (i === 1) for (const mode of ['light', 'dark']) {
+        await js(`prefs.theme = '${mode}'; applyTheme()`); const [water] = await look('#onb .hero', [SEA]);
+        for (const p of await js('return Object.keys(PALETTES)')) { await js(`prefs.palette = '${p}'; applyTheme()`); const [stop] = await look('#onb .hero > ellipse', [[.5, .5]]); assert.ok(apart(stop, water) > 200, `${p}, ${mode}: geçilen durak denizden ayrılmıyor ${stop} / ${water}`); }
+        await js("prefs.theme = 'auto'; prefs.palette = 'bogaz'; applyTheme()");
+      }
+      await js('document.querySelector("[data-onb=next]").click()');
+    }
+  } finally { await page('Emulation.setEmulatedMedia', { features: [] }); }
+});
+test('AÇILIŞ RESMİ: geç kalırsa yerine çizim durur; sonra gelince yazılar baştan kurulmaz', async () => {
+  let arrive; await picturesAre(new Promise((k) => { arrive = () => k(true); }), async () => {
+    // firstOpen waits for the page's load event: pictures on their way must not hold it up, the offline copy starts with it
+    await firstOpen('r=2'); await until('document.querySelector("#onb .hero .sk-w")'); assert.equal(await js('window._list = document.getElementById("onb-lang"); return !!document.querySelector("#onb .hero image")'), false);
+    arrive(); await until('document.querySelector("#onb .hero image")'); assert.deepEqual(await js('return [document.getElementById("onb-lang") === _list, !!document.querySelector("#onb .hero .sk-w")]'), [true, false]);
+  });
+});
+const theme = (v) => page('Emulation.setEmulatedMedia', { features: v ? [{ name: 'prefers-color-scheme', value: v }] : [] });
+test('RESİM YOKSA: açılışta bugünkü çizim ilerler, rozetler bugünkü madalyadır', () => picturesAre(false, async () => {
+  await firstOpen('r=3'); await until('document.querySelector("#onb .hero .sk-w")'); const at = () => js('return document.querySelector("#onb .hero .boat").style.transform'), first = await at();
+  await js('document.querySelector("[data-onb=next]").click()'); assert.notEqual(await at(), first, 'çizimdeki tekne ilerlemedi'); assert.equal(await js('return document.querySelectorAll("#onb .hero > circle.on").length'), 2); assert.equal(await js('return !!document.querySelector("#onb .hero image")'), false);
+  await twoPiers('r=4'); const [won, rim, card] = await look('.bdg:nth-child(1) .coin', [MEDAL, RIM, CARD]), [lost, , behind] = await look('.bdg:nth-child(2) .coin', [MEDAL, RIM, CARD]);
+  assert.ok(colourful(won) > 60, 'kazanılan madalya renksiz: ' + won); assert.deepEqual(rim, card, 'madalyanın çevresi boş değil');
+  assert.ok(colourful(lost) < 25 && Math.abs(light(behind) - light(lost)) > 40, 'kazanılmayan madalya gri görünmüyor: ' + lost);
+}));
+test('ROZETLER: onunun da resmi var; açık ve koyu temada kazanılan renkli, kazanılmayan gri; ekran okuyucuya yeni bir şey söylemez', async () => {
+  await open(BASE); const ids = await js('return BADGES.map((b) => b.id)'), got = ['first', 'ferry', 'continents'];
+  assert.deepEqual(PICTURES.filter((f) => !['welcome.webp', 'boat.webp'].includes(f)).sort(), ids.map((id) => id + '.webp').sort());
+  try {
+    for (const mode of ['light', 'dark']) {
+      await theme(mode); await twoPiers('r=5' + mode);
+      for (const [i, id] of ids.entries()) {
+        const sel = `.bdg:nth-child(${i + 1})`; await until(`performance.getEntriesByName(new URL('data/pictures/${id}.webp', document.baseURI).href).length`);
+        const [rim, card] = await look(sel + ' .coin', [RIM, CARD]), won = got.includes(id), what = `${id}, ${mode}: `;
+        assert.ok(won ? colourful(rim) > 40 : colourful(rim) < 25 && Math.abs(light(card) - light(rim)) > 40, what + (won ? 'renkli değil ' : 'gri görünmüyor ') + rim + ' / ' + card);
+        if (id === 'allroutes') { const [star, cup] = await look(sel + ' .coin', [[.5, .43], [.5, .53]]); assert.ok(light(star) - light(cup) > 15, what + 'gri kupada yıldız seçilmiyor ' + star + ' / ' + cup); }
+        assert.deepEqual(await js(`const e = document.querySelector('${sel}'); return [e.innerText.split('\\n').filter(Boolean).length, e.querySelectorAll('img, [role], [aria-label]').length, e.querySelector('svg').getAttribute('aria-hidden')]`), [2, 0, 'true'], id);
+      }
+    }
+  } finally { await theme(); }
+});
+test('RESİMLER: ikinci açılışta istenmez, internetsiz listededir', async () => {
+  await open(BASE); await js('localStorage.clear(); localStorage.setItem("rota-onb", "1")'); await open(BASE + '?lang=tr&r=6'); await until('SKETCH && document.querySelector("#map canvas")');
+  assert.deepEqual(await js('return performance.getEntriesByType("resource").map((e) => e.name).filter((n) => n.includes("data/pictures/"))'), []);
+  const asked = [], s = swBox(async (u) => { asked.push(u); return new Response('x'); }); await s.start(); assert.equal(PICTURES.length, 12);
+  assert.deepEqual(PICTURES.filter((f) => !asked.includes('https://app.test/aigato/data/pictures/' + f)), []);
+});
+
 // ---------- No network or a slow one, in the real browser: what the service worker (sw.js) shows ----------
 // The worker makes its own requests, so the network setting goes to the worker as well as to the page.
 // Without Network.enable the worker ignores the setting and says nothing.
@@ -1637,6 +1718,13 @@ test('AĞ: 3 saniyeden geç gelen yer sayfasının yerine uygulama açılmaz', (
   assert.match(await js('return document.title'), /^Galata Kulesi/);
   assert.ok(Date.now() - start > 3000, 'ağ yavaşlamadı');
 }));
+test('AĞ: internetsizken açılış resmi ve rozetler kayıtlı kopyadan gelir', async () => {
+  await open(BASE); await until(`navigator.serviceWorker.controller && (await Promise.all(${JSON.stringify(PICTURES)}.map((f) => caches.match('data/pictures/' + f)))).every(Boolean)`, 60000);
+  await onNetwork({ offline: true }, async () => {
+    await firstOpen('r=7'); await until('document.querySelector("#onb .hero image")'); const [sea] = await look('#onb .hero', [SEA]); assert.ok(isSea(sea), 'deniz görünmüyor: ' + sea);
+    await twoPiers('r=8'); await until('performance.getEntriesByName(new URL("data/pictures/ferry.webp", document.baseURI).href).length'); const [rim] = await look('.bdg:nth-child(7) .coin', [RIM]); assert.ok(colourful(rim) > 60, 'vapur rozeti yok: ' + rim);
+  });
+});
 
 let failed = 0;
 try {

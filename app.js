@@ -69,6 +69,9 @@ function applyTheme() {
   Object.keys(t).forEach(function (k) { root.style.setProperty('--' + k, t[k]); });
   root.style.setProperty('--help', HELP_RED[isDark() ? 1 : 0]);
   root.style.setProperty('--map-icon', isDark() ? 'invert(1)' : 'none');   // the map library draws its icons in black
+  root.style.setProperty('--sky', isDark() ? '#22374D' : '#D3EAF3');   // the sky of the tour's picture is clear; the picture itself is made for daylight
+  root.style.setProperty('--dim', isDark() ? 'brightness(.8)' : 'none');
+  root.style.setProperty('--grey', isDark() ? 'grayscale(1) contrast(.6) opacity(.8)' : 'grayscale(1) opacity(.45)');   // a badge that is not won yet
   // "only light": browsers with a forced dark mode for websites (Samsung Internet, Chrome's auto dark) must not
   // darken the page over the visitor's choice; a forced dark filter also washes out the colours.
   var scheme = isDark() ? 'dark' : 'only light';
@@ -905,10 +908,10 @@ function askFace() {
   $('ask-ico').innerHTML = RotaCat.still(RotaCat.breed()); $('ask-ico').querySelector('svg').setAttribute('viewBox', '16 4 84 84');
 }
 // Drawings of the ready routes over the real coast: data/sketch.json, made by tools/build-sketch.mjs.
-var SKETCH = null;
+var SKETCH = null;   // false = it did not come
 function loadSketch() {
   return fetch('data/sketch.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (d) { SKETCH = d; if (routeId === null) renderRoutes(); renderMemories(); if (onbStep >= 0) renderOnb(); }).catch(function () { var h = document.querySelector('#onb .hero'); if (h && !h.firstChild) h.remove(); });
+    .then(function (d) { SKETCH = d; if (routeId === null) renderRoutes(); renderMemories(); drawHero(); }).catch(function () { SKETCH = SKETCH || false; drawHero(); });
 }
 function sketch(r) {
   var s = SKETCH && SKETCH.routes[r.id], ids = routeStopIds(r);
@@ -3068,23 +3071,42 @@ function onbEnd() {
   catTalk('onbC6');
   if (mapAfterTour) { mapAfterTour = false; ensureMap(); }
 }
+// The tour's view is a picture made with Blender (tools/pictures): the Bosphorus, and its ferry, which goes on by one stop at each step.
+// Until both are here the drawing of SKETCH stands in for them, but not at once: it would only flash up for a moment on most phones.
+var PIER = [[156.2, 184.9, 1], [162.9, 157, .927], [188.6, 135.1, .87], [222.8, 116.6, .822], [257.9, 101.6, .783]];   // the stops in the picture, and the size of the ferry there; build.py prints them
+var heroPic = false;   // [the view, the ferry]; null = on their way, false = late, missing or never asked for
+function loadHero() {
+  var late = function () { heroPic = heroPic || false; drawHero(); };
+  heroPic = null; setTimeout(late, 1200);
+  // Fetched first: an <img> that is still on its way holds up the page's load event, and the offline copy waits for that.
+  Promise.all(['welcome', 'boat'].map(function (n) {
+    return fetch('data/pictures/' + n + '.webp').then(function (r) { return r.blob(); }).then(function (b) {
+      return new Promise(function (ok, no) { var i = new Image(); i.onload = function () { ok(i.src); }; i.onerror = no; i.src = URL.createObjectURL(b); });
+    });
+  })).then(function (p) { heroPic = p; drawHero(); }, late);
+}
+function drawHero() {
+  var art = document.querySelector('#onb .hero'), pic = !!heroPic, stops = pic ? PIER : heroPic === false && SKETCH && SKETCH.hero && SKETCH.hero.s;
+  if (!art || onbStep < 0) return;
+  if (!stops) { if (heroPic === false && SKETCH === false) art.remove(); return; }   // neither of them comes: no empty place
+  if (!art.firstChild || art.classList.contains('pic') !== pic) {
+    art.classList.toggle('pic', pic);
+    art.innerHTML = pic ? '<image href="' + heroPic[0] + '" width="390" height="240"/><path class="way" d="M' + stops.map(function (p) { return p[0] + ' ' + p[1]; }).join('L') + '"/>' +
+      stops.map(function (p) { return '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="' + 4.6 * p[2] + '" ry="' + 3.2 * p[2] + '"/>'; }).join('') + '<g class="boat"><image href="' + heroPic[1] + '" x="-30" y="-28" width="66" height="42"/></g>' :
+      '<path class="sk-w" d="' + SKETCH.hero.w + '"/><path class="sk-l" d="' + SKETCH.hero.l + '"/>' +
+      stops.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5"/>'; }).join('') + '<g class="boat"><circle r="17"/><path transform="translate(-12 -12.500)" d="' + CAT_ICON.iskele + '"/></g>';
+  }
+  var at = stops[onbStep] || stops[stops.length - 1];
+  document.querySelectorAll('.hero > circle, .hero > ellipse').forEach(function (c, i) { c.classList.toggle('on', i <= onbStep); });
+  art.querySelector('.boat').style.transform = 'translate(' + at[0] + 'px,' + at[1] + 'px) scale(' + (at[2] || 1) + ')';
+}
 function renderOnb() {
   var box = $('onb'); if (onbStep < 0) return;
   var s = ONB[onbStep], last = onbStep === ONB.length - 1, key = box.dataset.step === String(onbStep) && !box.hidden ? focusKey(box) : '';
   box.hidden = false; box.dataset.step = onbStep;
-  // The drawing comes later; its place is kept from the start, so the buttons do not move under the finger.
+  // The view comes later; its place is kept from the start, so the buttons do not move under the finger.
   if (!box.firstChild) box.innerHTML = '<svg class="hero" viewBox="0 0 390 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><div class="pw"></div>';
-  var art = box.querySelector('.hero');
-  if (art && !art.firstChild && SKETCH && SKETCH.hero) {
-    var hero = SKETCH.hero;
-    art.innerHTML = '<path class="sk-w" d="' + hero.w + '"/><path class="sk-l" d="' + hero.l + '"/>' +
-      hero.s.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5"/>'; }).join('') + '<g class="boat"><circle r="17"/><path transform="translate(-12 -12.500)" d="' + CAT_ICON.iskele + '"/></g>';
-  }
-  if (art && art.firstChild) {
-    var at = SKETCH.hero.s[onbStep] || SKETCH.hero.s[SKETCH.hero.s.length - 1];
-    box.querySelectorAll('.hero > circle').forEach(function (c, i) { c.classList.toggle('on', i <= onbStep); });
-    box.querySelector('.boat').style.transform = 'translate(' + at[0] + 'px,' + at[1] + 'px)';
-  }
+  drawHero();
   box.querySelector('.pw').innerHTML = '<p class="onb-dots" role="img" aria-label="' + (onbStep + 1) + '/' + ONB.length + '">' + ONB.map(function (x, i) { return '<span' + (i === onbStep ? ' class="on"' : '') + '></span>'; }).join('') + '</p>' +
     '<h2 id="onb-h">' + esc(t(s.h)) + '</h2>' +
     (s.intro ? '<p>' + esc(t('onbIntro')) + '</p><label class="label" for="onb-lang" style="margin-top:16px">Dil / Language</label><select id="onb-lang">' +
@@ -3598,7 +3620,7 @@ function renderMemories() {
     '<div class="bar"><i style="width:' + pct + '%"></i></div><small>' + s.points + ' ' + esc(t('points')) + '. ' + esc(next ? t('toNext', { p: next.min - s.points }) : t('maxLevel')) + '</small></div></div>';
   html += '<div class="section"><h3>' + esc(t('badgesH')) + '</h3><div class="badges">' + BADGES.map(function (b) {
     var got = b.ok(s);
-    return '<div class="bdg' + (got ? '' : ' locked') + '">' + medal(got ? b.color : '#9AA3AE') + '<b>' + esc(tx(b.name)) + '</b><span>' + esc(tx(b.desc)) + '</span></div>';
+    return '<div class="bdg' + (got ? '' : ' locked') + '"><div class="coin">' + medal(b.color) + '<i style="background-image:url(data/pictures/' + b.id + '.webp)"></i></div><b>' + esc(tx(b.name)) + '</b><span>' + esc(tx(b.desc)) + '</span></div>';
   }).join('') + '</div></div>';
   // A drawing starts grey; every visited stop is filled, and the finished route gets its line in colour.
   html += '<div class="section"><h3>' + esc(t('routesH')) + '</h3><p class="where">' + esc(t('stampHint')) + '</p><div class="stamps">' + DATA.routes.map(function (r) {
@@ -5142,6 +5164,7 @@ function start() {
   if (tour) {
     $('onb').addEventListener('click', onOnbClick);
     $('onb').addEventListener('change', function (e) { if (e.target.id === 'onb-lang') setLang(e.target.value); else onHotelChange(e); });
+    loadHero();   // asked for at once: the rest of the start-up work keeps a slow phone busy for a while
     onbOpen();
     setTimeout(function () { startRest(firstOpen, deep, deepRoute, tour); }, 0);
   } else startRest(firstOpen, deep, deepRoute, tour);
