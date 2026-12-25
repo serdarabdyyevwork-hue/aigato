@@ -80,9 +80,20 @@
   }
   // The cat as a picture (settings, share card): without the parts that only show while it moves or feels something.
   function still(id) {
-    var d = document.createElement('div'); d.innerHTML = draw(id);
+    var d = document.createElement('div'); d.innerHTML = draw(id); d.firstChild.setAttribute('data-face', id); portrait(id);
     d.querySelectorAll('.k-ec,.k-eh,.k-m1,.k-m2,.k-arm,.k-wrap,.k-zzz,.k-love,.k-bowl').forEach(function (n) { n.remove(); });
+    if (faces[id]) d.firstChild.innerHTML = faces[id];
     return d.innerHTML;
+  }
+  // The same picture of the 3D cat, once cat3d.js runs. Drawings already on the page change into it when it is ready.
+  var faces = {}, FIT = [-18.3, -11.8, 156.7];      // FIT: left, top and size of that picture in the drawing's own 120 x 130 units: ears, tail and paws are inside
+  function portrait(id) {
+    if (!d3 || faces[id] !== undefined) return;
+    faces[id] = '';
+    d3.picture(id, 320).then(function (url) {
+      faces[id] = '<image href="' + url + '" x="' + FIT[0] + '" y="' + FIT[1] + '" width="' + FIT[2] + '" height="' + FIT[2] + '"/>';
+      document.querySelectorAll('svg[data-face="' + id + '"]').forEach(function (s) { s.innerHTML = faces[id]; });
+    }).catch(function () { delete faces[id]; });
   }
 
   var CSS = '#cat{position:fixed;left:0;top:0;width:' + SIZE + 'px;height:' + SIZE + 'px;z-index:16;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
@@ -139,7 +150,11 @@
     // Lying: chest on the ground, slow blinks; one front leg goes out to the side and comes back.
     '#cat.lie .k-body{transform:scale(1.3,.66);animation:kChest 3.6s ease-in-out .5s infinite}#cat.lie .k-head,#cat.lie .k-all>rect,#cat.lie .k-all>circle{transform:translateY(24px)}#cat.lie .k-tail{--p:translate(8px,4px) rotate(24deg);--q:rotate(16deg);transform:var(--p);animation:kPose 1.9s ease-in-out .5s infinite alternate}#cat.lie .k-pawl{transform:scale(.9,1.2)}#cat.lie .k-pawr{animation:kLeg 9s ease-in-out}#cat.lie .k-eo{animation:kSlow 4.5s ease-in-out infinite}' +
     '@keyframes kChest{0%,100%{transform:scale(1.3,.66)}50%{transform:scale(1.31,.69)}}@keyframes kLeg{0%,15%,72%,100%{transform:none}28%,60%{transform:translate(18px,3px) scale(2,.8)}44%{transform:translate(21px,3px) scale(2.1,.75)}}@keyframes kSlow{0%,40%,80%,100%{transform:none}55%,65%{transform:scaleY(.08)}}' +
-    '@keyframes kSway{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(-2px)}}@keyframes kStep{to{transform:translateY(-7px)}}@keyframes kRoll{0%{transform:none}35%,60%{transform:rotate(calc(var(--dir,1)*180deg))}100%{transform:rotate(calc(var(--dir,1)*360deg))}}';
+    '@keyframes kSway{from{transform:rotate(-4deg)}to{transform:rotate(4deg) translateY(-2px)}}@keyframes kStep{to{transform:translateY(-7px)}}@keyframes kRoll{0%{transform:none}35%,60%{transform:rotate(calc(var(--dir,1)*180deg))}100%{transform:rotate(calc(var(--dir,1)*360deg))}}' +
+    // With the 3D cat (cat3d.js) the drawing under it is invisible and still, but it takes the touches. Hearts and "zzz" stay drawings.
+    // Lying down, or with the bowl in front of it, it sits a little further back: nothing disappears behind the sheet.
+    '#cat canvas{position:absolute;left:-64px;top:-73px;pointer-events:none;opacity:0;transition:opacity .35s,transform .35s}#cat.g3 canvas{opacity:1}#cat.g3.sleep canvas,#cat.g3.nap canvas,#cat.g3.lie canvas,#cat.g3.roll canvas{transform:translateY(-8px)}#cat.g3.hungry canvas,#cat.g3.eat canvas{transform:translateY(-17px)}' +
+    '#cat.g3 svg{position:relative}#cat.g3 svg,#cat.g3 .k-all{filter:none;animation:none!important;transform:none!important}#cat.g3 .k-zzz text{transform:translateY(6px)!important}#cat.g3 .k-all *{animation:none!important}#cat.g3 .k-all>*,#cat.g3 .k-bowl{opacity:0!important;transition:opacity .35s!important}';
 
   function el(tag, id, html) { var e = document.createElement(tag); e.id = id; e.innerHTML = html || ''; document.body.appendChild(e); return e; }
   var bubble, bubbleTimer = null, askBox = null, askTimer = null, askAt = 0;
@@ -167,7 +182,7 @@
     [bubble, askBox].forEach(function (b) {
       if (!b || b.hidden) return;
       b.style.top = 'auto';
-      b.style.bottom = (innerHeight - y + 4) + 'px';
+      b.style.bottom = (innerHeight - y + (d3 ? 18 : 4)) + 'px';      // the 3D cat is a little taller
       b.style.left = left ? 'auto' : Math.max(8, x) + 'px';
       b.style.right = left ? Math.max(8, innerWidth - x - SIZE) + 'px' : 'auto';
     });
@@ -184,13 +199,14 @@
     slot = to;
     var a = { x: x, y: y }, b = spot(to), lift = Math.min(150, 60 + Math.abs(b.x - a.x) * .25), dir = b.x < a.x ? -1 : 1;
     if (calm || !box.animate) { put(b.x, b.y); return; }
-    set('hop');
-    var f = [];
+    set('hop', Math.abs(b.x - a.x) > 4 ? dir : 0);
+    var f = [], h = d3 && d3.hop;      // the 3D cat crouches, jumps and lands by itself: the box only flies in between
     for (var i = 0; i <= 12; i++) {
-      var u = i / 12, px = a.x + (b.x - a.x) * u, py = a.y + (b.y - a.y) * u - lift * 4 * u * (1 - u);
-      f.push({ transform: 'translate(' + px + 'px,' + py + 'px) rotate(' + (-14 * dir * Math.cos(Math.PI * u)) + 'deg) scale(' + (u > .05 && u < .95 ? '.95,1.06' : '1.1,.88') + ')' });
+      var u = i / 12, px = a.x + (b.x - a.x) * u, py = a.y + (b.y - a.y) * u - lift * 4 * u * (1 - u), at = 'translate(' + px + 'px,' + py + 'px)';
+      f.push(h ? { transform: at, offset: (h.up + h.air * u) / h.end } : { transform: at + ' rotate(' + (-14 * dir * Math.cos(Math.PI * u)) + 'deg) scale(' + (u > .05 && u < .95 ? '.95,1.06' : '1.1,.88') + ')' });
     }
-    var an = box.animate(f, { duration: 900, easing: 'cubic-bezier(.35,.1,.35,1)' });
+    if (h) f = [{ transform: f[0].transform }].concat(f, { transform: at });
+    var an = box.animate(f, h ? { duration: h.end * 1000 } : { duration: 900, easing: 'cubic-bezier(.35,.1,.35,1)' });
     put(b.x, b.y); bubble.hidden = true;
     an.onfinish = function () { if (mood === 'hop') set(''); };
   }
@@ -204,28 +220,37 @@
   function walk(to) {
     if (box.hidden || !panel.hidden || !box.animate) return;
     slot = to;
-    var a = { x: x, y: y }, b = spot(to);
-    box.style.setProperty('--dir', b.x < a.x ? -1 : 1);
-    set('walk'); bubble.hidden = true;
-    stroll = box.animate([{ transform: 'translate(' + a.x + 'px,' + a.y + 'px)' }, { transform: 'translate(' + b.x + 'px,' + b.y + 'px)' }], { duration: Math.max(600, Math.hypot(b.x - a.x, b.y - a.y) * 14 * TEMPER[breed()].pace), easing: 'linear' });
+    var a = { x: x, y: y }, b = spot(to), dir = b.x < a.x ? -1 : 1, way = Math.hypot(b.x - a.x, b.y - a.y) || 1, pace = TEMPER[breed()].pace, ms = Math.max(600, way * 14 * pace);
+    var at = function (k) { return 'translate(' + (a.x + (b.x - a.x) * k) + 'px,' + (a.y + (b.y - a.y) * k) + 'px)'; }, f = [{ transform: at(0) }, { transform: at(1) }];
+    box.style.setProperty('--dir', dir);
+    set('walk', dir); bubble.hidden = true;
+    if (d3) {
+      // The 3D cat's legs go as fast as the box, so its paws do not slide: an even speed, with a soft start and stop.
+      var ramp = .35, T = Math.max(2 * ramp, way * pace / 52 + ramp), v = way / (T - ramp), end = []; f = []; ms = T * 1000; d3.go(v, T, ramp);
+      for (var i = 0; i <= 5; i++) { var k = i / 5, s = k * k * v * ramp / 2 / way; f.push({ offset: k * ramp / T, transform: at(s) }); end.unshift({ offset: 1 - k * ramp / T, transform: at(1 - s) }); }
+      f = f.concat(end);
+    }
+    stroll = box.animate(f, { duration: ms, easing: 'linear' });
     put(b.x, b.y);
     stroll.onfinish = function () { stroll = null; if (mood === 'walk') set(''); };
   }
 
   // ---------- Moods ----------
   var MOODS = ['sleep', 'purr', 'talk', 'listen', 'think', 'lick', 'look', 'ear', 'stretch', 'joy', 'hop', 'hungry', 'eat', 'curious', 'wow', 'sad', 'walk', 'lie', 'roll', 'nap'];
-  function set(m) { if (m !== 'walk') halt(); mood = m; MOODS.forEach(function (k) { box.classList.toggle(k, k === m); }); }
+  // to: which way it goes, 1 right, -1 left, 0 up or down (3D cat only; without it the cat turns to the middle of the screen).
+  function set(m, to) { if (m !== 'walk') halt(); mood = m; MOODS.forEach(function (k) { box.classList.toggle(k, k === m); }); if (d3) d3.mood(m, to); }
   // The face follows what is said. First match wins: hunger, then love, then excitement.
   // Latin words are matched whole ("eat" not inside "great", "tea" not inside "team"); Turkish stems may take endings.
   var FEEL = [['hungry', /aç(ım|ıktım|lık)|yemek|simit|çay|kahve|balık|lokum|kebap|dondurma|\b(hungry|food|eat|snack|tea|coffee|hunger|hungrig|essen|faim|manger|hambre|comida|comer)\b|голод|еда|ча[йю]|جائع|طعام|شاي/i],
     ['love', /kedi|sev(gi|iyor|dim|me|in)|tatlı|❤|🐾|\b(cats?|love|cute|aww|katzen?|lieb|chats?|aime|amour|gatos?|amor)\b|кот|люб|мил|قط|حب/i],
-    ['excited', /harika|muhteşem|vay|aaa|çok güzel|sevindim|heyecan|\b(wow|ooh|great|amazing|lovely|wonderful|glad|toll|schön|génial|ravie|genial|bonito)\b|здорово|рада|радост|رائع|سعيد/i]], feelTimer = null;
+    ['excited', /harika|muhteşem|vay|aaa|çok güzel|sevindim|heyecan|\b(wow|ooh|great|amazing|lovely|wonderful|glad|toll|schön|génial|ravie|genial|bonito)\b|здорово|рада|радост|رائع|سعيد/i]], feelTimer = null, felt;      // felt: the feeling on its face now
+  function face(name) { felt = name; ['hungry', 'love', 'excited'].forEach(function (k) { box.classList.toggle('f-' + k, k === name); }); if (d3) d3.feel(name); }
   function feel(text) {
     if (!box) return;
     var f = FEEL.filter(function (x) { return x[1].test(text); })[0];
-    ['hungry', 'love', 'excited'].forEach(function (k) { box.classList.toggle('f-' + k, !!f && f[0] === k); });
+    face(f && f[0]);
     // The face relaxes after a while.
-    clearTimeout(feelTimer); if (f) feelTimer = setTimeout(function () { box.classList.remove('f-hungry', 'f-love', 'f-excited'); }, 9000);
+    clearTimeout(feelTimer); if (f) feelTimer = setTimeout(face, 9000);
   }
   var briefTimer = null;   // one timer: an earlier one would cut the same move short when it is made again
   function brief(m, ms) { set(m); clearTimeout(briefTimer); briefTimer = setTimeout(function () { if (mood === m) set(''); }, ms); }
@@ -257,6 +282,7 @@
     if (!audio) audio = new Audio();
     audio.preservesPitch = audio.webkitPreservesPitch = false;
     audio.defaultPlaybackRate = tone(); audio.src = src; audio.playbackRate = tone();
+    if (d3) hear(src);
   }
   function purr(on) {
     if (!on) { if (purrStop) { purrStop(); purrStop = null; } return; }
@@ -268,7 +294,9 @@
       // MP3 adds a little silence at both ends: loop only the middle, so the purr never stops for a moment.
       src.buffer = buf; src.playbackRate.value = tone(); src.loop = true; src.loopStart = 0.06; src.loopEnd = buf.duration - 0.06;
       g.gain.value = 0.45; src.connect(g); g.connect(soft()); src.start(0, 0.06);
-      purrStop = function () { g.gain.setTargetAtTime(0, actx.currentTime, .15); setTimeout(function () { try { src.stop(); } catch (e) {} }, 700); };
+      // The purr swells and sinks with the breath of the 3D cat: a slow wave on the volume, started when its breath starts.
+      var wave = actx.createOscillator(), depth = actx.createGain(); wave.frequency.value = 1 / .75; depth.gain.value = d3 ? .15 : 0; wave.connect(depth); depth.connect(g.gain); wave.start(actx.currentTime + .75 - (d3 ? d3.breath() : 0));
+      purrStop = function () { depth.gain.value = 0; g.gain.setTargetAtTime(0, actx.currentTime, .15); setTimeout(function () { try { src.stop(); wave.stop(); } catch (e) {} }, 700); };
     });
   }
   // Every cat sound goes through this: about 9 dB quieter, and the harsh top cut (on a phone speaker the recordings
@@ -323,6 +351,86 @@
     env.connect(out); o.start(t0); v.start(t0); o.stop(t0 + d + 0.05); v.stop(t0 + d + 0.05);
     return d;
   }
+  // Small sounds of its moves, made here like the mew: paws, a "prrt" when it jumps, the landing, a yawn, the tongue. About 20 dB quieter than
+  // its voice, and most of it above 500 Hz: a phone speaker gives nothing lower.
+  // rush: filtered noise (fur, breath); thud: a short low tone. Volume rises in "rise" seconds, stays until "hold" and is gone after d.
+  function swell(ctx, out, t, d, vol, rise, hold) { var g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + rise); if (hold) g.gain.setValueAtTime(vol, t + hold); g.gain.exponentialRampToValueAtTime(.0001, t + d); g.connect(out); return g; }
+  function rush(ctx, out, t, d, type, from, to, q, vol, rise) {
+    var n = ctx.createBufferSource(), b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * d), ctx.sampleRate), a = b.getChannelData(0), f = ctx.createBiquadFilter(), l = 0;
+    for (var i = 0; i < a.length; i++) a[i] = l = l * .6 + (Math.random() * 1.28 - .64);
+    f.type = type; f.Q.value = q; f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + d);
+    n.buffer = b; n.connect(f); f.connect(swell(ctx, out, t, d, vol, rise || .006)); n.start(t);
+  }
+  function thud(ctx, out, t, d, from, to, vol) { var o = ctx.createOscillator(); o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + d); o.connect(swell(ctx, out, t, d, vol, .008)); o.start(t); o.stop(t + d + .02); }
+  function prrt(ctx, out, t) {
+    var k = tone(), d = .34, o = ctx.createOscillator(), r = ctx.createOscillator(), depth = ctx.createGain(), roll = ctx.createGain(), env = swell(ctx, out, t, d, .7, .06, .2);
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(330 * k, t); o.frequency.exponentialRampToValueAtTime(610 * k, t + d * .8);
+    r.frequency.value = 27; depth.gain.value = .45; roll.gain.value = .55; r.connect(depth); depth.connect(roll.gain); roll.connect(env);      // the rolled "rr"
+    [[620, 4], [1500, 6]].forEach(function (f) { var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = f[1]; bp.frequency.setValueAtTime(f[0], t); bp.frequency.linearRampToValueAtTime(f[0] * 1.5, t + d); o.connect(bp); bp.connect(roll); });
+    [o, r].forEach(function (x) { x.start(t); x.stop(t + d + .05); });
+  }
+  var BEATS = {
+    step: function (c, o, t) { rush(c, o, t, .06, 'lowpass', 1500, 600, .5, .42); thud(c, o, t, .05, 190, 120, .08); },
+    leap: function (c, o, t) { rush(c, o, t, .2, 'bandpass', 600, 1700, .8, .25, .05); if (rare()) prrt(c, o, t); },
+    land: function (c, o, t) { thud(c, o, t, .13, 165, 72, .34); rush(c, o, t, .1, 'lowpass', 1500, 500, .5, .6); },
+    yawn: function (c, o, t) { rush(c, o, t, .75, 'bandpass', 700, 1500, 1.4, .16, .4); rush(c, o, t + .95, .7, 'bandpass', 1500, 600, 1.4, .22, .12); },
+    lick: function (c, o, t) { rush(c, o, t, .12, 'bandpass', 1100, 2300, 1.1, .26, .05); }
+  };
+  // Its voice while it moves: not more than once a minute, else a lively cat becomes a nuisance.
+  var voiceAt = 0;
+  function rare() { if (Date.now() - voiceAt < 60000) return false; voiceAt = Date.now(); return true; }
+  // cat3d.js calls this at the moment of the move. Never over its own words or into the open microphone.
+  function beat(name) {
+    if (!prefs.sound || rec || !tapped() || mood === 'talk') return;
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    if (actx.state !== 'running') return;      // not allowed to play yet: the sounds would pile up and come all at once after the next touch
+    BEATS[name](actx, soft(), actx.currentTime + .01);
+  }
+  // The mouth of the 3D cat follows the loudness of the sentence that plays: 50 values a second, measured from the same file beside the
+  // player. The phone's own voice cannot be measured: there, and until the file is measured, the mouth moves in syllables.
+  var loud = null;
+  function hear(src) {
+    var me = loud = { v: null };
+    fetch(src).then(function (r) { return r.arrayBuffer(); }).then(function (b) { return new OfflineAudioContext(1, 1, 8000).decodeAudioData(b); }).then(function (buf) {
+      var a = buf.getChannelData(0), n = Math.round(buf.sampleRate / 50), v = [], top = 0, i, k;
+      for (i = 0; i < a.length; i += n) { var s = 0; for (k = i; k < i + n && k < a.length; k++) s += a[k] * a[k]; s = Math.sqrt(s / n); v.push(s); top = Math.max(top, s); }
+      me.v = v.map(function (s) { return top ? Math.max(0, Math.min(1, s / top * 1.7 - .1)) : 0; });
+    }).catch(function () {});
+  }
+  function mouth() {
+    var own = audio && !audio.paused && !audio.ended && audio.currentTime > 0;
+    if (own && loud && loud.v) return loud.v[Math.floor(audio.currentTime * 50 + 1.5)] || 0;      // a moment early: the picture comes after the sound
+    var t = performance.now() / 1000;
+    return own || ('speechSynthesis' in window && speechSynthesis.speaking) ? Math.abs(Math.sin(t * 9.2)) * (.6 + .4 * Math.sin(t * 2.3)) : 0;
+  }
+
+  // ---------- The 3D cat ----------
+  // cat3d.js draws it over the drawing. It is fetched a moment after the start, so the app opens as fast as before. The drawing stays in the page:
+  // it takes the touches, carries the label, and is what you see when the phone cannot do 3D, wants to save data, or takes the 3D surface away.
+  var c3 = null, d3 = null, asked3 = false;      // c3: the 3D cat; d3: the same while it is on screen, null while the drawing is
+  function live(on) {
+    if (!c3 || !!d3 === on) return;
+    d3 = on ? c3 : null; box.classList.toggle('g3', on); settle(); if (!on) return;
+    d3.fat(game.state.fat); d3.feel(felt); d3.mood(mood);
+    document.querySelectorAll('svg[data-face]').forEach(function (p) { portrait(p.getAttribute('data-face')); });
+  }
+  // Puts the chosen coat on. If its body does not come (no connection), the drawing shows that cat, until one is chosen that does.
+  function dress() {
+    var id = breed(), then = function (ok) { return function () { if (id === breed()) live(ok); }; };
+    c3.breed(id).then(then(true), then(false));
+  }
+  function wake3() {
+    var net = navigator.connection || {}, s = document.createElement('script');
+    if (asked3 || !prefs.on || net.saveData || navigator.deviceMemory < 2) return;
+    asked3 = true;
+    s.src = 'cat3d.js';
+    s.onload = function () {
+      RotaCat3D(box, { breed: breed(), calm: calm, sound: beat, mouth: mouth, gone: function (off) { if (off) live(false); else dress(); } })
+        .then(function (cat) { c3 = cat; dress(); }).catch(function (e) { console.info('No 3D cat:', e.message); });
+    };
+    document.head.appendChild(s);
+  }
+
   // Plays one sound; resolves when it is over (at once when sound is off or it cannot play).
   function sfx(name) {
     if (!prefs.sound) return Promise.resolve();
@@ -717,8 +825,10 @@
     g.beginPath(); g.moveTo(W / 2 - 40, top + bh); g.lineTo(W / 2 + 40, top + bh); g.lineTo(W / 2, top + bh + 50); g.fill();
     g.fillStyle = '#16213A'; rows.forEach(function (r, i) { g.fillText(r, W / 2, top + 75 + i * lh); });
     var img = new Image();
+    var solid = false;
     img.onload = function () {
-      var s = Math.min(520, H - (top + bh + 90) - 230), cw = s * 120 / 130; g.drawImage(img, (W - cw) / 2, top + bh + 80, cw, s);
+      var s = Math.min(520, H - (top + bh + 90) - 230), cw = s * 120 / 130, u = s / 130;
+      if (solid) g.drawImage(img, (W - cw) / 2 + FIT[0] * u, top + bh + 80 + FIT[1] * u, FIT[2] * u, FIT[2] * u); else g.drawImage(img, (W - cw) / 2, top + bh + 80, cw, s);
       g.fillStyle = '#fff'; g.font = '700 64px system-ui, sans-serif'; g.fillText('Aigato', W / 2, H - 130);
       g.font = '400 36px system-ui, sans-serif'; g.fillStyle = '#C9D6F5'; g.fillText(url, W / 2, H - 70);
       c.toBlob(function (blob) {
@@ -729,7 +839,8 @@
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
       }, 'image/png');
     };
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(still(breed()).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+    var drawn = function () { img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(still(breed()).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); };
+    if (d3) d3.picture(breed(), 750).then(function (pic) { solid = true; img.src = pic; }).catch(drawn); else drawn();
   }
   function close() {
     var had = panel.contains(document.activeElement);
@@ -1351,7 +1462,7 @@
     function foodName(L, k) { var f = L.foods && L.foods[k]; return f ? f[lang] || f.en : k; }
     // Weight: a meal adds 1, every 2 km walked on a trip takes 1 off (0 to 5).
     var FULL = 5, walked = null;
-    function weigh(d) { S.fat = Math.max(0, Math.min(FULL, (Number(S.fat) || 0) + d)); if (box) box.style.setProperty('--fat', S.fat); }
+    function weigh(d) { S.fat = Math.max(0, Math.min(FULL, (Number(S.fat) || 0) + d)); if (box) box.style.setProperty('--fat', S.fat); if (d3) d3.fat(S.fat); }
     // meters: the trip's own running total. The first number, or a smaller one (a new trip), is only where counting starts.
     function burn(meters) { if (walked !== null && meters > walked && S.fat > 0) { weigh((walked - meters) / 2000); save(); } walked = meters; }
     function hungry() { return Date.now() - S.fedAt > 45 * 60000; }
@@ -1524,6 +1635,7 @@
       setTimeout(function () { if (first && !document.body.classList.contains('onb')) tell('hello', true); }, 1500);   // the tour greets instead
       setTimeout(keepLines, 9000);
     }).catch(function () {});
+    setTimeout(function () { (window.requestIdleCallback || setTimeout)(wake3, { timeout: 3000 }); }, 2500);
   }
   window.RotaCat = {
     start: start, on: function (e, d) { try { on(e, d); } catch (err) { console.warn('cat', err); } }, ask: function (p) { if (!box) return false; open(p); return true; },
@@ -1531,11 +1643,11 @@
     talk: function (text) { if (!box || !prefs.on || !text) return; show(text, 8000); speakFree(text); },
     breeds: Object.keys(BREEDS), breed: breed, draw: draw, still: still,
     // Only what is inside .k-all changes: the touch listeners and its label stay.
-    pick: function (id) { prefs.breed = id; savePrefs(); if (!box) return; var d = document.createElement('div'); d.innerHTML = draw(breed()); box.querySelector('.k-all').innerHTML = d.querySelector('.k-all').innerHTML;
+    pick: function (id) { prefs.breed = id; savePrefs(); if (!box) return; var d = document.createElement('div'); d.innerHTML = draw(breed()); box.querySelector('.k-all').innerHTML = d.querySelector('.k-all').innerHTML; if (c3) dress();
       var hi = line('hello_' + breed()); if (hi && prefs.on) { show(hi); playLine(hi); keepLines(); } },
     hint: function (text) { return window.RotaNames && RotaNames.ready() ? hint(text) : ''; },
     prefs: prefs, relabel: relabel, place: function () { if (box) settle(); }, packRow: packRow, review: function (id) { return game.review(id); }, reviews: function () { return game.state.reviews; }, saveReview: function (id, r) { game.saveReview(id, r); }, basket: function () { game.basket(); },
-    toggle: function (k, v) { prefs[k] = v; savePrefs(); if (k === 'sound' && !v) { hush(); purr(false); rest(); } if (k === 'on' && !v) { hush(); purr(false); bubble.hidden = true; if (askBox) askBox.hidden = true; if (!panel.hidden) close(); } settle(); },
-    _: { ready: function () { return !!LINES; }, moods: MOODS, pack: pack, chatter: chatter, save: keepLines, act: act, temper: function (id) { return TEMPER[id]; }, hop: hop, mew: mew, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, sos: isSos, mode: wantsMode, pref: wantsPref, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, purr: !!purrStop, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }
+    toggle: function (k, v) { prefs[k] = v; savePrefs(); if (k === 'sound' && !v) { hush(); purr(false); rest(); } if (k === 'on' && !v) { hush(); purr(false); bubble.hidden = true; if (askBox) askBox.hidden = true; if (!panel.hidden) close(); } settle(); wake3(); },
+    _: { ready: function () { return !!LINES; }, moods: MOODS, pack: pack, chatter: chatter, save: keepLines, act: act, temper: function (id) { return TEMPER[id]; }, hop: hop, mew: mew, beats: BEATS, mouth: mouth, solid: function () { return d3; }, wake3: wake3, set: set, tell: tell, spot: spot, ask: ask, speak: speakFree, sos: isSos, mode: wantsMode, pref: wantsPref, game: game, wants: wantsPlace, go: go, begin: begin, onTour: onTour, tour: function () { return tour; }, pack: pack, state: function () { return { mood: mood, slot: slot, x: x, y: y, purr: !!purrStop, panel: !panel.hidden, hidden: box.hidden, bubble: bubble.hidden ? null : bubble.textContent, rec: !!rec }; } }
   };
 })();
