@@ -398,7 +398,7 @@ async function openCat(breed, q) {
   await open(BASE + '?lang=tr&' + q); await until('document.querySelector("#cat .k-all") && !document.getElementById("cat").hidden');
 }
 test('kedi hareketi: öbür köşeye yürür, yarı yolda ortadadır', async () => {
-  await openCat('van', 'y1');
+  await calmCat('van', 'y1');   // a move of its own right after the walk could take it back to the first corner before the check
   const a = await catAt(); await js('RotaCat._.act("walk")'); await wait(900); const b = await catAt();
   assert.equal(b.mood, 'walk'); assert.ok(b.x < a.x - 20 && b.x > 28, `yarı yol: ${a.x} -> ${b.x}`);
   await until('RotaCat._.state().mood === ""'); const c = await catAt();
