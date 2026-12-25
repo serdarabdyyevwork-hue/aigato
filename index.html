@@ -297,7 +297,7 @@ body.onb #cat-bubble, body.onb #cat-ask { z-index: 32; }
 .summary div { background: var(--soft); border-radius: 12px; padding: 8px 10px; }
 .summary b { display: block; font: 700 17px var(--mono); }
 .summary span { font-size: 12px; color: var(--muted); }
-.toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--top) + 64px); z-index: 40; background: var(--primary); color: var(--on-primary); padding: 10px 16px; border-radius: 14px; font-weight: 700; font-size: 14.5px; box-shadow: 0 6px 18px rgba(0,0,0,.25); max-width: calc(100% - 32px); text-align: center; }
+.toast { position: fixed; pointer-events: none; left: 50%; transform: translateX(-50%); top: calc(var(--top) + 64px); z-index: 40; background: var(--primary); color: var(--on-primary); padding: 10px 16px; border-radius: 14px; font-weight: 700; font-size: 14.5px; box-shadow: 0 6px 18px rgba(0,0,0,.25); max-width: calc(100% - 32px); text-align: center; }
 /* Soft changes. A screen that opens (a tab, help, the assistant, a place) fades in from a little lower, a card that closes fades away over the tab under it,
    the short message comes and goes at the top, a button gives way under the finger. Only the picture moves: the page itself has changed before (showView in app.js).
    A browser that cannot do this, or a phone that asks for less motion, changes everything at once.
@@ -309,7 +309,7 @@ body.onb #cat-bubble, body.onb #cat-ask { z-index: 32; }
   .over[hidden] { position: absolute; z-index: 2; margin-top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); min-height: 100%; background: var(--surface); box-shadow: 0 0 0 24px var(--surface);
     opacity: 0; transform: translateY(14px); transition: opacity .2s ease-out, transform .2s ease-out, display .2s allow-discrete; }
   #toast { transition: opacity .2s ease-out, transform .2s ease-out, display .2s allow-discrete; }
-  #toast[hidden] { opacity: 0; transform: translate(-50%, -12px); pointer-events: none; }
+  #toast[hidden] { opacity: 0; transform: translate(-50%, -12px); }
   @starting-style { #toast { opacity: 0; transform: translate(-50%, -12px); } }
   :where(.btn, button.card, .rcard, .tabs a) { transition: transform .2s ease-out; -webkit-tap-highlight-color: transparent; }      /* they shrink instead of the browser's blue box */
   .press { transform: scale(.96); transition-duration: .06s; }

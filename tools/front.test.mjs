@@ -768,7 +768,7 @@ async function openSoft() {
 }
 const goTo = (id) => (id === 'yer' ? 'openPlace("ayasofya")' : `location.hash = "#${id}"; show()`);
 const touch = (type, x, y) => page('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-// The middle of an element, once a finger there would really meet it: the panel rests, the element is not below the screen (the build server's wide font pushes it there) and no short message lies over it.
+// The middle of an element, once a finger there would really meet it: the panel rests, the element is not below the screen (the build server's wide font pushes it there) and nothing lies over it.
 async function middle(sel) {
   const at = `(() => { if (document.getElementById('sheet').getAnimations().length) return false; const el = document.querySelector(${JSON.stringify(sel)}); el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     const r = el.getBoundingClientRect(), p = [r.left + r.width / 2, r.top + r.height / 2]; return el.contains(document.elementFromPoint(...p)) && p; })()`;
@@ -829,8 +829,7 @@ test('GEÇİŞ: kısa bilgi ortadan kaymadan yumuşak gelir ve gider', async () 
   assert.deepEqual(r, { come: ['opacity 200,transform 200', 0, true], there: '1', go: ['display 200,opacity 200,transform 200', 0, true], end: 'none' });
 });
 test('BASMA: düğme parmak değer değmez küçülür, parmak kalkınca ya da liste kayınca eski hâline döner', async () => {
-  // No short messages here: over the full panel the cat says its words in one, and that would lie over the tabs and take the finger.
-  await openSoft(); await js('toast = () => {}; document.getElementById("toast").hidden = true; window._clicks = []; addEventListener("click", (e) => { _clicks.push(e.target.closest("a, button")); e.preventDefault(); e.stopImmediatePropagation(); }, true); window._ran = []; addEventListener("transitionrun", (e) => { if (e.propertyName === "transform") _ran.push(e.target); }, true); setSheet("full")');
+  await openSoft(); await js('window._clicks = []; addEventListener("click", (e) => { _clicks.push(e.target.closest("a, button")); e.preventDefault(); e.stopImmediatePropagation(); }, true); window._ran = []; addEventListener("transitionrun", (e) => { if (e.propertyName === "transform") _ran.push(e.target); }, true); setSheet("full")');
   const size = (sel) => `new DOMMatrix(getComputedStyle(document.querySelector('${sel}')).transform).a`;
   const tap = async (sel) => {
     const [x, y] = await middle(sel); await js('_ran.length = 0'); await touch('touchStart', x, y); await until(`${size(sel)} < .99`);      // the finger is still down
@@ -851,6 +850,14 @@ test('BASMA: düğme parmak değer değmez küçülür, parmak kalkınca ya da l
   for (const type of ['mousePressed', 'mouseReleased']) { await page('Input.dispatchMouseEvent', { type, x: left[0], y: left[1], button: 'left', clickCount: 1 }); if (type === 'mousePressed') await until(`${size('#route button.card')} < .99`); }
   assert.equal(await js('return _clicks.pop() === document.querySelector("#route button.card")'), true, 'kenardaki tıklama kayboldu');
   await js('document.getElementById("route-share").disabled = true'); const [a, b] = await middle('#route-share'); await touch('touchStart', a, b); await wait(200); assert.equal(await js(`return ${size('#route-share')}`), 1, 'kapalı düğme'); await touch('touchEnd');
+});
+test('BASMA: kısa bilgi sekmelerin üstüne gelse de dokunuş altındaki sekmeye geçer; kopyalanamayan bağlantı seçilebilir', async () => {
+  await openSoft(); await js('setSheet("full")'); const [x, y] = await middle('#tab-anilar');
+  const say = (text) => js(`toast(${JSON.stringify(text)}); const el = document.getElementById('toast'); el.getAnimations().forEach((a) => a.finish()); const r = el.getBoundingClientRect();
+    return { over: r.left < ${x} && r.right > ${x} && r.top < ${y} && r.bottom > ${y}, takes: el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }`);
+  assert.deepEqual(await say('Patili arkadaşlarım burada. Onlara su ve mama bırakan çok olur.'), { over: true, takes: false });
+  await touch('touchStart', x, y); await touch('touchEnd'); await lands('anilar'); assert.equal(await js('return document.getElementById("toast").hidden'), false, 'bilgi okunmadan kayboldu');
+  assert.equal((await say(BASE + 'yer/rota-tarihi.html')).takes, true);
 });
 test('GEÇİŞ: hareketi azalt, uygulama açıkken seçilse bile, hepsini durdurur', async () => {
   await openSoft(); await reduced(true);

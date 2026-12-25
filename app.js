@@ -3584,6 +3584,7 @@ var toastTimer = null;
 function toast(msg) {
   var el = $('toast');
   el.textContent = msg; el.hidden = false; srSay(msg);
+  el.style.pointerEvents = /^https?:/.test(msg) ? 'auto' : '';      // it can lie over the tabs, so the finger goes through it; only a link that could not be copied can be selected by hand
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { el.hidden = true; }, Math.max(5000, msg.length * 80));   // long enough to read
 }
