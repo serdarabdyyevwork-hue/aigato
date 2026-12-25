@@ -774,6 +774,13 @@ function focusKey(box) {
 }
 function focusBack(box, key) { var n = key && (box.querySelector(key) || box.querySelector('button, select')); if (n && n !== document.activeElement) n.focus({ preventScroll: true }); }
 
+// ---------- Touch ----------
+// A button gives way the moment a finger lands on it (.press in index.html). On a touch screen the browser's own :active comes late (in Chrome's test mode only after the finger is up).
+var pressed = null;
+function press(el) { if (pressed) pressed.classList.remove('press'); if (el) el.classList.add('press'); pressed = el; }
+document.addEventListener('pointerdown', function (e) { press(e.target.closest && e.target.closest('.btn:not(:disabled), button.card, .rcard, .tabs a')); }, true);
+['pointerup', 'pointercancel'].forEach(function (ev) { document.addEventListener(ev, function () { press(null); }, true); });   // cancel: the finger scrolls the list
+
 // ---------- Bottom sheet ----------
 function setSheet(size) { $('sheet').dataset.size = size; $('handle').setAttribute('aria-expanded', size !== 'peek'); }
 function sheetPx() { return $('sheet').getBoundingClientRect().height; }
@@ -819,7 +826,7 @@ function bindSheetDrag() {
       var inBody = body.contains(e.target), up = dy > 0;
       own = Math.abs(t.clientX - tx) > Math.abs(dy) ? 'no'
         : !inBody || (up ? sheet.dataset.size !== 'full' : body.scrollTop <= 0) ? 'sheet' : 'no';
-      if (own === 'sheet') { begin(ty); sheetDragged = true; }
+      if (own === 'sheet') { begin(ty); sheetDragged = true; press(null); }
     }
     if (own === 'sheet') { e.preventDefault(); move(t.clientY); }
   }, { passive: false });
@@ -833,17 +840,22 @@ function cycleSheet() {
 
 // Screens that lie over a tab: leaving them brings the tab back where it was left.
 var OVER = { yer: 1, yardim: 1, asistan: 1 }, shown = '', under = '', underTop = 0, underKey = '', sizeBefore = '';
+// The page changes at once, so no tap and no focus waits; only the picture follows softly (.soft and .over in index.html).
+var soft = false;      // true once the app has started: the first screen does not wait for a fade
 function showView(id) {
-  var body = $('sheet-body'), was = shown;
-  if (OVER[id] && !OVER[was]) { under = was; underTop = body.scrollTop; underKey = focusKey(body); }
+  var body = $('sheet-body'), v = $('view-' + id), was = shown, back = OVER[was] && id === under, top = body.scrollTop;
+  if (OVER[id] && !OVER[was]) { under = was; underTop = top; underKey = focusKey(body); }
   shown = id;
-  ['rotalar', 'plan', 'anilar', 'ulasim', 'pazarlar', 'yer', 'yardim', 'asistan', 'ayarlar'].forEach(function (k) { $('view-' + k).hidden = k !== id; });
+  body.classList.toggle('soft', soft && !back);      // a tab that was only covered stands still, its card fades away over it
+  if (id === 'yer' && was === id) v.replaceWith(v);      // another place in the open card: put in anew, it comes in like the first one
+  ['rotalar', 'plan', 'anilar', 'ulasim', 'pazarlar', 'yer', 'yardim', 'asistan', 'ayarlar'].forEach(function (k) { var x = $('view-' + k); x.hidden = x.inert = k !== id; });      // inert: a card that fades away takes no taps, no focus and no screen reader
   TABS.forEach(function (k) {
     var a = $('tab-' + k);
     if (k === id) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-  body.scrollTop = OVER[was] && id === under ? underTop : 0;
-  if (OVER[was] && id === under && underKey) { focusBack($('view-' + id), underKey); underKey = ''; }
+  body.scrollTop = back ? underTop : 0;
+  if (OVER[was]) $('view-' + was).style.top = body.scrollTop - top + 'px';      // it fades where it stood, however far the tab under it is scrolled
+  if (back && underKey) { focusBack(v, underKey); underKey = ''; }
 }
 function show() {
   var v = (location.hash || '#rotalar').slice(1);
@@ -3594,6 +3606,7 @@ var toastTimer = null;
 function toast(msg) {
   var el = $('toast');
   el.textContent = msg; el.hidden = false; srSay(msg);
+  el.style.pointerEvents = /^https?:/.test(msg) ? 'auto' : '';      // it can lie over the tabs, so the finger goes through it; only a link that could not be copied can be selected by hand
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { el.hidden = true; }, Math.max(5000, msg.length * 80));   // long enough to read
 }
@@ -5211,6 +5224,7 @@ function startRest(firstOpen, deep, deepRoute, tour) {
   offerResume();
   checkPush();
   startBack();
+  soft = true;
 }
 
 fetch('data/istanbul.json')

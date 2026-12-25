@@ -760,6 +760,117 @@ test('geri: haritadaki yol çarpıyla kaldırılır, gezi sürer', async () => {
   assert.deepEqual(await js('return [guide, document.getElementById("guide-bar").hidden, trip.on, railDrawn]'), [null, true, true, false]); await js('trip.on = false');
 });
 
+// ---------- Soft changes ----------
+// Screens, the place card and the short message fade in and out, buttons give way under the finger. The page has changed before anything moves, so nobody waits.
+// _moves: what moves on an element, and for how many ms. _hold: stops it at 100 ms, so that a slow machine has the time to look.
+async function openSoft() {
+  await openBack();
+  await js(`window._moves = (id) => document.getElementById(id).getAnimations().map((a) => a.transitionProperty + ' ' + a.effect.getTiming().duration).sort().join();
+    window._hold = (id) => document.getElementById(id).getAnimations().forEach((a) => { a.pause(); a.currentTime = 100; })`);
+}
+const goTo = (id) => (id === 'yer' ? 'openPlace("ayasofya")' : `location.hash = "#${id}"; show()`);
+const touch = (type, x, y) => page('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+// The middle of an element, once a finger there would really meet it: the panel rests, the element is not below the screen (the build server's wide font pushes it there) and nothing lies over it.
+async function middle(sel) {
+  const at = `(() => { if (document.getElementById('sheet').getAnimations().length) return false; const el = document.querySelector(${JSON.stringify(sel)}); el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    const r = el.getBoundingClientRect(), p = [r.left + r.width / 2, r.top + r.height / 2]; return el.contains(document.elementFromPoint(...p)) && p; })()`;
+  await until(at); return js('return ' + at);
+}
+const reduced = (on) => page('Emulation.setEmulatedMedia', { features: on ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : [] });
+test('GEÇİŞ: açılan ekran 200-300 ms içinde belirir ama sayfa hemen değişir; ilk ekran beklemez', async () => {
+  await page('Page.enable'); const { identifier } = await page('Page.addScriptToEvaluateOnNewDocument', { source: 'window._ran = []; addEventListener("transitionrun", (e) => _ran.push(e.target.id), true)' });
+  try { for (const q of ['?lang=tr&ilk1#rotalar', '?lang=tr&yer=topkapi']) { await open(BASE + q); await until('history.state'); await wait(200); assert.deepEqual(await js('return _ran.filter((id) => /^view-/.test(id))'), [], q); } }
+  finally { await page('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await page('Page.disable'); }
+  await openSoft();
+  for (const id of ['ulasim', 'yardim', 'anilar', 'asistan', 'yer', 'yer']) {      // twice: another place in the open card
+    const [open, how, same] = await js(`${goTo(id)}; const v = document.getElementById('view-${id}'), open = !v.hidden, how = _moves(v.id), a = v.getAnimations(); await new Promise((k) => setTimeout(k, 120)); return [open, how, v.getAnimations().every((x) => a.includes(x))]`);
+    assert.equal(open, true, id); assert.match(how, /^opacity (2\d\d|300),transform \1$/, id); assert.equal(same, true, id + ': ikinci show() baştan başlattı');
+  }
+});
+test('GEÇİŞ: kapanan kart olduğu yerde solar; altındaki liste kıpırdamaz, dokunuş ve Tab hemen ona gider', async () => {
+  await openSoft(); await js('exploreMode = "kesfet"; renderExplore()');
+  for (const id of ['yer', 'yardim', 'asistan']) {
+    await js(`document.getElementById("sheet-body").scrollTop = 900; ${goTo(id)}`); await lands(id); await wait(300);
+    const r = await js(`const b = document.getElementById('sheet-body'), v = document.getElementById('view-${id}'), h = v.querySelector('h2'), at = () => { const r = h.getBoundingClientRect(); return [r.left, r.top - b.getBoundingClientRect().top]; }; b.scrollTop = 20; const was = at();
+      ${id === 'yer' ? 'document.getElementById("place-back").click()' : goTo('rotalar')}; const out = [v.hidden, _moves(v.id), _moves('view-rotalar'), b.scrollTop]; _hold(v.id);
+      const now = at(), r = h.getBoundingClientRect(), under = document.elementFromPoint(r.left + 5, r.top + 5).closest('section')?.id; [...document.querySelectorAll('#explore-list button')].pop().focus({ preventScroll: true });
+      return { out, side: now[0] - was[0], down: now[1] - was[1], see: +getComputedStyle(v).opacity, under }`);
+    assert.deepEqual(r.out, [true, 'display 200,opacity 200,transform 200', '', 900], id);
+    assert.ok(r.see > 0 && r.see < 1 && r.side === 0 && r.down > 0 && r.down <= 14, id + ' ' + JSON.stringify(r)); assert.equal(r.under, 'view-rotalar', id);
+    await page('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    assert.deepEqual(await js(`const v = document.getElementById('view-${id}'), in_ = v.contains(document.activeElement); v.getAnimations().forEach((a) => a.finish()); return [in_, getComputedStyle(v).display]`), [false, 'none'], id);
+  }
+});
+test('GEÇİŞ: arka arkaya hızlı dokunuşta hiçbiri yutulmaz, son dokunulan sekme görünür', async () => {
+  await openSoft(); await js('window._taps = []; document.addEventListener("click", (e) => { const a = e.target.closest(".tabs a"); if (a) _taps.push(a.id.slice(4)); }, true)');
+  const order = ['plan', 'anilar', 'ulasim', 'pazarlar', 'ayarlar', 'rotalar', 'ulasim', 'plan'], at = []; for (const id of order) at.push(await middle('#tab-' + id));
+  for (const [x, y] of at) { await touch('touchStart', x, y); await touch('touchEnd'); await wait(30); }
+  await lands('plan'); assert.deepEqual(await js('return _taps'), order); await wait(300);
+  assert.deepEqual(await js(`return [...document.querySelectorAll('#sheet-body > section')].map((v) => [v.id, getComputedStyle(v)]).filter(([, s]) => s.display !== 'none').map(([id, s]) => [id, s.opacity, s.transform])`), [['view-plan', '1', 'none']]);
+});
+test('GEÇİŞ: odak hemen yerine gider, geçiş bitince de orada durur', async () => {
+  await openSoft(); await js('exploreMode = "kesfet"; renderExplore()');
+  const twice = 'const at = () => { const a = document.activeElement; return [a.closest("section") ? a.closest("section").id : "", a.tagName, a.dataset.open || ""].join(" ").trim(); }, now = at(); await new Promise((k) => setTimeout(k, 400)); return [now, at()]';
+  for (const id of ['yardim', 'asistan']) assert.deepEqual(await js(`${goTo(id)}; ${twice}`), Array(2).fill(`view-${id} H2`));
+  await js(goTo('rotalar')); await lands('rotalar');
+  const row = await js('return document.querySelector("#explore-list .open").dataset.open');
+  assert.deepEqual(await js(`const b = document.querySelector("#explore-list .open"); b.focus(); b.click(); ${twice}`), Array(2).fill('view-yer H2'));
+  assert.deepEqual(await js(`document.getElementById("place-back").click(); ${twice}`), Array(2).fill('view-rotalar BUTTON ' + row));
+});
+test('GEÇİŞ: daha yükselen ekranda bir bölüme gidilince bölümün üstü kesilmez', async () => {
+  await openSoft();
+  const [rising, top] = await js(`const shown = new Promise((k) => addEventListener('hashchange', k, { once: true })); ${goTo('yardim')}; await shown; const p = document.getElementById('phrasebook'), at = () => Math.round(p.getBoundingClientRect().top - document.getElementById('sheet-body').getBoundingClientRect().top);
+    p.scrollIntoView({ block: 'start' }); const rising = _moves('view-yardim') !== ''; await new Promise((k) => setTimeout(k, 400)); return [rising, at()]`);
+  assert.equal(rising, true); assert.ok(top >= 0 && top <= 14, 'bölümün üstü ' + top + ' px');
+});
+test('GEÇİŞ: kısa bilgi ortadan kaymadan yumuşak gelir ve gider', async () => {
+  await openSoft();
+  const r = await js(`const el = document.getElementById('toast'), T = window.setTimeout; let gone; window.setTimeout = (f, n) => (n >= 5000 ? (gone = f, 0) : T(f, n)); toast('Kısa bilgi'); window.setTimeout = T;
+    const look = () => { const how = _moves('toast'); _hold('toast'); const b = el.getBoundingClientRect(), o = +getComputedStyle(el).opacity, half = [how, Math.round(b.left + b.width / 2 - innerWidth / 2), o > 0 && o < 1]; el.getAnimations().forEach((a) => a.finish()); return half; };
+    const come = look(), there = getComputedStyle(el).opacity; gone(); return { come, there, go: look(), end: getComputedStyle(el).display }`);
+  assert.deepEqual(r, { come: ['opacity 200,transform 200', 0, true], there: '1', go: ['display 200,opacity 200,transform 200', 0, true], end: 'none' });
+});
+test('BASMA: düğme parmak değer değmez küçülür, parmak kalkınca ya da liste kayınca eski hâline döner', async () => {
+  await openSoft(); await js('window._clicks = []; addEventListener("click", (e) => { _clicks.push(e.target.closest("a, button")); e.preventDefault(); e.stopImmediatePropagation(); }, true); window._ran = []; addEventListener("transitionrun", (e) => { if (e.propertyName === "transform") _ran.push(e.target); }, true); setSheet("full")');
+  const size = (sel) => `new DOMMatrix(getComputedStyle(document.querySelector('${sel}')).transform).a`;
+  const tap = async (sel) => {
+    const [x, y] = await middle(sel); await js('_ran.length = 0'); await touch('touchStart', x, y); await until(`${size(sel)} < .99`);      // the finger is still down
+    assert.equal(await js(`return _ran.includes(document.querySelector('${sel}'))`), true, sel + ' yumuşamadan küçüldü');
+    await touch('touchEnd'); await until(`${size(sel)} === 1`); assert.equal(await js(`return _clicks.pop() === document.querySelector('${sel}')`), true, sel + ' tıklanmadı');
+  };
+  for (const sel of ['#tab-plan', '.rcard']) await tap(sel);
+  // The finger pulls the half open panel up, or scrolls the list of the full one: this is no press any more, though the finger is still down.
+  const pulled = 'document.getElementById("sheet").offsetHeight + document.getElementById("sheet-body").scrollTop';
+  for (const panel of ['half', 'full']) {
+    await js(`setSheet("${panel}")`); const [x, y] = await middle('.rcard'), was = await js('return ' + pulled); await touch('touchStart', x, y); await until(`${size('.rcard')} < .99`);
+    for (let d = 10; d <= 80; d += 10) await touch('touchMove', x, y - d);
+    await until(`${pulled} > ${was + 20} && ${size('.rcard')} === 1`); await touch('touchEnd');
+  }
+  await js('openRoute(DATA.routes[0].id)'); for (const sel of ['#route-share', '#route button.card']) await tap(sel);
+  // A mouse on the very edge: the button must not shrink away from under it, or the click is lost.
+  const left = await js('const r = document.querySelector("#route button.card").getBoundingClientRect(); return [r.left + 1, r.top + r.height / 2]');
+  for (const type of ['mousePressed', 'mouseReleased']) { await page('Input.dispatchMouseEvent', { type, x: left[0], y: left[1], button: 'left', clickCount: 1 }); if (type === 'mousePressed') await until(`${size('#route button.card')} < .99`); }
+  assert.equal(await js('return _clicks.pop() === document.querySelector("#route button.card")'), true, 'kenardaki tıklama kayboldu');
+  await js('document.getElementById("route-share").disabled = true'); const [a, b] = await middle('#route-share'); await touch('touchStart', a, b); await wait(200); assert.equal(await js(`return ${size('#route-share')}`), 1, 'kapalı düğme'); await touch('touchEnd');
+});
+test('BASMA: kısa bilgi sekmelerin üstüne gelse de dokunuş altındaki sekmeye geçer; kopyalanamayan bağlantı seçilebilir', async () => {
+  await openSoft(); await js('setSheet("full")'); const [x, y] = await middle('#tab-anilar');
+  const say = (text) => js(`toast(${JSON.stringify(text)}); const el = document.getElementById('toast'); el.getAnimations().forEach((a) => a.finish()); const r = el.getBoundingClientRect();
+    return { over: r.left < ${x} && r.right > ${x} && r.top < ${y} && r.bottom > ${y}, takes: el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }`);
+  assert.deepEqual(await say('Patili arkadaşlarım burada. Onlara su ve mama bırakan çok olur.'), { over: true, takes: false });
+  await touch('touchStart', x, y); await touch('touchEnd'); await lands('anilar'); assert.equal(await js('return document.getElementById("toast").hidden'), false, 'bilgi okunmadan kayboldu');
+  assert.equal((await say(BASE + 'yer/rota-tarihi.html')).takes, true);
+});
+test('GEÇİŞ: hareketi azalt, uygulama açıkken seçilse bile, hepsini durdurur', async () => {
+  await openSoft(); await reduced(true);
+  try {
+    const still = `[document.getElementById('sheet').getAnimations({ subtree: true }).concat(document.getElementById('toast').getAnimations()).length, [...document.querySelectorAll('#sheet-body > section')].filter((v) => getComputedStyle(v).display !== 'none').map((v) => v.id).join()]`;
+    for (const id of ['ulasim', 'yardim', 'anilar', 'yer', 'yer', 'anilar', 'asistan', 'rotalar']) assert.deepEqual(await js(`${goTo(id)}; return ${still}`), [0, 'view-' + id]);
+    assert.deepEqual(await js(`toast('Kısa bilgi'); const a = ${still}[0]; document.getElementById('toast').hidden = true; return [a, ${still}[0], getComputedStyle(document.getElementById('toast')).display]`), [0, 0, 'none']);
+    const [x, y] = await middle('#tab-plan'); await touch('touchStart', x, y); await wait(200); assert.deepEqual(await js(`return [${still}[0], getComputedStyle(document.getElementById('tab-plan')).transform]`), [0, 'none']); await touch('touchEnd');
+  } finally { await reduced(false); }
+});
+
 // ---------- What the cat understands ----------
 // The real app, map data and route finder; only the position and the AI are stand-ins. ai: what was left to the AI.
 async function openAsk(l = 'tr') {
