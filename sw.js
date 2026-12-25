@@ -1,6 +1,6 @@
 // Aigato service worker: keeps the app and city data working offline.
 // Bump CACHE when you change index.html, app.js or the icons.
-const CACHE = 'rota-v132';
+const CACHE = 'rota-v133';
 // The big map file (maps/istanbul.pmtiles) is NOT in this list. The app saves it in its own
 // cache, 'rota-map-v1', only when the user taps "Download map".
 const MAP_CACHE = 'rota-map-v1';
@@ -20,6 +20,7 @@ const SHELL = [
   'sss.html',
   'app.js',
   'cat.js',
+  'cat3d.js',
   'walk.js',
   'route-worker.js',
   'names.js',
@@ -58,6 +59,7 @@ const HEAVY = [
   'data/transit-geo.json',
   'data/safety.json',
   'data/ferry.json',
+  ...['moves', 'sarman', 'van', 'siyam', 'iran', 'british'].map((n) => `data/cat3d/${n}.bin`),
   ...FONTS.flatMap((f) => RANGES.map((r) => `maps/fonts/${f}/${r}.pbf`)),
   ...AUDIO.map((n) => `audio/tr/${n}.mp3`),
   'sounds/purr.mp3',

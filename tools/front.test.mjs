@@ -6,6 +6,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 
@@ -398,14 +399,14 @@ async function openCat(breed, q) {
   await open(BASE + '?lang=tr&' + q); await until('document.querySelector("#cat .k-all") && !document.getElementById("cat").hidden');
 }
 test('kedi hareketi: öbür köşeye yürür, yarı yolda ortadadır', async () => {
-  await openCat('van', 'y1');
+  await calmCat('van', 'y1');
   const a = await catAt(); await js('RotaCat._.act("walk")'); await wait(900); const b = await catAt();
   assert.equal(b.mood, 'walk'); assert.ok(b.x < a.x - 20 && b.x > 28, `yarı yol: ${a.x} -> ${b.x}`);
   await until('RotaCat._.state().mood === ""'); const c = await catAt();
   assert.equal(c.x, 8); assert.equal(c.want, 8);
 });
 test('kedi hareketi: yürürken sohbet açılınca olduğu yerde kalmaz, konuşunca durur ve sonra köşesine döner', async () => {
-  await openCat('sarman', 'y2');
+  await calmCat('sarman', 'y2');
   await js('RotaCat._.act("walk")'); await wait(900); await js('RotaCat._.set("talk")');
   const a = await catAt(); await wait(300); const b = await catAt();
   assert.equal(b.x, a.x, 'konuşurken yürümeye devam etti'); assert.equal(b.want, b.x); assert.ok(a.x > 20 && a.x < 270, 'x ' + a.x);
@@ -502,6 +503,110 @@ test('kedi kilosu: yedikçe tombullaşır, yürüdükçe incelir, kayıtta kalı
   }
   const L = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/cat-game.json'), 'utf8')).chubby;
   assert.ok(L.length >= 2 && L.every((x) => ['tr', 'en', 'ru', 'de', 'ar', 'fr', 'es'].every((l) => x[l])));
+});
+
+// ---------- The 3D cat (cat3d.js) ----------
+// This Chrome has no graphics chip, so cat3d.js steps back and every other test sees the drawing. open3 leaves that one rule out.
+// before: more code that runs in the new page ahead of the app's own.
+async function open3(breed, q, before = '') {
+  await page('Page.enable'); const { identifier } = await page('Page.addScriptToEvaluateOnNewDocument', { source: `{ const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, o) { return g.call(this, t, { ...o, failIfMajorPerformanceCaveat: false }); }; ${before} }` });
+  try { await openCat(breed, q); } finally { await page('Page.removeScriptToEvaluateOnNewDocument', { identifier }); await page('Page.disable'); }
+  if (!before) await until('RotaCat._.wake3() || RotaCat._.solid()', 30000);
+}
+// Writes the sounds of its moves down instead of playing them.
+const noteBeats = () => js(`Object.defineProperty(navigator, 'userActivation', { value: { hasBeenActive: true }, configurable: true }); const c = new OfflineAudioContext(1, 1, 44100); Object.defineProperty(c, 'state', { value: 'running' }); window.AudioContext = function () { return c; }; RotaCat.prefs.sound = true; window._heard = []; for (const k in RotaCat._.beats) RotaCat._.beats[k] = () => _heard.push(k)`);
+const drawn = () => js('const b = document.getElementById("cat"), k = b.querySelector(".k-body"); k.style.transition = "none"; return !RotaCat._.solid() && !b.classList.contains("g3") && getComputedStyle(k).opacity === "1"');
+test('KEDİ 3B: dosyalar birbirine uyar ve internetsiz listededir', async () => {
+  const src = fs.readFileSync(path.join(ROOT, 'cat3d.js'), 'utf8'), version = +/VERSION = (\d+)/.exec(src)[1], names = (re) => new Set([...src.matchAll(re)].map((m) => m[1]));
+  const file = (n) => { const b = zlib.gunzipSync(fs.readFileSync(path.join(ROOT, `data/cat3d/${n}.bin`))), l = b.readUInt32LE(4), d = b.subarray(8 + l), half = d.length / 2; assert.equal(b.readUInt32LE(0), version, n); return { head: JSON.parse(b.subarray(8, 8 + l)), a: Int16Array.from({ length: half }, (_, i) => d[i] | d[half + i] << 8) }; };
+  const { head: { bones, clips }, a: all } = file('moves');
+  for (const c of names(/clip: '(\w+)'/g)) assert.ok(clips[c], 'hareket yok: ' + c);
+  // Three rows a bone: place (3 numbers), turn (4), size (3); one that does not move is there once.
+  assert.equal(all.length, Object.values(clips).reduce((s, c) => { assert.equal(c.go.length, bones.length * 3); return s + [...c.go].reduce((t, g, i) => t + (i % 3 === 1 ? 4 : 3) * (g === '1' ? c.n : 1), 0); }, 0));
+  for (const id of names(/body: '(\w+)'/g)) {
+    const { head: { verts: n, quads: q }, a } = file(id), row = (from, len) => { let s = 0; return Array.from(a.subarray(from, from + len), (x) => s += x); }, w = [10, 11, 12].map((k) => row(k * n, n));
+    assert.equal(a.length, 13 * n + 4 * q, id);
+    for (let k = 6; k < 10; k++) assert.ok(row(k * n, n).every((x) => x >= 0 && x < bones.length), id + ': kemik');
+    assert.ok(w[0].every((x, i) => Math.min(x, w[1][i], w[2][i]) >= 0 && x + w[1][i] + w[2][i] <= 255), id + ': ağırlık');
+    for (let k = 0; k < 4; k++) assert.ok(row(13 * n + k * q, q).every((x) => x >= 0 && x < n), id + ': köşe');
+  }
+  const asked = [], s = swBox(async (u) => { asked.push(u); return new Response('x'); }); await s.start();
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, 'data/cat3d')).filter((f) => !asked.includes('https://app.test/aigato/data/cat3d/' + f)), []);
+});
+test('KEDİ 3B: çizimin yerini alır, altı cinsi ve bütün hâlleri tanır, küçük resimler de değişir', async () => {
+  await open3('sarman', 'd1');
+  assert.deepEqual(await js(`const b = document.getElementById('cat'), c = b.querySelector('canvas'); return [b.classList.contains('g3'), c.getAttribute('aria-hidden'), getComputedStyle(c).pointerEvents, ['', ...RotaCat._.moods].filter((m) => !RotaCat3D.moods.includes(m)), RotaCat.breeds.filter((x) => !RotaCat3D.breeds.includes(x))]`), [true, 'true', 'none', [], []]);
+  // How much of a picture the cat fills, and how warm its colour is (red minus blue).
+  await js(`window._tone = (img) => { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.drawImage(img, 0, 0, 96, 96); const d = g.getImageData(0, 0, 96, 96).data; let n = 0, warm = 0; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 200) { n++; warm += d[k] - d[k + 2]; } return [n / 9216, warm / n]; }`);
+  const tone = (id) => js(`const i = new Image(); i.src = await RotaCat._.solid().picture('${id}', 96); await i.decode(); return _tone(i)`), a = await tone('sarman'), b = await tone('british');
+  assert.ok(a[0] > .15 && a[0] < .6 && a[1] > 50, 'sarman ' + a); assert.ok(b[0] > .15 && b[0] < .6 && b[1] < 0, 'british ' + b);
+  // The van cat has its blue eye on the same side as in the drawing: on the left.
+  assert.deepEqual(await js(`const i = new Image(), c = document.createElement('canvas'), g = c.getContext('2d'), n = [0, 0]; i.src = await RotaCat._.solid().picture('van', 96); await i.decode(); c.width = c.height = 96; g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, 96, 52).data; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 200 && d[k + 2] > d[k] + 40) n[k / 4 % 96 < 48 ? 0 : 1]++; return [n[0] > 5, n[1]]`), [true, 0]);
+  await js('RotaCat.pick("british")'); await until('await new Promise((k) => requestAnimationFrame(() => k(_tone(document.querySelector("#cat canvas"))[1] < 0)))');
+  await js('location.hash = "#ayarlar"'); await until('document.querySelectorAll("svg[data-face]").length > 5 && [...document.querySelectorAll("svg[data-face]")].every((s) => s.querySelector("image"))');
+});
+test('KEDİ 3B: yapamayan telefonda, dosya gelmeyince ve ekran kartı bırakınca çizim görünür', async () => {
+  await openCat('sarman', 'd2'); await until('window.RotaCat3D'); assert.equal(await js('return await RotaCat3D(document.getElementById("cat"), { breed: "sarman" }).then(() => "3B", (e) => e.message)'), 'no WebGL2'); assert.equal(await drawn(), true, 'ekran kartı yok');
+  await open3('sarman', 'd3', `const f = window.fetch; window.fetch = (u, o) => (String(u).includes('cat3d/') ? Promise.reject(window._no = new TypeError('offline')) : f(u, o));`); await until('window._no'); await wait(600); assert.equal(await drawn(), true, 'dosya yok');
+  await open3('van', 'd4'); assert.equal(await drawn(), false);
+  await js('window._cat = RotaCat._.solid(); window._gl = document.querySelector("#cat canvas").getContext("webgl2").getExtension("WEBGL_lose_context"); _gl.loseContext()'); await until('!RotaCat._.solid()'); assert.equal(await drawn(), true, 'ekran kartı bıraktı');
+  assert.equal(await js('return await _cat.picture("van", 32).then(() => "boş resim", (e) => e.message)'), 'lost');
+  await js('_gl.restoreContext()'); await until('RotaCat._.solid()'); assert.equal(await drawn(), false);
+  // The body of another cat does not come: its drawing is shown, and the next one that comes is in 3D again.
+  await js('const f = window.fetch; window.fetch = (u, o) => (String(u).includes("siyam") ? Promise.reject(new TypeError("offline")) : f(u, o)); RotaCat.pick("siyam")'); await until('!RotaCat._.solid()'); assert.equal(await drawn(), true, 'siyam gelmedi');
+  await js('RotaCat.pick("iran")'); await until('RotaCat._.solid()'); assert.equal(await drawn(), false);
+});
+test('KEDİ 3B: hareketi azalt açıkken kıpırdamaz, yeni hâli bir kez çizer', async () => {
+  await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  try {
+    await open3('siyam', 'd5'); await until('[...document.querySelectorAll("svg[data-face]")].every((s) => s.querySelector("image"))'); await wait(200);
+    assert.deepEqual(await js(`let n = 0; const p = WebGL2RenderingContext.prototype, d = p.drawElements; p.drawElements = function (...a) { if (this.canvas.closest('#cat')) n++; return d.apply(this, a); }; await new Promise((k) => setTimeout(k, 600)); const rest = n; RotaCat._.set('sleep'); return [rest, n]`), [0, 1]);
+    await noteBeats(); await js('RotaCat._.set("joy"); RotaCat._.set("wow")'); assert.deepEqual(await js('return _heard'), [], 'dururken ses çıkardı');
+  } finally { await page('Emulation.setEmulatedMedia', { features: [] }); }
+});
+test('KEDİ 3B: uyurken kuyruğunu gözlerinin üstüne sarar, 6 türde', async () => {
+  // The line of a closed eye is magenta here: asleep, nothing of it may be left to see. With less motion a mood is drawn at once, in its last pose.
+  await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  try {
+    await open3('sarman', 'd8', 'const p = WebGL2RenderingContext.prototype, put = p.uniform3fv; p.uniform3fv = function (at, v) { if (v.length === 54) { v = v.slice(); v.set([1, 0, 1], 42); } put.call(this, at, v); };'); await until('RotaCat._.wake3() || RotaCat._.solid()', 30000);
+    const seen = await js(`const v = document.querySelector('#cat canvas'), k = document.createElement('canvas'), g = k.getContext('2d', { willReadFrequently: true }), out = {}; k.width = k.height = 172;
+      const lash = (m) => { RotaCat._.set(m); g.clearRect(0, 0, 172, 172); g.drawImage(v, 0, 0, 172, 172); const d = g.getImageData(0, 0, 172, 172).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && Math.min(d[i], d[i + 2]) > 1.5 * d[i + 1] + 20) n++; return n; };
+      for (const b of RotaCat.breeds) { await RotaCat._.solid().breed(b); out[b] = ['purr', 'nap', '', 'sleep'].map(lash); } return out`);
+    for (const [b, [purr, nap, , sleep]] of Object.entries(seen)) { assert.ok(purr > 12, `${b}: mırlarken kapalı gözler görünür ${purr}`); assert.ok(nap < 4 && sleep < 4, `${b}: uyurken göz açıkta ${nap} ${sleep}`); }
+  } finally { await page('Emulation.setEmulatedMedia', { features: [] }); }
+});
+test('KEDİ 3B: kendiliğinden biten hareket sıçramadan oturuşa geçer', async () => {
+  // How high the middle of the cat is, in every picture right after it is drawn. The surprise ends by itself at 1.3 s: there no picture may stand out from the ones around it.
+  await open3('sarman', 'd9', 'const ask = window.requestAnimationFrame; window.requestAnimationFrame = (f) => ask.call(window, (t) => { f(t); if (window._after) _after(); });'); await until('RotaCat._.wake3() || RotaCat._.solid()', 30000);
+  const [seen, odd] = await js(`const v = document.querySelector('#cat canvas'), k = document.createElement('canvas'), g = k.getContext('2d', { willReadFrequently: true }), t0 = performance.now(), at = []; k.width = k.height = 172;
+    window._after = () => { if (performance.now() - t0 < 1000) return; g.clearRect(0, 0, 172, 172); g.drawImage(v, 0, 0, 172, 172); const d = g.getImageData(0, 0, 172, 172).data; let sum = 0, n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) { sum += i / 688; n++; } if (n && sum / n !== at[at.length - 1]) at.push(sum / n); };
+    RotaCat._.set('wow'); await new Promise((r) => setTimeout(r, 2000)); window._after = null; return [at.length, Math.max(...at.map((y, i) => { const a = y - at[i - 1], b = y - at[i + 1]; return a * b > 0 ? Math.min(Math.abs(a), Math.abs(b)) : 0; }))]`);
+  assert.ok(seen > 4 && odd < 1, `${seen} resimden biri ${odd} piksel sıçradı`);
+});
+test('KEDİ 3B: kutu bacakların hızıyla yürür, zıplarken yalnız havada ilerler; sesler harekete denk gelir', async () => {
+  await open3('iran', 'd6');
+  const r = await js(`const box = document.getElementById('cat'), d3 = RotaCat._.solid(), go = d3.go, left = () => box.getBoundingClientRect().left, fly = () => box.getAnimations().find((a) => !(a instanceof CSSTransition)); let told, off = 0; d3.go = (...a) => { told = a; go(...a); };
+    const x0 = left(); RotaCat._.act('walk'); const an = fly(), [v, T, ramp] = told; an.pause();
+    const way = (t) => { const a = Math.min(t, ramp), b = Math.max(0, Math.min(t, T - ramp) - ramp), c = Math.max(0, t - T + ramp); return v * (a * a / 2 / ramp + b + c - c * c / 2 / ramp); };
+    for (let i = 0; i <= 60; i++) { an.currentTime = T * 1000 * i / 60; off = Math.max(off, Math.abs(Math.abs(left() - x0) - way(T * i / 60))); }
+    an.finish(); await new Promise((k) => setTimeout(k, 50)); const x1 = left(); RotaCat._.hop('br'); const h = fly(), H = d3.hop, at = (t) => { h.currentTime = t * 1000; return Math.round(left()); }; h.pause(); const up = at(H.up - .02), down = at(H.up + H.air + .02), end = at(H.end - .001); h.cancel(); RotaCat._.set('');
+    return { off, far: Math.abs(x1 - x0), up: up - Math.round(x1), down: down - end, flew: Math.abs(end - x1) }`);
+  assert.ok(r.far > 150 && r.off < 1, 'yürüyüş ' + JSON.stringify(r)); assert.deepEqual([r.up, r.down], [0, 0]); assert.ok(r.flew > 150);
+  // A second jump, asked for while the first one is in the air, starts from the crouch again.
+  await noteBeats(); await js(`RotaCat._.beats.leap = () => { if (_heard.push('leap') === 1) setTimeout(() => RotaCat._.set('hop')); }; RotaCat._.set('hop')`);
+  await until('_heard.includes("land")'); assert.deepEqual(await js('return _heard'), ['leap', 'leap', 'land']);
+  await js('_heard.length = 0; RotaCat.prefs.sound = false; RotaCat._.set("hop")'); await wait(1500); assert.deepEqual(await js('return _heard'), [], 'ses kapalıyken');
+});
+test('KEDİ 3B: hareket sesleri temizdir ve telefonda duyulur; ağız çalan cümlenin yüksekliğini izler', async () => {
+  await open3('sarman', 'd7');
+  // Of every sound: the peak, what is left at the end, and the loudest 50 ms above 500 Hz (a phone speaker gives nothing lower).
+  const loud = await js(`const out = {}; for (const [k, make] of Object.entries(RotaCat._.beats)) { const c = new OfflineAudioContext(2, 88200, 44100), all = c.createGain(), high = c.createBiquadFilter(), both = c.createChannelMerger(2); high.type = 'highpass'; high.frequency.value = 500; all.connect(both, 0, 0); all.connect(high); high.connect(both, 0, 1); both.connect(c.destination); make(c, all, 0);
+    const r = await c.startRendering(), a = r.getChannelData(0), b = r.getChannelData(1); let top = 0, tail = 0, phone = 0, sum = 0; for (let i = 0; i < 88200; i++) { top = Math.max(top, Math.abs(a[i])); if (i > 80000) tail = Math.max(tail, Math.abs(a[i])); sum += b[i] * b[i]; if (i % 2205 === 2204) { phone = Math.max(phone, Math.sqrt(sum / 2205)); sum = 0; } } out[k] = [top, tail, phone]; } return out`);
+  for (const [k, [top, tail, phone]] of Object.entries(loud)) assert.ok(top < .8 && tail < .002 && phone > .012, `${k} ${top} ${tail} ${phone}`);
+  const like = await js(`const fake = { paused: true, ended: false, currentTime: 0, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.Audio = function () { return fake; }; RotaCat.prefs.sound = true; RotaCat._.pack.state = 'ready'; RotaCat._.tell('hello', true); await new Promise((k) => setTimeout(k, 500));
+    const a = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await (await fetch(fake.src)).arrayBuffer())).getChannelData(0), m = [], l = []; for (let t = .1; t < a.length / 16000 - .1; t += .05) { fake.currentTime = t; m.push(RotaCat._.mouth()); let s = 0; for (let i = Math.round((t + .02) * 16000), e = i + 320; i < e; i++) s += a[i] * a[i]; l.push(Math.sqrt(s / 320)); }
+    const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length, mm = mean(m), ml = mean(l), cov = mean(m.map((x, i) => (x - mm) * (l[i] - ml))); fake.paused = true; const shut = RotaCat._.mouth(); return [m.length, cov / Math.sqrt(mean(m.map((x) => (x - mm) ** 2)) * mean(l.map((x) => (x - ml) ** 2))), shut]`);
+  assert.ok(like[0] > 10 && like[1] > .8, 'ilişki ' + like); assert.equal(like[2], 0, 'susunca kapanır');
 });
 
 // ---------- Cat voices ----------
