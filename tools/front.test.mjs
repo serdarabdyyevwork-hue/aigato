@@ -768,7 +768,12 @@ async function openSoft() {
 }
 const goTo = (id) => (id === 'yer' ? 'openPlace("ayasofya")' : `location.hash = "#${id}"; show()`);
 const touch = (type, x, y) => page('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
-const middle = (sel) => js(`const r = document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]`);
+// The middle of an element, once a finger there would really meet it: the panel rests, the element is not below the screen (the build server's wide font pushes it there) and no short message lies over it.
+async function middle(sel) {
+  const at = `(() => { if (document.getElementById('sheet').getAnimations().length) return false; const el = document.querySelector(${JSON.stringify(sel)}); el.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    const r = el.getBoundingClientRect(), p = [r.left + r.width / 2, r.top + r.height / 2]; return el.contains(document.elementFromPoint(...p)) && p; })()`;
+  await until(at); return js('return ' + at);
+}
 const reduced = (on) => page('Emulation.setEmulatedMedia', { features: on ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : [] });
 test('GEÇİŞ: açılan ekran 200-300 ms içinde belirir ama sayfa hemen değişir; ilk ekran beklemez', async () => {
   await page('Page.enable'); const { identifier } = await page('Page.addScriptToEvaluateOnNewDocument', { source: 'window._ran = []; addEventListener("transitionrun", (e) => _ran.push(e.target.id), true)' });
@@ -824,7 +829,7 @@ test('GEÇİŞ: kısa bilgi ortadan kaymadan yumuşak gelir ve gider', async () 
   assert.deepEqual(r, { come: ['opacity 200,transform 200', 0, true], there: '1', go: ['display 200,opacity 200,transform 200', 0, true], end: 'none' });
 });
 test('BASMA: düğme parmak değer değmez küçülür, parmak kalkınca ya da liste kayınca eski hâline döner', async () => {
-  await openSoft(); await js('window._clicks = []; addEventListener("click", (e) => { _clicks.push(e.target.closest("a, button")); e.preventDefault(); e.stopImmediatePropagation(); }, true); window._ran = []; addEventListener("transitionrun", (e) => { if (e.propertyName === "transform") _ran.push(e.target); }, true); setSheet("full")'); await wait(400);
+  await openSoft(); await js('window._clicks = []; addEventListener("click", (e) => { _clicks.push(e.target.closest("a, button")); e.preventDefault(); e.stopImmediatePropagation(); }, true); window._ran = []; addEventListener("transitionrun", (e) => { if (e.propertyName === "transform") _ran.push(e.target); }, true); setSheet("full")');
   const size = (sel) => `new DOMMatrix(getComputedStyle(document.querySelector('${sel}')).transform).a`;
   const tap = async (sel) => {
     const [x, y] = await middle(sel); await js('_ran.length = 0'); await touch('touchStart', x, y); await until(`${size(sel)} < .99`);      // the finger is still down
@@ -835,7 +840,7 @@ test('BASMA: düğme parmak değer değmez küçülür, parmak kalkınca ya da l
   // The finger pulls the half open panel up, or scrolls the list of the full one: this is no press any more, though the finger is still down.
   const pulled = 'document.getElementById("sheet").offsetHeight + document.getElementById("sheet-body").scrollTop';
   for (const panel of ['half', 'full']) {
-    await js(`setSheet("${panel}")`); await wait(400); const [x, y] = await middle('.rcard'), was = await js('return ' + pulled); await touch('touchStart', x, y); await until(`${size('.rcard')} < .99`);
+    await js(`setSheet("${panel}")`); const [x, y] = await middle('.rcard'), was = await js('return ' + pulled); await touch('touchStart', x, y); await until(`${size('.rcard')} < .99`);
     for (let d = 10; d <= 80; d += 10) await touch('touchMove', x, y - d);
     await until(`${pulled} > ${was + 20} && ${size('.rcard')} === 1`); await touch('touchEnd');
   }
