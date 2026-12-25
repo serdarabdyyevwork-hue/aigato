@@ -87,7 +87,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .tabs a { text-align: center; text-decoration: none; color: var(--muted); font-size: .71875rem; line-height: 1.15; min-width: 0; white-space: normal; overflow-wrap: anywhere; hyphens: auto; font-weight: 600; padding: 6px 2px; min-height: 44px; border-radius: 10px; display: grid; gap: 2px; justify-items: center; }
 .tabs a svg { width: 22px; height: 22px; }
 .tabs a[aria-current="page"] { color: var(--primary); background: var(--soft); box-shadow: inset 0 -3px 0 var(--primary); }
-.sheet-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); }
+.sheet-body { flex: 1; position: relative; overflow-y: auto; scroll-padding-top: 14px; -webkit-overflow-scrolling: touch; padding: 14px max(16px, env(safe-area-inset-right, 0px)) 24px max(16px, env(safe-area-inset-left, 0px)); }
 
 .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; }
 .chip { flex: none; border: 1px solid var(--field); background: var(--surface); border-radius: 999px; padding: 7px 14px; min-height: 44px; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -298,6 +298,25 @@ body.onb #cat-bubble, body.onb #cat-ask { z-index: 32; }
 .summary b { display: block; font: 700 17px var(--mono); }
 .summary span { font-size: 12px; color: var(--muted); }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); top: calc(var(--top) + 64px); z-index: 40; background: var(--primary); color: var(--on-primary); padding: 10px 16px; border-radius: 14px; font-weight: 700; font-size: 14.5px; box-shadow: 0 6px 18px rgba(0,0,0,.25); max-width: calc(100% - 32px); text-align: center; }
+/* Soft changes. A screen that opens (a tab, help, the assistant, a place) fades in from a little lower, a card that closes fades away over the tab under it,
+   the short message comes and goes at the top, a button gives way under the finger. Only the picture moves: the page itself has changed before (showView in app.js).
+   A browser that cannot do this, or a phone that asks for less motion, changes everything at once.
+   The scroll padding of .sheet-body goes with it: a part that is scrolled to while its screen still rises would end 14px too high, with its top cut off. */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet-body > section { transition: opacity .24s ease-out, transform .24s ease-out; }
+  @starting-style { .sheet-body.soft > section { opacity: 0; transform: translateY(14px); } }
+  /* Out of the flow, so the tab under it is back in its place at once. The margin is the padding of .sheet-body; the shadow covers that padding too. */
+  .over[hidden] { position: absolute; z-index: 2; margin-top: 14px; left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); min-height: 100%; background: var(--surface); box-shadow: 0 0 0 24px var(--surface);
+    opacity: 0; transform: translateY(14px); transition: opacity .2s ease-out, transform .2s ease-out, display .2s allow-discrete; }
+  #toast { transition: opacity .2s ease-out, transform .2s ease-out, display .2s allow-discrete; }
+  #toast[hidden] { opacity: 0; transform: translate(-50%, -12px); pointer-events: none; }
+  @starting-style { #toast { opacity: 0; transform: translate(-50%, -12px); } }
+  :where(.btn, button.card, .rcard, .tabs a) { transition: transform .2s ease-out; -webkit-tap-highlight-color: transparent; }      /* they shrink instead of the browser's blue box */
+  .press { transform: scale(.96); transition-duration: .06s; }
+  .tabs .press { transform: scale(.92); }
+  .card.press, .rcard.press { transform: scale(.98); }
+  .press::after { content: ""; position: absolute; inset: -5%; z-index: -1; }      /* a mouse on the very edge still hits the smaller button */
+}
 .level { display: grid; grid-template-columns: 76px 1fr; gap: 14px; align-items: center; background: var(--soft); border-radius: 20px; padding: 14px 16px 14px 12px; margin-bottom: 22px; }
 .lv-cat svg { display: block; width: 76px; height: 82px; overflow: visible; }
 .level .name { font-size: 19px; line-height: 1.2; }
@@ -574,11 +593,11 @@ label:focus-within:has(> .vh) { outline: 3px solid var(--accent); outline-offset
       <div id="markets"></div>
     </section>
 
-    <section id="view-yer" hidden></section>
+    <section id="view-yer" class="over" hidden></section>
 
-    <section id="view-yardim" hidden></section>
+    <section id="view-yardim" class="over" hidden></section>
 
-    <section id="view-asistan" hidden></section>
+    <section id="view-asistan" class="over" hidden></section>
 
     <section id="view-anilar" hidden></section>
 
