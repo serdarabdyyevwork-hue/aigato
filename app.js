@@ -5003,7 +5003,8 @@ function countUse(e) {
 }
 function sendUse() {
   var s = readUse(), sent = s.wait.slice();
-  if (!ASSIST_URL || !navigator.onLine || useSending || !sent.length) return;
+  // localhost is the app on its maker's own computer, not a visitor; the live server takes that address and would count it.
+  if (!ASSIST_URL || location.hostname === 'localhost' || !navigator.onLine || useSending || !sent.length) return;
   useSending = true;
   serverPost('/hit', { e: sent }).then(function () {
     var cur = readUse();
