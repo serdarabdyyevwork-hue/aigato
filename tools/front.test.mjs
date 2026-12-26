@@ -634,13 +634,13 @@ const hear = (voices) => js(`window._heard = []; const rates = {}, make = URL.cr
   const post = window.serverPost; window.serverPost = (p, b, ms) => { if (p === '/tts') { _heard.push('S'); return Promise.reject(new Error('http')); } return post(p, b, ms); };
   navigator.geolocation.getCurrentPosition = (ok) => setTimeout(() => ok({ coords: { latitude: 41.0086, longitude: 28.9780, accuracy: 20 } }), 5); myPos = { lat: 41.0086, lng: 28.9780, acc: 20 };
   window.askStream = (b, on) => new Promise((ok) => setTimeout(() => { on({ t: _say }); ok(); }, 700));`);
-// A remark on the map, three answers in different moods, then a way: it is the first one, so it gets half a minute (see ANSWER).
+// A remark on the map, three answers in different moods, then a way: it is the first one, so it gets half a minute (see ANSWER). If no way comes it throws: the test that expects silence would pass.
 const talkAll = () => js(`const wait = (n) => new Promise((k) => setTimeout(k, n));
   const voices = () => _heard.filter((x) => x[0] !== 'R').length, spoken = async (n) => { for (let k = 0; k < 60 && voices() <= n; k++) await wait(50); await wait(200); };   // the answer comes after a short purr
   RotaCat.on('start'); await wait(300); const remark = _heard.splice(0);
   RotaCat.ask(null); await wait(100); const i = document.querySelector('#cat-panel input'), f = document.querySelector('#cat-panel form'), pk = document.querySelector('#cat-panel .cp-pack'), offered = !pk.hidden;
   for (const [q, a] of [['akşam ne yapsak', 'Bugün hava serin.'], ['peki yarın', 'Bu manzara harika.'], ['sonra ne var', 'Balık ekmek yiyelim, acıktım.']]) { window._say = a; asst.last = 0; const n = asst.msgs.length, v = voices(); i.value = q; f.requestSubmit(); for (let k = 0; k < 60 && asst.msgs.length < n + 2; k++) await wait(50); await spoken(v); }
-  const chat = _heard.splice(0), high = document.getElementById('cat-panel').offsetHeight / innerHeight, still = !pk.hidden; asst.last = 0; i.value = "Kadıköy'e götür"; f.requestSubmit(); for (let k = 0; k < 600 && !guide; k++) await wait(50); await spoken(0); return { offered, still, high, remark, chat, way: _heard.splice(0) }`);
+  const chat = _heard.splice(0), high = document.getElementById('cat-panel').offsetHeight / innerHeight, still = !pk.hidden; asst.last = 0; i.value = "Kadıköy'e götür"; f.requestSubmit(); for (let k = 0; k < 600 && !guide; k++) await wait(50); if (!guide) throw new Error('30 saniyede yol gelmedi'); await spoken(0); return { offered, still, high, remark, chat, way: _heard.splice(0) }`);
 test('kedi sesi: her türün kendi tonu, kayıtlı cümlede duyulur', async () => {
   const tone = await js('return Object.fromEntries(RotaCat.breeds.map((b) => [b, RotaCat._.temper(b).tone]))');
   assert.equal(new Set(Object.values(tone)).size, 6); assert.equal(tone.sarman, 1); assert.ok(tone.siyam > 1 && tone.british < tone.iran && tone.iran < 1);
@@ -1101,7 +1101,7 @@ test('GİZLİ: asistan ve çeviri de önce sorar; seçim ekranda yazar ve deği�
   assert.equal(r.n, 0); assert.equal(r.kept, 'g'); assert.equal(r.b.length, 1); assert.equal('ai' in r.b[0][1], false); assert.match(r.who, /Google/); assert.match(r.said, /Olur/);
   r = await js(`document.querySelector('[data-ai]').click(); await new Promise((k) => setTimeout(k, 100)); document.querySelectorAll('dialog[open] button')[1].click(); await new Promise((k) => setTimeout(k, 100)); const who = document.querySelector('[data-ai]').textContent; asst.last = 0; _b.length = 0; asstTranslate('hello'); await new Promise((k) => setTimeout(k, 200)); return { who, b: _b }`);
   assert.match(r.who, /Cloudflare/); assert.equal(r.b[0][0], '/translate'); assert.equal(r.b[0][1].ai, 'cf');
-  await js('localStorage.removeItem("rota-ai"); aiKept = ""');   // the app keeps the choice in memory too: with it left there, nothing could ask
+  assert.equal(await js('localStorage.removeItem("rota-ai"); aiKept = ""; return aiWho()'), '');   // the app keeps the choice in memory too: with it left there, nothing could ask
   for (const q of ["Kadıköy'e götür", 'İmdat']) { await sayTo(q); assert.equal(await js('return !!document.querySelector("dialog[open]")'), false, q); }
 });
 // ---------- Emergency ----------
