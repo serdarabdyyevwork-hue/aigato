@@ -750,7 +750,7 @@ test('geri: listede kaldığın yere döner', async () => {
   await openBack(); await js('exploreMode = "kesfet"; renderExplore(); document.getElementById("sheet-body").scrollTop = 900'); const top = () => js('return Math.round(document.getElementById("sheet-body").scrollTop)');
   assert.equal(await top(), 900); await js('openPlace("ayasofya")'); await lands('yer'); assert.equal(await top(), 0); await press('#place-back', 'rotalar'); assert.equal(await top(), 900, 'butonla');
   await js('openPlace("ayasofya")'); await lands('yer'); await phoneBack('rotalar'); assert.equal(await top(), 900, 'geri tuşuyla');
-  await press('#help-btn', 'yardim'); await phoneBack('rotalar'); assert.equal(await top(), 900, 'yardımdan'); await press('#tab-ulasim', 'ulasim'); assert.equal(await top(), 0);
+  await press('#help-btn', 'yardim'); await phoneBack('rotalar'); assert.equal(await top(), 900, 'yardımdan'); await press('#tab-rotalar', 'rotalar'); assert.equal(await top(), 0, 'açık sekmeye yeniden basınca liste başa dönmedi'); await press('#tab-ulasim', 'ulasim'); assert.equal(await top(), 0);
 });
 test('geri: haritadaki yol çarpıyla kaldırılır, gezi sürer', async () => {
   await openBack(); await sayTo("Kadıköy'e taksiyle götür"); await until('guide && !document.getElementById("guide-bar").hidden'); await press('#cat-panel .cp-x:not(.cp-share)', 'rotalar');
@@ -867,6 +867,24 @@ test('GEÇİŞ: hareketi azalt, uygulama açıkken seçilse bile, hepsini durdur
     assert.deepEqual(await js(`toast('Kısa bilgi'); const a = ${still}[0]; document.getElementById('toast').hidden = true; return [a, ${still}[0], getComputedStyle(document.getElementById('toast')).display]`), [0, 0, 'none']);
     const [x, y] = await middle('#tab-plan'); await touch('touchStart', x, y); await wait(200); assert.deepEqual(await js(`return [${still}[0], getComputedStyle(document.getElementById('tab-plan')).transform]`), [0, 'none']); await touch('touchEnd');
   } finally { await reduced(false); }
+});
+
+// ---------- Links to a part of a screen ----------
+// Tapped with a finger, as on a phone: the browser's hashchange comes only after the click, and the part must still be there then.
+const tapOn = async (sel) => { const [x, y] = await middle(sel); await touch('touchStart', x, y); await touch('touchEnd'); };
+// How far the part ends up from the top and the bottom edge of the panel once the scrolling is over (counted in frames: a slow machine draws one in the time another needs for ten), whether the page can go no further, and what in it has the focus.
+const rests = (sel) => js(`const b = document.getElementById('sheet-body'); for (let n = 0, last; n < 12; n = last === b.scrollTop ? n + 1 : 0) { last = b.scrollTop; await new Promise(requestAnimationFrame); }
+  const el = document.querySelector('${sel}'), a = document.activeElement, r = el.getBoundingClientRect(), p = b.getBoundingClientRect(); return { top: Math.round(r.top - p.top), below: Math.round(r.bottom - p.bottom), end: b.scrollTop + b.clientHeight >= b.scrollHeight - 1, focus: el.contains(a) && (a.id || a.tagName) }`);
+test('BAĞLANTI: "Bilgi yanlış mı?" bildirim formunu, internetsiz asistan sözlüğü, çevirideki "Göster" büyük kartı açar; okuyan ekranın başında kalmaz', async () => {
+  await openSoft();
+  for (const panel of ['half', 'full']) {
+    await js(`${goTo('rotalar')}; openPlace('topkapi'); setSheet('${panel}')`); await lands('yer'); await tapOn('#report-place'); await lands('ayarlar');
+    const form = await rests('#report-section'); assert.ok(form.focus === 'report-text' && form.top >= 0 && (form.top <= 14 || form.end), panel + ' ' + JSON.stringify(form));      // end: little follows the form, so in the full panel the page stops before the form reaches the top
+  }
+  await js(`Object.defineProperty(navigator, 'onLine', { value: false, configurable: true }); dispatchEvent(new Event('offline')); ${goTo('asistan')}`); await lands('asistan'); await tapOn('#view-asistan [data-goto]'); await lands('yardim');
+  const book = await rests('#phrasebook'); assert.ok(book.focus === 'SUMMARY' && book.top >= 0 && book.top <= 14, 'sözlük ' + JSON.stringify(book)); await phoneBack('asistan', 'bir geri tuşu asistana dönmedi');
+  await js(`asst.mode = 'translate'; renderAssistant(); document.getElementById('tr-text').value = 'how much is this'; document.getElementById('tr-form').requestSubmit()`); await tapOn('#view-asistan [data-big]'); await lands('yardim');
+  const big = await rests('#phrase-list .show-big'); assert.ok(big.focus === 'DIV' && big.top >= 0 && big.below <= 0, 'büyük kart ' + JSON.stringify(big));
 });
 
 // ---------- What the cat understands ----------
