@@ -158,7 +158,7 @@ async function pushSub(request, env, path, cors) {
 const b64u = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 async function vapidAuth(env, aud, key) {
   const enc = (o) => b64u(new TextEncoder().encode(JSON.stringify(o)));
-  const head = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://serdarabdyyevwork-hue.github.io/aigato/' });
+  const head = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://aigatoapp.com/' });
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(head));
   return 'vapid t=' + head + '.' + b64u(sig) + ', k=' + env.VAPID_PUBLIC;
 }

@@ -1,8 +1,7 @@
 // Builds one plain web page per place and language so search engines can find the app:
 // someone who searches "Topkapı Sarayı salı açık mı" lands on yer/topkapi.html, which opens the app at that place.
 //   yer/<id>.html (tr), yer/<id>.<lang>.html (en ru de ar fr es), yer/index[.<lang>].html (a landing page per language),
-//   hub pages (closed on a weekday, one per category, free entry), sitemap.xml (send it once in Google Search Console;
-//   robots.txt would not help: crawlers read it only at the root of github.io, which this site does not own)
+//   hub pages (closed on a weekday, one per category, free entry), sitemap.xml (robots.txt at the root names it)
 // Other languages come from tools/i18n/<lang>.json (see tools/i18n.mjs); a place gets a page in one only when
 // the language passes the alignment check below and the place's note is really translated.
 // The showcase pages (tanitim/) are also listed in sitemap.xml and linked from yer/index*.html, so they must exist first.

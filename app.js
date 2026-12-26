@@ -1439,7 +1439,7 @@ function openMarketOnMap(id) {
 
 // ---------- Map: offline vector map from maps/istanbul.pmtiles ----------
 // Files over Cloudflare Pages' 25 MB limit (the map, the voice model) stay on GitHub Pages; other hosts fetch them from there.
-var HEAVY_BASE = /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname) ? '' : 'https://serdarabdyyevwork-hue.github.io/aigato/';
+var HEAVY_BASE = /(^|\.)github\.io$|^aigatoapp\.com$|^localhost$|^127\./.test(location.hostname) ? '' : 'https://aigatoapp.com/';
 var MAP_URL = HEAVY_BASE + 'maps/istanbul.pmtiles';
 var MAP_CACHE = 'rota-map-v1';   // kept separately from the app cache so app updates never delete it
 var MAP_MB = 50;
