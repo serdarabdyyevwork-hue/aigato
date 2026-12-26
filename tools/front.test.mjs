@@ -1740,13 +1740,12 @@ async function look(sel, points) {
 }
 const colourful = (c) => Math.max(...c) - Math.min(...c), light = (c) => (c[0] + c[1] + c[2]) / 3, apart = (a, b) => a.reduce((n, v, i) => n + Math.abs(v - b[i]), 0);
 const RIM = [.5, .055], CARD = [.02, .02], MEDAL = [.5, .68], SEA = [.534, .458];   // the coin's rim, the card behind it, the old medal under its star (it does not reach the rim); the strait on the tour's picture
-const isSea = (c) => c[2] > 140 && c[0] < 130;
+const isSea = (c) => Math.min(c[1], c[2]) - c[0] > 40;   // 67 in the light theme, 54 in the dark one (the picture is dimmed there), 20 at most without the picture
 test('AÇILIŞ RESMİ: Boğaz görünür; vapur her adımda bir durak ilerleyip küçülür, geçilen duraklar renklenir', async () => {
   await page('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   try {
     await firstOpen('r=1'); await until('SKETCH && document.querySelector("#onb .hero image")');
     assert.ok(await js('const asked = (n) => performance.getEntriesByName(new URL(n, document.baseURI).href)[0].startTime; return asked("data/pictures/welcome.webp") < asked("data/sketch.json")'), 'resim, açılışın geri kalan işini bekliyor');
-    const [sea] = await look('#onb .hero', [SEA]); assert.ok(isSea(sea), 'deniz görünmüyor: ' + sea);
     for (let i = 0, before = 999; i < 5; i++) {
       const s = await js(`const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2, w: r.width }; }, all = [...document.querySelectorAll('#onb .hero > ellipse')];
         return { stops: all.map(box), on: all.map((e) => e.classList.contains('on')), ferry: box(document.querySelector('#onb .hero .boat image')), text: box(document.querySelector('#onb h2')).t, drawing: !!document.querySelector('#onb .hero .sk-w'), hidden: document.querySelector('#onb .hero').getAttribute('aria-hidden') };`);
@@ -1756,7 +1755,7 @@ test('AÇILIŞ RESMİ: Boğaz görünür; vapur her adımda bir durak ilerleyip 
       assert.equal(s.drawing, false, 'çizim resmin altında kaldı'); assert.equal(s.hidden, 'true');
       // The picture has the same colours in every palette, so a passed stop has to stand out from its sea in all of them.
       if (i === 1) for (const mode of ['light', 'dark']) {
-        await js(`prefs.theme = '${mode}'; applyTheme()`); const [water] = await look('#onb .hero', [SEA]);
+        await js(`prefs.theme = '${mode}'; applyTheme()`); const [water] = await look('#onb .hero', [SEA]); assert.ok(isSea(water), mode + ': deniz görünmüyor: ' + water);
         for (const p of await js('return Object.keys(PALETTES)')) { await js(`prefs.palette = '${p}'; applyTheme()`); const [stop] = await look('#onb .hero > ellipse', [[.5, .5]]); assert.ok(apart(stop, water) > 200, `${p}, ${mode}: geçilen durak denizden ayrılmıyor ${stop} / ${water}`); }
         await js("prefs.theme = 'auto'; prefs.palette = 'bogaz'; applyTheme()");
       }
