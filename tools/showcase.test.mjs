@@ -114,7 +114,7 @@ assert.ok(fs.existsSync(qr) && !fs.readFileSync(qr, 'utf8').includes('<script'),
 ok('step images <= 80 KB, qr.svg has no script');
 
 // Pages: run the build as CI does, then read what it wrote.
-assert.strictEqual(BASE, 'https://serdarabdyyevwork-hue.github.io/aigato/');
+assert.strictEqual(BASE, 'https://aigatoapp.com/');
 assert.strictEqual(pageFile('tr'), 'index.html');
 assert.strictEqual(pageFile('de'), 'index.de.html');
 const built = execFileSync(process.execPath, [fileURLToPath(new URL('tools/build-showcase.mjs', root))], { encoding: 'utf8' });

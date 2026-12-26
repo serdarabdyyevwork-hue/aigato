@@ -85,7 +85,7 @@ export function facts(root) {
   return out;
 }
 
-export const BASE = 'https://serdarabdyyevwork-hue.github.io/aigato/';
+export const BASE = 'https://aigatoapp.com/';
 export const pageFile = (lang) => (lang === 'tr' ? 'index.html' : `index.${lang}.html`);
 const NATIVE = { tr: 'Türkçe', en: 'English', ru: 'Русский', de: 'Deutsch', ar: 'العربية', fr: 'Français', es: 'Español' };
 // The page's only script (step tabs, cat moods). The CSP allows it by its hash, worked out from this text at build time.

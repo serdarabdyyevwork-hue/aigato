@@ -14,7 +14,7 @@ jobs:
         with:
           node-version: 22
       - run: |
-          for u in app:https://serdarabdyyevwork-hue.github.io/aigato/ tanitim:https://serdarabdyyevwork-hue.github.io/aigato/tanitim/index.en.html; do
+          for u in app:https://aigatoapp.com/ tanitim:https://aigatoapp.com/tanitim/index.en.html; do
           for i in 1 2 3; do
             npx -y lighthouse@12.8.2 "${u#*:}" \
               --form-factor=mobile --output=json --output-path=lh-${u%%:*}-$i.json --quiet \

@@ -20,7 +20,7 @@ If Chrome is not in the usual place, set the Chrome path in the environment vari
 
 ## qr.svg
 
-QR code for `https://serdarabdyyevwork-hue.github.io/aigato/`, error level m, dark color `#10232A`
+QR code for `https://aigatoapp.com/`, error level m, dark color `#10232A`
 (segno writes it in lower case), white background, no script. Save this as `qr.py` anywhere outside the repo and run:
 
     uv run --with segno --with zxing-cpp --with pillow python -I qr.py tanitim/img/qr.svg
@@ -28,7 +28,7 @@ QR code for `https://serdarabdyyevwork-hue.github.io/aigato/`, error level m, da
 ```python
 import io, sys, segno, zxingcpp
 from PIL import Image
-URL = 'https://serdarabdyyevwork-hue.github.io/aigato/'
+URL = 'https://aigatoapp.com/'
 out = sys.argv[1]
 q = segno.make(URL, error='m')
 q.save(out, kind='svg', dark='#10232A', light='white', scale=4, border=2, xmldecl=False)
