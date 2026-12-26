@@ -603,7 +603,8 @@ test('KEDİ 3B: hareket sesleri temizdir ve telefonda duyulur; ağız çalan cü
   const loud = await js(`const out = {}; for (const [k, make] of Object.entries(RotaCat._.beats)) { const c = new OfflineAudioContext(2, 88200, 44100), all = c.createGain(), high = c.createBiquadFilter(), both = c.createChannelMerger(2); high.type = 'highpass'; high.frequency.value = 500; all.connect(both, 0, 0); all.connect(high); high.connect(both, 0, 1); both.connect(c.destination); make(c, all, 0);
     const r = await c.startRendering(), a = r.getChannelData(0), b = r.getChannelData(1); let top = 0, tail = 0, phone = 0, sum = 0; for (let i = 0; i < 88200; i++) { top = Math.max(top, Math.abs(a[i])); if (i > 80000) tail = Math.max(tail, Math.abs(a[i])); sum += b[i] * b[i]; if (i % 2205 === 2204) { phone = Math.max(phone, Math.sqrt(sum / 2205)); sum = 0; } } out[k] = [top, tail, phone]; } return out`);
   for (const [k, [top, tail, phone]] of Object.entries(loud)) assert.ok(top < .8 && tail < .002 && phone > .012, `${k} ${top} ${tail} ${phone}`);
-  const like = await js(`const fake = { paused: true, ended: false, currentTime: 0, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.Audio = function () { return fake; }; RotaCat.prefs.sound = true; RotaCat._.pack.state = 'ready'; RotaCat._.tell('hello', true); await new Promise((k) => setTimeout(k, 500));
+  // The app fetches and measures the recording by itself; until then the mouth moves with the clock. With the player held still, a mouth that does not change is the measured one.
+  const like = await js(`const fake = { paused: true, ended: false, currentTime: 0, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; } }; window.Audio = function () { return fake; }; RotaCat.prefs.sound = true; RotaCat._.pack.state = 'ready'; RotaCat._.tell('hello', true); fake.currentTime = .3; for (let i = 0, was = -1, now; i < 100 && (now = RotaCat._.mouth()) !== was; i++) { was = now; await new Promise((k) => setTimeout(k, 50)); }
     const a = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await (await fetch(fake.src)).arrayBuffer())).getChannelData(0), m = [], l = []; for (let t = .1; t < a.length / 16000 - .1; t += .05) { fake.currentTime = t; m.push(RotaCat._.mouth()); let s = 0; for (let i = Math.round((t + .02) * 16000), e = i + 320; i < e; i++) s += a[i] * a[i]; l.push(Math.sqrt(s / 320)); }
     const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length, mm = mean(m), ml = mean(l), cov = mean(m.map((x, i) => (x - mm) * (l[i] - ml))); fake.paused = true; const shut = RotaCat._.mouth(); return [m.length, cov / Math.sqrt(mean(m.map((x) => (x - mm) ** 2)) * mean(l.map((x) => (x - ml) ** 2))), shut]`);
   assert.ok(like[0] > 10 && like[1] > .8, 'ilişki ' + like); assert.equal(like[2], 0, 'susunca kapanır');
@@ -1150,9 +1151,10 @@ test('ANLAR: "ich fahre" vapur değildir, "بالتاكسي" taksidir, "крат
 // ---------- Small faults of the cat ----------
 test('KEDİ: kapatılınca susar, "1.5 km" bölünmez, plana ekleme söz kesilince kaybolmaz', async () => {
   await openTalker('sarman', 'f1', false);
+  // The cat purrs before it speaks, and that sound has to load first (0.9 to 2.7 s in all): wait for both sentences, not for a fixed time.
   const r = await js(`const wait = (n) => new Promise((k) => setTimeout(k, n)), said = []; let stops = 0; window.loadVoices = () => {}; VOICES = [{ lang: 'tr-TR', name: 'x', localService: true }]; window.SpeechSynthesisUtterance = function (t) { this.text = t; };
     speechSynthesis.speak = (u) => { said.push(u.text.trim()); if (said.length < 2) setTimeout(() => u.onend(), 5); }; speechSynthesis.cancel = () => { stops++; }; Object.defineProperty(navigator, 'userActivation', { value: { hasBeenActive: true }, configurable: true });
-    RotaCat._.speak('Kadıköy 1.5 km uzakta. Güzel bir yol!'); await wait(1500); const parts = said.slice(); const before = stops; RotaCat.toggle('on', false); const quiet = stops > before; RotaCat.toggle('on', true);
+    RotaCat._.speak('Kadıköy 1.5 km uzakta. Güzel bir yol!'); for (let i = 0; i < 100 && said.length < 2; i++) await wait(50); const parts = said.slice(); const before = stops; RotaCat.toggle('on', false); const quiet = stops > before; RotaCat.toggle('on', true);
     plan.stops = []; window.askStream = (b, on) => { on({ act: 'add_to_plan', input: { place_ids: ['galata'] } }); on({ t: 'Galata Kulesi planında. Başka ne ekleyelim?' }); return Promise.resolve(); };
     RotaCat.ask(null); asst.last = 0; const p = document.getElementById('cat-panel'), i = p.querySelector('input'); i.value = 'plana ne ekleyelim acaba'; i.dispatchEvent(new Event('input')); p.querySelector('form').requestSubmit(); await wait(600); p.querySelector('.cp-x:not(.cp-share)').click(); await wait(200);
     return { parts, quiet, plan: plan.stops };`);
@@ -1179,9 +1181,11 @@ test('FORM: yorum gönderilemezse yazı ve fotoğraf ekranda kalır, ikinci kez 
     const kept = document.getElementById('rate-text') && document.getElementById('rate-text').value, again = !b.disabled; b.click(); await wait(100); return { busy, kept, again, sent, gone: !document.getElementById('rate-text') };`);
   assert.deepEqual(r, { busy: true, kept: 'Manzara çok güzel', again: true, sent: ['Manzara çok güzel', 'Manzara çok güzel'], gone: true });
 });
+// The app saves the morning note by itself, on a busy machine in more than 300 ms: drop the old note, make the change and wait for the new one.
+const NOTE = `const note = async (change) => { await caches.delete('rota-push'); change(); let m; for (let i = 0; i < 100 && !m; i++) { await new Promise((k) => setTimeout(k, 50)); m = await (await caches.open('rota-push')).match('push.json'); } return m.json(); };`;
 test('BİLDİRİM: sabah 09:00\'dan sonra açılınca yarının notu yarına yazılır', async () => {
   await open(BASE + '?lang=tr&push');
-  const day = (iso) => js(`const D = Date.now; Date.now = () => Date.parse('${iso}'); Object.defineProperty(Notification, 'permission', { value: 'granted', configurable: true }); localStorage.setItem('rota-push', '1'); pushTexts(); await new Promise((k) => setTimeout(k, 400)); Date.now = D; localStorage.removeItem('rota-push'); return (await (await (await caches.open('rota-push')).match('push.json')).json()).day`);
+  const day = (iso) => js(`${NOTE} const D = Date.now; Date.now = () => Date.parse('${iso}'); Object.defineProperty(Notification, 'permission', { value: 'granted', configurable: true }); localStorage.setItem('rota-push', '1'); const { day } = await note(pushTexts); Date.now = D; localStorage.removeItem('rota-push'); return day`);
   const d = Math.floor((Date.parse('2026-12-24T00:00:00Z') + 108e5) / 864e5);
   assert.deepEqual([await day('2026-12-24T05:50:00Z'), await day('2026-12-24T06:10:00Z')], [d, d + 1]);   // 08:50 and 09:10 in Istanbul
 });
@@ -1525,8 +1529,8 @@ test('PLAN: "yarın" bir tarihtir; gün geçince kaymaz, kapalı uyarısı doğr
 });
 test('BİLDİRİM: plan notu planın gününde ve yalnızca gezilmemiş yerlerle gelir', async () => {
   await open(BASE + '?lang=tr&push2');
-  const r = await js(`const D = Date.now, iso = '2026-12-24T07:00:00Z'; Date.now = () => Date.parse(iso); istNow = () => new Date('2026-12-24T10:00:00'); Object.defineProperty(Notification, 'permission', { value: 'granted', configurable: true }); localStorage.setItem('rota-push', '1');
-    const list = async (start, stops, seen) => { plan = { stops, start, modes: {} }; const v = isVisited; isVisited = (id) => seen.includes(id); await caches.delete('rota-push'); pushTexts(); await new Promise((k) => setTimeout(k, 300)); isVisited = v; const d = await (await (await caches.open('rota-push')).match('push.json')).json(); return d.items.map((x, i) => x.once ? [i, x.body] : null).filter(Boolean); };
+  const r = await js(`${NOTE} const D = Date.now, iso = '2026-12-24T07:00:00Z'; Date.now = () => Date.parse(iso); istNow = () => new Date('2026-12-24T10:00:00'); Object.defineProperty(Notification, 'permission', { value: 'granted', configurable: true }); localStorage.setItem('rota-push', '1');
+    const list = async (start, stops, seen) => { plan = { stops, start, modes: {} }; const v = isVisited; isVisited = (id) => seen.includes(id); const d = await note(pushTexts); isVisited = v; return d.items.map((x, i) => x.once ? [i, x.body] : null).filter(Boolean); };
     const a = await list('2026-12-27T09:00', ['ayasofya', 'galata'], ['ayasofya']), b = await list('2026-12-25T09:00', ['ayasofya'], ['ayasofya']), c = await list('2026-12-25T09:00', ['ayasofya'], []);
     Date.now = D; localStorage.removeItem('rota-push'); return { a, b, c, galata: tx(place('galata').name), aya: tx(place('ayasofya').name) };`);
   assert.equal(r.a.length, 1); assert.equal(r.a[0][0], 2, 'pazarın planı pazar sabahı söylenir'); assert.ok(r.a[0][1].includes(r.galata) && !r.a[0][1].includes(r.aya), r.a[0][1]);
@@ -1553,10 +1557,10 @@ test('GEZİ bugün: başlayan gezi planı bugüne alır, sürdürülen gezi plan
 });
 test('BİLDİRİM: gezilen yer ve eklenen rota sabah notuna hemen geçer', async () => {
   await open(BASE + '?lang=tr&push3#rotalar');
-  const r = await js(`Object.defineProperty(Notification, 'permission', { value: 'granted', configurable: true }); localStorage.setItem('rota-push', '1');
-    const note = async () => { await new Promise((k) => setTimeout(k, 300)); const d = await (await (await caches.open('rota-push')).match('push.json')).json(); return d.items.filter((x) => x.once).map((x) => x.body).join(' '); }, name = (id) => tx(place(id).name);
-    plan = { stops: ['galata', 'topkapi'], start: 'tomorrow', modes: {} }; planChanged(); const all = await note(); toggleVisit('galata'); const seen = await note(); toggleVisit('galata');
-    plan = { stops: [], start: 'tomorrow', modes: {} }; planChanged(); const none = await note(); const route = DATA.routes[0]; addRouteToPlan(route); const added = await note();
+  const r = await js(`${NOTE} Object.defineProperty(Notification, 'permission', { value: 'granted', configurable: true }); localStorage.setItem('rota-push', '1');
+    const says = async (change) => (await note(change)).items.filter((x) => x.once).map((x) => x.body).join(' '), name = (id) => tx(place(id).name);
+    plan = { stops: ['galata', 'topkapi'], start: 'tomorrow', modes: {} }; const all = await says(planChanged), seen = await says(() => toggleVisit('galata')); await says(() => toggleVisit('galata'));
+    plan = { stops: [], start: 'tomorrow', modes: {} }; const none = await says(planChanged), route = DATA.routes[0], added = await says(() => addRouteToPlan(route));
     const first = name(route.stops.filter((s) => s.place)[0].place); plan = { stops: [], start: 'tomorrow', modes: {} }; planChanged(); localStorage.removeItem('rota-push');
     return { all: all.includes(name('galata')), seen: seen.includes(name('galata')), left: seen.includes(name('topkapi')), none, added: added.includes(first) };`);
   assert.deepEqual(r, { all: true, seen: false, left: true, none: '', added: true });
