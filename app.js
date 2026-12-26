@@ -857,8 +857,10 @@ function showView(id) {
   if (OVER[was]) $('view-' + was).style.top = body.scrollTop - top + 'px';      // it fades where it stood, however far the tab under it is scrolled
   if (back && underKey) { focusBack(v, underKey); underKey = ''; }
 }
+var shownAt;      // the address that show() handled last
 function show() {
-  var v = (location.hash || '#rotalar').slice(1);
+  shownAt = location.hash;
+  var v = (shownAt || '#rotalar').slice(1);
   var full = v === 'yardim' || v === 'asistan';   // full-height screens opened from the top bar
   if (TABS.indexOf(v) < 0 && !full) v = 'rotalar';
   currentTab = v;
@@ -1033,7 +1035,7 @@ function openPlace(id) {
     $('report-text').value = tx(p.name) + ': ';
     reportPlaceId = p.id;   // sent with the report so the owner knows which place it is about
     $('report-section').scrollIntoView({ behavior: GLIDE });
-    $('report-text').focus();
+    $('report-text').focus({ preventScroll: true });   // a plain focus() would break off the scroll above on its way
   });
   Array.prototype.forEach.call($('view-yer').querySelectorAll('[data-route]'), function (el) {
     el.addEventListener('click', function () {
@@ -4091,7 +4093,7 @@ function phraseRow(x) {
     '<button type="button" class="tool" style="width:auto;padding:0 8px" data-say="' + esc(x.key) + '">' + esc(t('listen')) + '</button>' +
     '<button type="button" class="tool" style="width:auto;padding:0 8px" data-big="' + esc(x.key) + '">' + esc(t('showBig')) + '</button></div></div>';
 }
-function bigBox(p) { return '<div class="show-big"><b>' + esc(p.tr) + '</b><span>' + esc(meaning(p)) + '</span></div>'; }
+function bigBox(p) { return '<div class="show-big" tabindex="-1"><b>' + esc(p.tr) + '</b><span>' + esc(meaning(p)) + '</span></div>'; }
 function renderPhraseList() {
   var box = $('phrase-list'); if (!box) return;
   var list = phraseQ ? phraseMatches(phraseQ) : allPhrases().filter(function (x) { return x.g.id === phraseGroup; });
@@ -4419,15 +4421,18 @@ function renderAssistant() {
   if ($('tr-text')) $('tr-text').value = keep.tx;
   var bub = $('bubbles'); if (bub && asst.msgs.length) bub.lastElementChild.scrollIntoView({ block: 'nearest' });
 }
+// Opens Help at one part of it. The screen comes first: a hidden part has no place to scroll to.
+// The focus goes along for a screen reader: to the title where there is one, because on the whole phrasebook it would read out every phrase.
+function openHelpAt(part, block) {
+  location.hash = '#yardim'; show(); renderHelp();
+  var el = $('view-yardim').querySelector(part); if (!el) return;
+  (el.querySelector('summary') || el).focus({ preventScroll: true }); el.scrollIntoView({ block: block });
+}
 function onAsstClick(e) {
   var el = e.target.closest('[data-amode],[data-sug],[data-dir],[data-aclear],[data-trsay],[data-say],[data-big],[data-goto],[data-ai]');
   if (!el) return;
   if (el.hasAttribute('data-ai')) { askAiWho(renderAssistant); return; }
-  if (el.hasAttribute('data-goto')) {   // the link itself opens #yardim; then jump to the phrasebook
-    bigPhrase = null; phraseQ = '';
-    setTimeout(function () { renderHelp(); var pb = $('phrasebook'); if (pb) pb.scrollIntoView({ block: 'start' }); }, 0);
-    return;
-  }
+  if (el.hasAttribute('data-goto')) { bigPhrase = null; phraseQ = ''; openHelpAt('#phrasebook', 'start'); return; }
   if (el.hasAttribute('data-amode')) { asst.mode = el.getAttribute('data-amode'); renderAssistant(); return; }
   if (el.hasAttribute('data-sug')) { $('asst-q').value = t(el.getAttribute('data-sug')); $('asst-q').focus(); return; }
   if (el.hasAttribute('data-dir')) { asst.dir = el.getAttribute('data-dir'); asst.tr = null; renderAssistant(); return; }
@@ -4438,8 +4443,7 @@ function onAsstClick(e) {
   if (el.hasAttribute('data-say')) { say(p.tr, 'tr', true); return; }
   // "Show" from the translator opens the same big card in the phrasebook.
   bigPhrase = el.getAttribute('data-big'); phraseQ = ''; phraseGroup = bigPhrase.split(':')[0];
-  location.hash = '#yardim';
-  setTimeout(function () { renderHelp(); var b = $('phrase-list') && $('phrase-list').querySelector('.show-big'); if (b) b.scrollIntoView({ block: 'center' }); }, 0);
+  openHelpAt('.show-big', 'center');
 }
 function onAsstChange(e) {
   var s = e.target.getAttribute('data-share');
@@ -5058,7 +5062,8 @@ function bind() {
   $('lang-sel').addEventListener('change', function () { setLang($('lang-sel').value); });
   $('handle').addEventListener('click', function () { if (!sheetDragged) cycleSheet(); });
   bindSheetDrag();
-  window.addEventListener('hashchange', show);
+  // Code that sets the address and calls show() itself gets this event a moment later. Showing the screen again then would take the reader from the part it scrolled to back to the top.
+  window.addEventListener('hashchange', function () { if (location.hash !== shownAt) show(); });
   window.addEventListener('online', updateOnline);
   document.addEventListener('click', function (e) { var n = e.target.closest && e.target.closest('.tl-node[data-ll]'); if (n) mapTo(n.getAttribute('data-ll').split(',').map(Number)); });
   window.addEventListener('offline', updateOnline);
