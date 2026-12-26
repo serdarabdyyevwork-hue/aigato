@@ -37,6 +37,7 @@ function send(p, req, res) {
 }
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
 const BASE = `http://127.0.0.1:${server.address().port}/`;
+const HOME = BASE.replace('127.0.0.1', 'localhost');   // the same folder at the name the README opens it with
 
 // ---------- Chrome over the DevTools protocol ----------
 const CHROME = process.env.CHROME || (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
@@ -68,7 +69,7 @@ handlers.push((m) => {
   if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
   if (m.method === 'Fetch.requestPaused') {
-    const local = m.params.request.url.startsWith(BASE);
+    const local = [BASE, HOME].some((b) => m.params.request.url.startsWith(b));
     page(local ? 'Fetch.continueRequest' : 'Fetch.failRequest', local ? { requestId: m.params.requestId } : { requestId: m.params.requestId, errorReason: 'BlockedByClient' }).catch(() => {});
   }
 });
@@ -1068,6 +1069,15 @@ test('GİZLİ: cihaz numarası yalnızca erişim koduyla gider, kodsuz telefonda
   assert.equal(r.kept, null, 'eski numara silinmedi'); assert.equal(r.after, null); assert.ok(r.got.length >= 4); assert.deepEqual(r.got.filter((x) => x[1] !== null), []);
   r = await js(sent + `localStorage.setItem('rota-lic', JSON.stringify({ code: 'KOD', exp: Date.now() + 864e5 })); await askServer('/chat', {}).catch(() => {}); await serverPost('/hit', { e: ['open'] }).catch(() => {}); const id = localStorage.getItem('rota-device'); localStorage.removeItem('rota-lic'); localStorage.removeItem('rota-device'); window.fetch = f; return { got, id };`);
   assert.ok(r.id && r.got[0][1] === r.id, 'erişim kodu varken numara gitmeli'); assert.deepEqual(r.got.filter((x) => x[0] === '/hit').map((x) => x[1]), [null], 'sayaç kimseyi tanımaz');
+});
+// The live server takes http://localhost:8080 too, so every look at the app on its maker's computer added a visitor.
+test('SAYAÇ: localhost adresinde açılan uygulama ziyaretçi sayılmaz', async () => {
+  for (const [at, sent] of [[BASE, ['open']], [HOME, []]]) {
+    await open(at + '?lang=tr'); await until('!useSending');
+    const r = await js(`const got = [], f = window.fetch; window.fetch = (u, o) => { if (String(u) === ASSIST_URL + '/hit') got.push(...JSON.parse(o.body).e); return Promise.reject(new Error('x')); };
+      localStorage.removeItem('rota-hits'); countUse('open'); window.fetch = f; return { got, wait: readUse().wait };`);
+    assert.deepEqual(r, { got: sent, wait: ['open'] }, at + ' ' + JSON.stringify(r));
+  }
 });
 test('GİZLİ: paylaşılan konum 100 metreye yuvarlanır, uzaklıklar da yuvarlanmış yerden hesaplanır', async () => {
   await openAsk();
