@@ -4986,6 +4986,7 @@ function sendReports() {
 // ---------- Usage counter ----------
 // The server keeps only daily totals per event (see gizlilik.html). Each event is sent at most once a day per phone,
 // with no id and no place. Events of a day that could not be sent are dropped the next day.
+// From localhost nothing is sent: the server would take it, but it is a try-out and not a visitor.
 var useSending = false;
 function readUse() {
   var day = new Date(Date.now() + 108e5).toISOString().slice(0, 10), s = null;
@@ -5003,7 +5004,7 @@ function countUse(e) {
 }
 function sendUse() {
   var s = readUse(), sent = s.wait.slice();
-  if (!ASSIST_URL || !navigator.onLine || useSending || !sent.length) return;
+  if (!ASSIST_URL || location.hostname === 'localhost' || !navigator.onLine || useSending || !sent.length) return;
   useSending = true;
   serverPost('/hit', { e: sent }).then(function () {
     var cur = readUse();

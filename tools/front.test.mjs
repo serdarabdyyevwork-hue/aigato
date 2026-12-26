@@ -36,7 +36,7 @@ function send(p, req, res) {
   fs.createReadStream(p).pipe(res);
 }
 await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-const BASE = `http://127.0.0.1:${server.address().port}/`;
+const BASE = `http://127.0.0.1:${server.address().port}/`, LOCALHOST = BASE.replace('127.0.0.1', 'localhost');
 
 // ---------- Chrome over the DevTools protocol ----------
 const CHROME = process.env.CHROME || (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : process.platform === 'darwin' ? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' : 'google-chrome');
@@ -68,7 +68,7 @@ handlers.push((m) => {
   if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
   if (m.method === 'Fetch.requestPaused') {
-    const local = m.params.request.url.startsWith(BASE);
+    const local = [BASE, LOCALHOST].some((a) => m.params.request.url.startsWith(a));
     page(local ? 'Fetch.continueRequest' : 'Fetch.failRequest', local ? { requestId: m.params.requestId } : { requestId: m.params.requestId, errorReason: 'BlockedByClient' }).catch(() => {});
   }
 });
@@ -301,6 +301,18 @@ test('kaynak: ?src=qr-<otel> yalnız "src-qr" olarak sayılıyor, adres temizlen
   await open(BASE + '?src=xyz&lang=tr');
   assert.ok(JSON.parse(await js('return localStorage.getItem("rota-hits")')).done.includes('src-other'));
   assert.equal(await js('return location.search'), '?lang=tr');
+});
+
+// The live server also takes counts from http://localhost:8080, the address in the README.
+test('sayaç: bilgisayarda (localhost) açılan uygulama sayılmıyor', async () => {
+  const sent = async (at) => {
+    await open(at);   // useSending: the count of this start may still be on its way, and the next one would wait for it
+    return js(`const got = [], f = window.fetch; window.fetch = (u, o) => { got.push(String(u).slice(ASSIST_URL.length) + ' ' + o.body); return Promise.reject(new Error('x')); };
+      useSending = false; localStorage.removeItem('rota-hits'); countUse('open'); window.fetch = f; return got;`);
+  };
+  assert.deepEqual(await sent(BASE), ['/hit {"e":["open"]}']);
+  assert.deepEqual(await sent(LOCALHOST), []);
+  await open(BASE);
 });
 
 // The site moved to /aigato/ on the same origin: a map saved under the old address is reused, not downloaded again.
