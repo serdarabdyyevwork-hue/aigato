@@ -123,6 +123,7 @@ Kendi alan adını (örneğin `aigato.app`) sonra bağlarsın. Yılda birkaç y�
 | `app.js` | Uygulamanın çalışması (rotalar, harita, hesaplama, pazarlar) |
 | `data/istanbul.json` | **Tüm şehir bilgisi.** Güncellemeler burada yapılır. |
 | `data/cat3d/` | Üç boyutlu kedinin gövdeleri ve hareketleri. Yeniden üretmek için (Blender 5.3): `blender -b --factory-startup --python tools/cat3d/export.py -- moves sarman van siyam iran british` |
+| `data/pictures/` | Açılıştaki Boğaz resmi ve vapuru, 10 rozetin resimleri. Yeniden üretmek için (Blender 5.3): `blender -b --factory-startup --python tools/pictures/build.py` |
 | `sw.js` | İnternetsiz çalışma (önbellek) |
 | `manifest.webmanifest` | Telefona yükleme ayarları (ad, renk, ikon) |
 | `icons/` | Uygulama ikonları. `node tools/make-icons.mjs` ile yeniden üretilir. |

@@ -1,6 +1,6 @@
 // Aigato service worker: keeps the app and city data working offline.
 // Bump CACHE when you change index.html, app.js or the icons.
-const CACHE = 'rota-v136';
+const CACHE = 'rota-v137';
 // The big map file (maps/istanbul.pmtiles) is NOT in this list. The app saves it in its own
 // cache, 'rota-map-v1', only when the user taps "Download map".
 const MAP_CACHE = 'rota-map-v1';
@@ -53,6 +53,8 @@ const SHELL = [
 ];
 // HEAVY (~5 MB): saved one by one after install; a failed file is skipped and tried again next time.
 const HEAVY = [
+  // the tour's view and the badges; small, so they go first
+  ...['welcome', 'boat', 'first', 'five', 'ten', 'history', 'domes', 'nature', 'ferry', 'continents', 'route', 'allroutes'].map((n) => `data/pictures/${n}.webp`),
   'data/transit.json',
   'data/names.json',
   'data/elev.bin',
